@@ -9,7 +9,7 @@
     "dev": "bun --bun ./node_modules/vite/bin/vite.js dev",
     "build": "bun --bun ./node_modules/vite/bin/vite.js build",
     "preview": "bun --bun ./node_modules/vite/bin/vite.js preview",
-    "start": "bun --bun build/index.js",
+    "start": "HOST=${HOST:-127.0.0.1} bun --bun build/index.js",
     "check": "svelte-kit sync && svelte-check --threshold error",
     "test": "bun test tests/unit"
   },
@@ -25,6 +25,8 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.5.0",
     "daisyui": "^5.8.3",
+    "devalue": "^6.0.4",
+    "openid-client": "^6.9.1",
     "pretendard": "^1.3.9",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",

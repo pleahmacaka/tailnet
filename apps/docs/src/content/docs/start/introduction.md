@@ -1,9 +1,8 @@
 ---
-
 title: Introduction
 description: What tailnet is and how the packages fit together.
 sidebar:
-order: 1
+  order: 1
 ---
 
 tailnet is a set of TypeScript clients for Tailscale and Headscale control
@@ -17,8 +16,8 @@ import { Tailscaled } from "@tailnet/tailscaled"
 const control = new Headscale({ url, apiKey })
 const daemon = new Tailscaled()
 
-await control.nodes.fetch() // nodes known to the control plane
-await daemon.status() // this machine's own state
+await control.nodes.fetch()          // nodes known to the control plane
+await daemon.status()                // this machine's own state
 ```
 
 ## Control planes

@@ -9,7 +9,14 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/build", "!*.lock", "!.zed/*", "!**/drizzle"]
+    "includes": [
+      "**",
+      "!**/build",
+      "!**/*.md",
+      "!*.lock",
+      "!.zed/*",
+      "!**/drizzle"
+    ]
   },
   "formatter": {
     "enabled": true,

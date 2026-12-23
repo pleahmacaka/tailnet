@@ -1,9 +1,8 @@
 ---
-
 title: Advanced usage
 description: Writing against Tailnet, narrowing to one control plane, error handling, and daemon options.
 sidebar:
-order: 1
+  order: 1
 ---
 
 ## Narrowing to one control plane

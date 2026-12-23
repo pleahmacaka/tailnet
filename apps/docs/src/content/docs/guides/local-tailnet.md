@@ -1,5 +1,4 @@
 ---
-
 title: Local test tailnet
 description: Run headscale and tailscaled on loopback for tests.
 ---
@@ -32,13 +31,13 @@ variables.
 
 ## Commands
 
-| Command          | What it does                                                         |
-| ---------------- | -------------------------------------------------------------------- |
-| `tailnet up`     | Start both daemons, join the node, issue an API key. Safe to repeat. |
-| `tailnet env`    | Print export lines for a shell                                       |
-| `tailnet status` | Show both daemons and the node state                                 |
-| `tailnet down`   | Stop both daemons, keep the state                                    |
-| `tailnet reset`  | Stop both daemons and delete every key, node and database            |
+| Command | What it does |
+| --- | --- |
+| `tailnet up` | Start both daemons, join the node, issue an API key. Safe to repeat. |
+| `tailnet env` | Print export lines for a shell |
+| `tailnet status` | Show both daemons and the node state |
+| `tailnet down` | Stop both daemons, keep the state |
+| `tailnet reset` | Stop both daemons and delete every key, node and database |
 
 ## State directory
 
@@ -53,11 +52,11 @@ Two settings in `nix/headscale.yaml` differ from Headscale's defaults:
 
 ```yaml
 policy:
-  mode: database # otherwise the policy API is unavailable
+  mode: database      # otherwise the policy API is unavailable
 
 derp:
   server:
-    enabled: true # embedded relay, no external DERP
+    enabled: true     # embedded relay, no external DERP
   urls: []
 ```
 
