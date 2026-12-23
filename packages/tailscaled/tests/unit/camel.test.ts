@@ -15,6 +15,11 @@ describe("key casing", () => {
     ["PeerAPIURL", "peerApiUrl"],
     ["IPv4", "ipv4"],
     ["IPv6", "ipv6"],
+    ["WorkingIPv6", "workingIpv6"],
+    ["WorkingICMPv4", "workingIcmpv4"],
+    ["PeerAPIPort", "peerApiPort"],
+    ["MagicDNSName", "magicDnsName"],
+    ["NotepadURLs", "notepadUrls"],
     ["CanPort80", "canPort80"],
     ["OS", "os"],
     ["ID", "id"]
@@ -39,6 +44,31 @@ describe("key casing", () => {
       self: { tailscaleIps: ["100.64.0.1"], hostName: "box" },
       peer: [{ dnsName: "a." }, { dnsName: "b." }]
     })
+  })
+
+  test("leaves keys alone that are data and not fields", () => {
+    expect(
+      camelizeKeys({
+        Peer: { "nodekey:d20ee8afBB": { HostName: "box" } },
+        User: { "2147455555": { LoginName: "tagged-devices" } },
+        DERPLatency: { "1-v4": 0.02 },
+        sshHostKeys: ["ssh-ed25519 AAAA"]
+      })
+    ).toEqual({
+      peer: { "nodekey:d20ee8afBB": { hostName: "box" } },
+      user: { "2147455555": { loginName: "tagged-devices" } },
+      derpLatency: { "1-v4": 0.02 },
+      sshHostKeys: ["ssh-ed25519 AAAA"]
+    })
+  })
+
+  test("leaves what a capability holds exactly as it was granted", () => {
+    const capMap = {
+      "https://tailscale.com/cap/is-admin": null,
+      "example.com/cap/db": [{ Role: "Owner", TableNames: ["A"] }]
+    }
+
+    expect(camelizeKeys({ CapMap: capMap })).toEqual({ capMap })
   })
 
   test("leaves primitives and null untouched", () => {
