@@ -8,6 +8,8 @@
  */
 import type {
   DeviceRoutes,
+  DnsConfiguration,
+  DnsResolver,
   TailnetSettings,
   TailscaleDevice,
   TailscaleKey,
@@ -442,9 +444,28 @@ export function startMock({
   let policy = POLICY
   let nameservers = ["1.1.1.1", "9.9.9.9"]
   let magicDNS = true
+  let overrideLocalDNS = false
+  const exitNodeResolvers = new Set<string>()
   let searchPaths = ["example.com"]
   let splitDns: Record<string, string[]> = { "corp.example.com": ["10.0.0.53"] }
   let settings = { ...SETTINGS }
+
+  const toResolver = (address: string): DnsResolver => ({
+    address,
+    useWithExitNode: exitNodeResolvers.has(address)
+  })
+
+  const dnsConfiguration = (): DnsConfiguration => ({
+    nameservers: nameservers.map(toResolver),
+    splitDNS: Object.fromEntries(
+      Object.entries(splitDns).map(([domain, list]) => [
+        domain,
+        list.map(toResolver)
+      ])
+    ),
+    searchPaths,
+    preferences: { magicDNS, overrideLocalDNS }
+  })
 
   /** `GET /path` lines, for tests that care about how often something is asked. */
   const requests: string[] = []
@@ -857,6 +878,36 @@ export function startMock({
           )
 
           return Response.json(splitDns)
+        }
+      },
+
+      "/tailnet/:tailnet/dns/configuration": {
+        GET: () => Response.json(dnsConfiguration()),
+        POST: async request => {
+          const wanted = (await request.json()) as Partial<DnsConfiguration>
+          const domains = Object.entries(wanted.splitDNS ?? {})
+          const resolvers = [
+            wanted.nameservers ?? [],
+            ...domains.map(([, list]) => list)
+          ]
+
+          nameservers = (wanted.nameservers ?? []).map(entry => entry.address)
+          splitDns = Object.fromEntries(
+            domains.map(([domain, list]) => [
+              domain,
+              list.map(entry => entry.address)
+            ])
+          )
+          exitNodeResolvers.clear()
+          for (const resolver of resolvers.flat()) {
+            if (resolver.useWithExitNode)
+              exitNodeResolvers.add(resolver.address)
+          }
+          searchPaths = wanted.searchPaths ?? []
+          magicDNS = wanted.preferences?.magicDNS ?? false
+          overrideLocalDNS = wanted.preferences?.overrideLocalDNS ?? false
+
+          return Response.json(dnsConfiguration())
         }
       },
 

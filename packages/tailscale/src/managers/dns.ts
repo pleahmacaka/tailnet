@@ -1,5 +1,10 @@
 import type { Http } from "@tailnet/core"
-import type { DnsPreferences, SplitDns } from "../types"
+import type {
+  DnsConfiguration,
+  DnsPreferences,
+  DnsResolver,
+  SplitDns
+} from "../types"
 
 /** The API reports a domain without nameservers as `null`. */
 type NullableSplitDns = Record<string, string[] | null>
@@ -10,6 +15,31 @@ function withoutEmpty(domains: NullableSplitDns): SplitDns {
   )
 
   return Object.fromEntries(entries)
+}
+
+/** The spec marks every field as optional. */
+interface RawConfiguration {
+  nameservers?: DnsResolver[] | null
+  splitDNS?: Record<string, DnsResolver[] | null> | null
+  searchPaths?: string[] | null
+  preferences?: { magicDNS?: boolean; overrideLocalDNS?: boolean }
+}
+
+function toConfiguration(raw: RawConfiguration): DnsConfiguration {
+  return {
+    nameservers: raw.nameservers ?? [],
+    splitDNS: Object.fromEntries(
+      Object.entries(raw.splitDNS ?? {}).map(([domain, resolvers]) => [
+        domain,
+        resolvers ?? []
+      ])
+    ),
+    searchPaths: raw.searchPaths ?? [],
+    preferences: {
+      magicDNS: raw.preferences?.magicDNS ?? false,
+      overrideLocalDNS: raw.preferences?.overrideLocalDNS ?? false
+    }
+  }
 }
 
 /**
@@ -136,6 +166,32 @@ export class TailscaleDnsOps {
       await this.http.json<NullableSplitDns>(this.path("split-dns"), {
         method: "PATCH",
         body: domains
+      })
+    )
+  }
+
+  /** Every DNS setting at once, including the ones with no call of their own. */
+  async configuration(): Promise<DnsConfiguration> {
+    return toConfiguration(
+      await this.http.json<RawConfiguration>(this.path("configuration"))
+    )
+  }
+
+  /**
+   * Replaces every DNS setting at once.
+   *
+   * @remarks
+   * Risk: **write**. Whatever is left out goes back to its default, so pass a
+   * changed copy of {@link TailscaleDnsOps.configuration}. A wrong nameserver
+   * breaks name resolution on every device at once.
+   */
+  async setConfiguration(
+    configuration: DnsConfiguration
+  ): Promise<DnsConfiguration> {
+    return toConfiguration(
+      await this.http.json<RawConfiguration>(this.path("configuration"), {
+        method: "POST",
+        body: configuration
       })
     )
   }

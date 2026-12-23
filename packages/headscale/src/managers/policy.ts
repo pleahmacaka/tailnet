@@ -2,11 +2,11 @@ import {
   ApiError,
   InvalidRequestError,
   type PolicyCheck,
-  type PolicyDocument,
   type PolicyOps,
   UnsupportedError
 } from "@tailnet/core"
 import type { HeadscaleHttp } from "../http"
+import type { HeadscalePolicyDocument } from "../types"
 
 interface RawPolicy {
   policy: string
@@ -17,12 +17,21 @@ interface RawPolicy {
  * How the server says that nobody has written a policy yet, in database mode and
  * in file mode without a path. It is a plain 500, with nothing else to go by.
  */
-const NO_POLICY = ["acl policy not found", 'reading policy from path ""']
+const NO_POLICY = [
+  { mode: "database", text: "acl policy not found" },
+  { mode: "file", text: 'reading policy from path ""' }
+] as const
 
 const FILE_MODE = "update is disabled for modes other than 'database'"
 
-function toDocument(raw: RawPolicy): PolicyDocument {
-  return { policy: raw.policy, updatedAt: raw.updatedAt, version: null }
+/** Only a stored policy has a date, which is what tells the modes apart. */
+function toDocument(raw: RawPolicy): HeadscalePolicyDocument {
+  return {
+    policy: raw.policy,
+    updatedAt: raw.updatedAt,
+    version: null,
+    mode: raw.updatedAt ? "database" : "file"
+  }
 }
 
 /**
@@ -36,15 +45,15 @@ export class HeadscalePolicyOps implements PolicyOps {
    * Returns the current access control policy. It is empty on a server that has
    * none, which lets every node reach every other.
    */
-  async fetch(): Promise<PolicyDocument> {
+  async fetch(): Promise<HeadscalePolicyDocument> {
     try {
       return toDocument(await this.http.json<RawPolicy>("/policy"))
     } catch (error) {
-      if (
+      const none =
         error instanceof ApiError &&
-        NO_POLICY.some(text => error.message.includes(text))
-      ) {
-        return { policy: "", updatedAt: null, version: null }
+        NO_POLICY.find(({ text }) => error.message.includes(text))
+      if (none) {
+        return { policy: "", updatedAt: null, version: null, mode: none.mode }
       }
 
       throw error
@@ -88,7 +97,7 @@ export class HeadscalePolicyOps implements PolicyOps {
    * server rejects a malformed document or one whose tests fail, not a valid but
    * wrong one, and there is no automatic rollback.
    */
-  async set(policy: string): Promise<PolicyDocument> {
+  async set(policy: string): Promise<HeadscalePolicyDocument> {
     try {
       return toDocument(
         await this.http.json<RawPolicy>("/policy", {

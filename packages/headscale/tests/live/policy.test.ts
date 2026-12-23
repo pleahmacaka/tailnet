@@ -35,7 +35,8 @@ describe.skipIf(!canServe)("policy in the database", () => {
     expect(await control.policy.fetch()).toEqual({
       policy: "",
       updatedAt: null,
-      version: null
+      version: null,
+      mode: "database"
     })
   })
 
@@ -93,7 +94,10 @@ describe.skipIf(!canServe)("policy in a file", () => {
     try {
       await start(path)
 
-      expect((await control.policy.fetch()).policy).toBe(POLICY)
+      expect(await control.policy.fetch()).toMatchObject({
+        policy: POLICY,
+        mode: "file"
+      })
       expect(await control.policy.check("{}")).toEqual({ valid: true })
       await expect(control.policy.set("{}")).rejects.toThrow(UnsupportedError)
     } finally {
@@ -106,7 +110,10 @@ describe.skipIf(!canServe)("policy in a file", () => {
     try {
       await start("")
 
-      expect((await control.policy.fetch()).policy).toBe("")
+      expect(await control.policy.fetch()).toMatchObject({
+        policy: "",
+        mode: "file"
+      })
     } finally {
       await server?.stop()
     }

@@ -1,3 +1,5 @@
+import type { PolicyDocument } from "@tailnet/core"
+
 export interface HeadscaleOptions {
   /** Base URL of the Headscale server, for example `http://127.0.0.1:8080`. */
   url: string
@@ -94,4 +96,10 @@ export interface CreateHeadscaleUserOptions {
   displayName?: string
   email?: string
   pictureUrl?: string
+}
+
+/** A policy, with where the server keeps it. */
+export interface HeadscalePolicyDocument extends PolicyDocument {
+  /** The server's `policy.mode`. Only `database` can be written. */
+  mode: "database" | "file"
 }
