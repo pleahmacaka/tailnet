@@ -21,7 +21,8 @@ export {
   Tailnet,
   TailnetError,
   TimeoutError,
-  UnauthorizedError
+  UnauthorizedError,
+  UnsupportedError
 } from "@tailnet/core"
 export { TailscaleDeviceOps } from "./managers/devices"
 export { TailscaleDnsOps } from "./managers/dns"

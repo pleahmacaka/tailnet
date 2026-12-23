@@ -21,7 +21,8 @@ export {
   Tailnet,
   TailnetError,
   TimeoutError,
-  UnauthorizedError
+  UnauthorizedError,
+  UnsupportedError
 } from "@tailnet/core"
 export { Headscale } from "./headscale"
 export { HeadscaleApiKeyOps } from "./managers/apiKeys"

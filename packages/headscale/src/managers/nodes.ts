@@ -1,4 +1,5 @@
-import type { Http, NodeOps, TailnetNode } from "@tailnet/core"
+import type { NodeOps, TailnetNode } from "@tailnet/core"
+import type { HeadscaleHttp } from "../http"
 import { toTailnetNode } from "../map"
 import type { HeadscaleNode } from "../types"
 
@@ -6,7 +7,7 @@ const DEFAULT_KEY_LIFETIME = 180 * 24 * 60 * 60 * 1000
 
 /** Headscale's node endpoints. */
 export class HeadscaleNodeOps implements NodeOps {
-  constructor(private readonly http: Http) {}
+  constructor(private readonly http: HeadscaleHttp) {}
 
   async fetch(): Promise<TailnetNode[]>
   async fetch(id: string): Promise<TailnetNode>
@@ -41,6 +42,17 @@ export class HeadscaleNodeOps implements NodeOps {
     return nodes.map(toTailnetNode)
   }
 
+  /**
+   * Replaces the node's tags. Pass the full set.
+   *
+   * The policy has to list each one under `tagOwners`. The server refuses an
+   * empty array: a tagged node only goes back to a user when someone logs in on
+   * it again with `tailscale up --force-reauth --advertise-tags=`.
+   *
+   * @remarks
+   * Risk: **write**. The first tag takes the node away from its user for good,
+   * and tags decide what the policy lets it reach.
+   */
   async setTags(id: string, tags: string[]): Promise<void> {
     await this.http.json(`/node/${encodeURIComponent(id)}/tags`, {
       method: "POST",
@@ -48,6 +60,16 @@ export class HeadscaleNodeOps implements NodeOps {
     })
   }
 
+  /**
+   * Replaces the set of approved subnet routes.
+   *
+   * Approving `0.0.0.0/0` or `::/0` approves both, which is what makes a node an
+   * exit node. A route the policy auto-approves comes back after it is removed.
+   *
+   * @remarks
+   * Risk: **write**. Enabling a route sends every tailnet member's traffic
+   * for that subnet through this node.
+   */
   async setRoutes(id: string, routes: string[]): Promise<void> {
     await this.http.json(`/node/${encodeURIComponent(id)}/approve_routes`, {
       method: "POST",
@@ -73,6 +95,14 @@ export class HeadscaleNodeOps implements NodeOps {
     })
   }
 
+  /**
+   * Turns key expiry on, for 180 days from now, or off. Turning it off needs
+   * Headscale 0.29.
+   *
+   * @remarks
+   * Risk: **write**. A key that never expires keeps a lost machine on the
+   * tailnet until someone removes it.
+   */
   async setKeyExpiry(id: string, enabled: boolean): Promise<void> {
     if (enabled) {
       await this.expireAt(id, new Date(Date.now() + DEFAULT_KEY_LIFETIME))
@@ -80,6 +110,8 @@ export class HeadscaleNodeOps implements NodeOps {
       return
     }
 
+    // 0.28 ignores the parameter it does not know and expires the key on the spot
+    await this.http.require(29, "Turning key expiry off")
     await this.http.json(
       `/node/${encodeURIComponent(id)}/expire?disableExpiry=true`,
       { method: "POST" }

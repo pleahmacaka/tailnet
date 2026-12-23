@@ -6,7 +6,8 @@ export {
   ServerUnreachableError,
   TailnetError,
   TimeoutError,
-  UnauthorizedError
+  UnauthorizedError,
+  UnsupportedError
 } from "./errors"
 export type { HttpOptions, HttpResponse, RequestOptions } from "./http"
 export { Http, trimTrailingSlash } from "./http"
