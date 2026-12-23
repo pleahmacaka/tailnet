@@ -10,6 +10,7 @@ import PrefSwitch from "#lib/components/local/PrefSwitch.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import ConfirmButton from "#lib/components/ui/ConfirmButton.svelte"
 import CopyField from "#lib/components/ui/CopyField.svelte"
+import Status from "#lib/components/ui/Status.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
 import {
@@ -348,9 +349,9 @@ let choice = $state<string | null>(null)
                   <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
                     <span class="break-all">{route}</span>
                     <span class="flex shrink-0 items-center gap-3">
-                      <span class={granted ? "text-success" : "text-warning"}>
+                      <Status tone={granted ? "success" : "warning"}>
                         {granted ? "Approved" : "Waiting for approval"}
-                      </span>
+                      </Status>
                       {#if editable}
                         <ConfirmButton
                           variant="button"
@@ -416,7 +417,7 @@ let choice = $state<string | null>(null)
                 </p>
               </div>
               {#if profile.current}
-                <span class="text-sm text-success">Active</span>
+                <Status tone="success">Active</Status>
               {:else if editable}
                 <ConfirmButton
                   variant="button"

@@ -2,6 +2,7 @@
 import type { ControlPlaneKind } from "@tailnet/core"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
+import Status from "#lib/components/ui/Status.svelte"
 import { plural } from "#lib/tailnet/format.ts"
 import { writeMachineQuery } from "#lib/tailnet/machineQuery.ts"
 import { ROLES, STATUSES, type UserView } from "#lib/tailnet/users.ts"
@@ -72,13 +73,12 @@ const secondary = $derived(
       </span>
     {:else}
       <p>{user.shared ? "Shared with only" : (ROLES[user.role] ?? user.role)}</p>
-      <p
-        class={needsAction || user.status === "suspended"
-          ? "font-medium text-warning"
-          : "text-base-content/70"}
-      >
-        {STATUSES[user.status] ?? user.status}
-      </p>
+      {const status = $derived(STATUSES[user.status] ?? user.status)}
+      {#if needsAction || user.status === "suspended"}
+        <Status tone="warning">{status}</Status>
+      {:else}
+        <p class="text-base-content/70">{status}</p>
+      {/if}
     {/if}
   </div>
 

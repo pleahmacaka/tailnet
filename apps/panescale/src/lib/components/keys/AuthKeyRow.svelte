@@ -2,6 +2,7 @@
 import type { ControlPlaneKind } from "@tailnet/core"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
+import Status from "#lib/components/ui/Status.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
 import type { KeyState, KeyView } from "#lib/tailnet/keys.ts"
 
@@ -19,11 +20,11 @@ let {
   ontask: (task: KeyTask, key: KeyView) => void
 } = $props()
 
-const STATES: Record<KeyState, { label: string; tone: string }> = {
-  active: { label: "Active", tone: "text-success" },
-  used: { label: "Used", tone: "text-base-content/70" },
-  expired: { label: "Expired", tone: "text-base-content/70" },
-  revoked: { label: "Revoked", tone: "text-base-content/70" }
+const STATES: Record<KeyState, string> = {
+  active: "Active",
+  used: "Used",
+  expired: "Expired",
+  revoked: "Revoked"
 }
 
 const badges = $derived([
@@ -73,7 +74,7 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
   </div>
 
   <div class="state text-sm">
-    <p class={["font-medium", STATES[key.state].tone]}>{STATES[key.state].label}</p>
+    <Status tone={key.state === "active" ? "success" : "off"}>{STATES[key.state]}</Status>
     {#if key.state === "active"}
       <p class="text-base-content/70">
         {#if key.expires}

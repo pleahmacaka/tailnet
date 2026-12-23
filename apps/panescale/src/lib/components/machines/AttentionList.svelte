@@ -17,6 +17,7 @@ const ICONS = {
   update: CircleArrowUp
 }
 
+/** Only the icon has a color, the text is secondary to the name above it. */
 const TONES: Record<Attention["kind"], string> = {
   expired: "text-error",
   copied: "text-error",
@@ -31,8 +32,8 @@ const TONES: Record<Attention["kind"], string> = {
   <ul class="flex flex-wrap gap-x-3 gap-y-0.5">
     {#each attention as reason (reason.kind)}
       {const Icon = $derived(ICONS[reason.kind])}
-      <li class={["flex items-center gap-1 text-xs font-medium", TONES[reason.kind]]}>
-        <Icon class="size-3.5 shrink-0" />
+      <li class="flex items-center gap-1 text-xs text-base-content/70">
+        <Icon class={["size-3.5 shrink-0", TONES[reason.kind]]} />
         {reason.label}
       </li>
     {/each}

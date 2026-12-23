@@ -2,6 +2,7 @@
 import type { ControlPlaneKind } from "@tailnet/core"
 import ConfirmButton from "#lib/components/ui/ConfirmButton.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
+import Status from "#lib/components/ui/Status.svelte"
 import Switch from "#lib/components/ui/Switch.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
 import { dateTime } from "#lib/tailnet/format.ts"
@@ -63,14 +64,19 @@ const consequence = $derived(
 <div class="flex items-center justify-between gap-4">
   <div class="min-w-0 text-sm">
     <p class="font-medium">Key expiry</p>
-    <p class={isExpired ? "text-error" : "text-base-content/70"}>
-      {#if machine.expires}
-        {isExpired ? "Expired" : "Expires"}
-        <RelativeTime timestamp={machine.expires} />, {dateTime(machine.expires)}
-      {:else}
-        Off. The key never expires.
-      {/if}
-    </p>
+    {#if isExpired && machine.expires}
+      <Status tone="error">
+        Expired <RelativeTime timestamp={machine.expires} />, {dateTime(machine.expires)}
+      </Status>
+    {:else}
+      <p class="text-base-content/70">
+        {#if machine.expires}
+          Expires <RelativeTime timestamp={machine.expires} />, {dateTime(machine.expires)}
+        {:else}
+          Off. The key never expires.
+        {/if}
+      </p>
+    {/if}
   </div>
   {#if editable && (canTurnOff || !machine.expires)}
     <Switch

@@ -1,4 +1,5 @@
 <script lang="ts">
+import Status from "#lib/components/ui/Status.svelte"
 import Switch from "#lib/components/ui/Switch.svelte"
 import type { MachineView } from "#lib/tailnet/machines.ts"
 import type { RouteState, RouteView } from "#lib/tailnet/routes.ts"
@@ -14,13 +15,13 @@ let {
   editable: boolean
 } = $props()
 
-const TONES: Record<RouteState, string> = {
-  serving: "text-success",
-  approved: "text-success",
-  waiting: "text-warning",
-  standby: "text-base-content/70",
-  withdrawn: "text-base-content/70"
-}
+const TONES = {
+  serving: "success",
+  approved: "success",
+  waiting: "warning",
+  standby: "off",
+  withdrawn: "off"
+} as const satisfies Record<RouteState, string>
 
 function describe(route: RouteView): string {
   switch (route.state) {
@@ -55,14 +56,14 @@ function describe(route: RouteView): string {
               )})
             </p>
           {/if}
-          <p class={["text-sm", TONES[route.state]]}>
+          <Status tone={TONES[route.state]}>
             {describe(route)}{#if route.servedBy}, <a
                 class="link"
                 href="{base}/{route.servedBy.id}">{route.servedBy.name}</a
               >
               is serving it
             {/if}
-          </p>
+          </Status>
         </div>
         {#if editable}
           <Switch
