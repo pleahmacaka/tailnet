@@ -3,15 +3,17 @@ import { TailscaleDeviceOps } from "./managers/devices"
 import { TailscaleDnsOps } from "./managers/dns"
 import { TailscaleKeyOps } from "./managers/keys"
 import { TailscalePolicyOps } from "./managers/policy"
+import { TailscaleSettingsOps } from "./managers/settings"
 import { TailscaleUserOps } from "./managers/users"
+import { describeProblems, type PolicyProblems } from "./problems"
 import type { TailscaleOptions } from "./types"
 
 const DEFAULT_BASE_URL = "https://api.tailscale.com/api/v2"
 
 function readErrorMessage(body: unknown, raw: string): string {
-  const message = (body as { message?: string } | null)?.message
+  const problems = body as PolicyProblems | null
 
-  return message ?? raw.trim()
+  return problems?.message ? describeProblems(problems) : raw.trim()
 }
 
 /**
@@ -44,6 +46,9 @@ export class Tailscale extends Tailnet {
   /** Tailnet-wide DNS settings. */
   readonly dns: TailscaleDnsOps
 
+  /** Tailnet-wide settings, such as device approval and key lifetime. */
+  readonly settings: TailscaleSettingsOps
+
   constructor(options: TailscaleOptions) {
     super()
 
@@ -60,6 +65,7 @@ export class Tailscale extends Tailnet {
     this.keys = new TailscaleKeyOps(this.http, this.tailnet)
     this.policy = new TailscalePolicyOps(this.http, this.tailnet)
     this.dns = new TailscaleDnsOps(this.http, this.tailnet)
+    this.settings = new TailscaleSettingsOps(this.http, this.tailnet)
   }
 
   /** Tailscale's hosted service has no version to report. */

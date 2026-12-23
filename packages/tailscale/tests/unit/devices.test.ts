@@ -45,13 +45,14 @@ afterEach(() => restore())
 describe("tailscale devices", () => {
   test("maps a device onto the shared node shape", async () => {
     const [node] = await control({
-      "/tailnet/example.com/devices": { body: { devices: [DEVICE] } }
+      "/tailnet/example.com/devices?fields=all": { body: { devices: [DEVICE] } }
     }).nodes.fetch()
 
     expect(node?.id).toBe("n292kg92CNTRL")
     expect(node?.name).toBe("pangolin")
     expect(node?.fqdn).toBe("pangolin.tailfe8c.ts.net")
-    expect(node?.owner.name).toBe("amelie@example.com")
+    expect(node?.owner).toBeNull()
+    expect(node?.tags).toEqual(["tag:golink"])
     expect(node?.online).toBe(false)
     expect(node?.lastSeen).toBe("2022-12-02T05:23:30Z")
     expect(node?.expires).toBe("2023-05-30T04:44:05Z")
@@ -59,9 +60,20 @@ describe("tailscale devices", () => {
     expect(node?.os).toBe("linux")
   })
 
+  test("names the owner of an untagged device", async () => {
+    const [node] = await control({
+      "/tailnet/example.com/devices?fields=all": {
+        body: { devices: [{ ...DEVICE, tags: undefined }] }
+      }
+    }).nodes.fetch()
+
+    expect(node?.owner?.name).toBe("amelie@example.com")
+    expect(node?.tags).toEqual([])
+  })
+
   test("reports a connected device as having no last seen", async () => {
     const [node] = await control({
-      "/tailnet/example.com/devices": {
+      "/tailnet/example.com/devices?fields=all": {
         body: { devices: [{ ...DEVICE, connectedToControl: true }] }
       }
     }).nodes.fetch()
@@ -72,7 +84,7 @@ describe("tailscale devices", () => {
 
   test("treats a disabled key expiry as never expiring", async () => {
     const [node] = await control({
-      "/tailnet/example.com/devices": {
+      "/tailnet/example.com/devices?fields=all": {
         body: { devices: [{ ...DEVICE, keyExpiryDisabled: true }] }
       }
     }).nodes.fetch()
@@ -99,12 +111,5 @@ describe("tailscale devices", () => {
     expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({
       routes: ["10.0.0.0/16"]
     })
-  })
-
-  test("cannot rename, because Tailscale has no such endpoint", () => {
-    expect(
-      control({ "/tailnet/example.com/devices": { body: { devices: [] } } })
-        .canRename
-    ).toBe(false)
   })
 })

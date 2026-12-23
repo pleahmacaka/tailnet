@@ -5,24 +5,16 @@ import {
   type PolicyDocument,
   type PolicyOps
 } from "@tailnet/core"
-
-interface Validation {
-  message?: string
-  data?: { user?: string; errors?: string[]; warnings?: string[] }[]
-}
+import { describeProblems, type PolicyProblems } from "../problems"
 
 /** An empty body means the policy passed; warnings alone do not fail it. */
-function toCheck(result: Validation): PolicyCheck {
-  const errors = (result.data ?? []).flatMap(entry =>
-    (entry.errors ?? []).map(error =>
-      entry.user ? `${entry.user}: ${error}` : error
-    )
-  )
+function toCheck(result: PolicyProblems): PolicyCheck {
+  const failed = (result.data ?? []).some(entry => entry.errors?.length)
   const warned = (result.data ?? []).some(entry => entry.warnings?.length)
 
-  if (!result.message || (warned && !errors.length)) return { valid: true }
+  if (!result.message || (warned && !failed)) return { valid: true }
 
-  return { valid: false, message: [result.message, ...errors].join("\n") }
+  return { valid: false, message: describeProblems(result) }
 }
 
 /**
@@ -58,7 +50,7 @@ export class TailscalePolicyOps implements PolicyOps {
   async check(policy: string): Promise<PolicyCheck> {
     try {
       return toCheck(
-        await this.http.json<Validation>(`${this.path}/validate`, {
+        await this.http.json<PolicyProblems>(`${this.path}/validate`, {
           method: "POST",
           body: policy,
           headers: { "Content-Type": "application/hujson" }
