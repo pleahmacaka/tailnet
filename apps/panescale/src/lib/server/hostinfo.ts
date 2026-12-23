@@ -15,6 +15,9 @@ const DEADLINE = 1000
 const HOSTS_TTL = 5000
 const DETAILS_TTL = 60_000
 
+// versions take one request per machine, too many to ask for on a large tailnet
+const MAX_VERSIONED = 250
+
 const cache = new Map<string, { at: number; value: Promise<unknown> }>()
 
 function cached<T>(
@@ -73,7 +76,7 @@ export async function localHosts(): Promise<Map<string, HostInfo>> {
  */
 export async function localHostsWithVersions(): Promise<Map<string, HostInfo>> {
   const hosts = await localHosts()
-  if (daemon.transport.useCli) return hosts
+  if (daemon.transport.useCli || hosts.size > MAX_VERSIONED) return hosts
 
   const entries = await Promise.all(
     [...hosts].map(async ([nodeKey, host]) => {

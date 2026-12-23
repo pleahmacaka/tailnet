@@ -16,6 +16,7 @@ import { Submission } from "#lib/submit.svelte.ts"
 import { bytes, dateTime, osName, shortVersion } from "#lib/tailnet/format.ts"
 import type { HostInfo } from "#lib/tailnet/hosts.ts"
 import { writeMachineQuery } from "#lib/tailnet/machineQuery.ts"
+import { isHeadscaleBefore } from "#lib/tailnet/version.ts"
 
 let { data } = $props()
 
@@ -23,6 +24,11 @@ const kind = $derived(data.plane.kind)
 const machine = $derived(data.machine)
 const base = $derived(`/${kind}/machines`)
 const editable = $derived(data.canWrite && !machine.external)
+
+// 0.28 expires the key at once when asked to turn expiry off
+const isOldHeadscale = $derived(
+  kind === "headscale" && isHeadscaleBefore(data.plane.health.version, 29)
+)
 
 let renaming = $state(false)
 
@@ -203,7 +209,13 @@ const raw = $derived(
     </Section>
 
     <Section title="Key" hint="The machine has to sign in again when its key expires">
-      <KeyExpiry {machine} details={data.details} {kind} {editable} />
+      <KeyExpiry
+        {machine}
+        details={data.details}
+        {kind}
+        canTurnOff={!isOldHeadscale}
+        {editable}
+      />
     </Section>
 
     <details class="group rounded-box border border-base-300 bg-base-100">

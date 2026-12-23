@@ -4,6 +4,8 @@ export interface JoinTarget {
   kind: ControlPlaneKind
   /** The address machines reach Headscale at. Tailscale needs none. */
   loginServer: string
+  /** Tailscale lets an OAuth client create auth keys for tags only. */
+  needsTags: boolean
 }
 
 /** The command that joins a machine, with or without an auth key. */

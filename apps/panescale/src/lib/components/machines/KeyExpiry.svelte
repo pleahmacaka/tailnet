@@ -15,11 +15,13 @@ let {
   machine,
   details,
   kind,
+  canTurnOff,
   editable
 }: {
   machine: MachineView
   details: MachineDetails
   kind: ControlPlaneKind
+  canTurnOff: boolean
   editable: boolean
 } = $props()
 
@@ -70,7 +72,7 @@ const consequence = $derived(
       {/if}
     </p>
   </div>
-  {#if editable}
+  {#if editable && (canTurnOff || !machine.expires)}
     <Switch
       on={machine.expires !== null}
       label="Key expiry"
@@ -82,8 +84,14 @@ const consequence = $derived(
 
 {#if editable && isExpired && kind === "headscale"}
   <p class="text-sm">
-    Set a later date or turn expiry off to let it back in without anyone signing
-    in on it.
+    Set a later date{canTurnOff ? " or turn expiry off" : ""} to let it back in
+    without anyone signing in on it.
+  </p>
+{/if}
+
+{#if editable && machine.expires && !canTurnOff}
+  <p class="text-sm text-base-content/70">
+    Turning expiry off needs Headscale 0.29 or newer. A date far ahead comes close.
   </p>
 {/if}
 

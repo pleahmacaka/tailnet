@@ -19,6 +19,7 @@ import {
   writeMachineQuery
 } from "#lib/tailnet/machineQuery.ts"
 import type { MachineView } from "#lib/tailnet/machines.ts"
+import { isHeadscaleBefore } from "#lib/tailnet/version.ts"
 import { notify } from "#lib/toasts.svelte.ts"
 import { afterNavigate, beforeNavigate, goto } from "$app/navigation"
 import { page } from "$app/state"
@@ -204,6 +205,7 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
   owners={data.owners}
   tags={data.tags}
   join={data.join}
+  canAnswer={!isHeadscaleBefore(data.plane.health.version, 29)}
   {actionFor}
 />
 

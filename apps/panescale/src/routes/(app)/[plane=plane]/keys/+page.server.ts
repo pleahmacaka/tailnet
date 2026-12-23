@@ -14,14 +14,16 @@ export async function load({ params }) {
   const [keys, policy, users, apiKeys] = await Promise.all([
     plane.keys.fetch(),
     loadPolicyFacts(params.plane),
-    isHeadscale ? plane.users.fetch() : [],
+    // a Tailscale token can be allowed to read keys and not users, which only
+    // costs the names of the owners
+    isHeadscale ? plane.users.fetch() : plane.users.fetch().catch(() => []),
     isHeadscale ? requireHeadscale(params.plane).apiKeys.fetch() : null
   ])
 
   return {
-    keys: toKeyViews(keys),
+    keys: toKeyViews(keys, users),
     tags: policy.tags,
-    owners: users.map(({ id, name }) => ({ id, name })),
+    owners: isHeadscale ? users.map(({ id, name }) => ({ id, name })) : [],
     join: joinTarget(params.plane),
     apiKeys: apiKeys && toApiKeyViews(apiKeys, HEADSCALE_API_KEY ?? "")
   }

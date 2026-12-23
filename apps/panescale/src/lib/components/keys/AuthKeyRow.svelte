@@ -62,7 +62,7 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
     {:else if key.owner}
       <span class="truncate">{key.owner.name}</span>
     {:else}
-      <span class="text-base-content/70">Token owner</span>
+      <span class="text-base-content/70">Unknown owner</span>
     {/if}
   </div>
 

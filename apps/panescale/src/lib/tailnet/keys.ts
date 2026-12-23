@@ -1,4 +1,4 @@
-import type { AuthKey } from "@tailnet/core"
+import type { AuthKey, TailnetUser } from "@tailnet/core"
 import type { HeadscaleApiKey } from "@tailnet/headscale"
 import type { TailscaleKey } from "@tailnet/tailscale"
 import { realDate } from "./format.ts"
@@ -41,13 +41,28 @@ export function keyState(key: AuthKey, now = Date.now()): KeyState {
 const newestFirst = <T extends { createdAt: string | null }>(a: T, b: T) =>
   Date.parse(b.createdAt ?? "") - Date.parse(a.createdAt ?? "") || 0
 
-export function toKeyViews(keys: AuthKey[], now = Date.now()): KeyView[] {
+/**
+ * @param users - Everyone on the control plane. Tailscale names the owner of a
+ *   key by id only, so without them it stays unknown.
+ */
+export function toKeyViews(
+  keys: AuthKey[],
+  users: Pick<TailnetUser, "id" | "name">[] = [],
+  now = Date.now()
+): KeyView[] {
+  const ownerOf = (key: AuthKey) => {
+    const { userId } = key.raw as Partial<TailscaleKey>
+    const user = users.find(({ id }) => id === userId)
+
+    return user ? { id: user.id, name: user.name } : null
+  }
+
   return keys
     .map(key => ({
       id: key.id,
       preview: key.preview,
       description: key.description,
-      owner: key.owner,
+      owner: key.owner ?? ownerOf(key),
       tags: key.tags,
       reusable: key.reusable,
       ephemeral: key.ephemeral,

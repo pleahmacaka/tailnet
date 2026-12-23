@@ -1,6 +1,6 @@
 import type { ControlPlaneKind } from "@tailnet/core"
 import { type JoinTarget, joinCommand } from "#lib/tailnet/commands.ts"
-import { HEADSCALE_URL } from "$app/env/private"
+import { HEADSCALE_URL, TAILSCALE_OAUTH_CLIENT_ID } from "$app/env/private"
 import { FormError } from "./errors.ts"
 import { days, list, optionalText } from "./forms.ts"
 import { requirePlane } from "./planes.ts"
@@ -8,7 +8,11 @@ import { requirePlane } from "./planes.ts"
 const DAY = 24 * 60 * 60
 
 export function joinTarget(kind: ControlPlaneKind): JoinTarget {
-  return { kind, loginServer: HEADSCALE_URL }
+  return {
+    kind,
+    loginServer: HEADSCALE_URL,
+    needsTags: kind === "tailscale" && Boolean(TAILSCALE_OAUTH_CLIENT_ID)
+  }
 }
 
 /** Creates an auth key from the form that the keys and machines pages share. */

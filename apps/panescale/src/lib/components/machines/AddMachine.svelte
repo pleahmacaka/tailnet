@@ -12,6 +12,7 @@ let {
   owners,
   tags,
   join,
+  canAnswer,
   actionFor
 }: {
   kind: ControlPlaneKind
@@ -20,6 +21,8 @@ let {
   owners: { id: string; name: string }[]
   tags: string[]
   join: JoinTarget
+  /** Whether the server can turn a login down and let an SSH session in. */
+  canAnswer: boolean
   actionFor: (name: string) => string
 } = $props()
 
@@ -59,7 +62,7 @@ const ways = [
       </p>
       <AuthKeyForm {kind} action={actionFor("createKey")} {owners} {tags} {join} />
     {:else}
-      <LoginApproval {actionFor} {owners} {join} onsuccess={onclose} />
+      <LoginApproval {actionFor} {owners} {join} {canAnswer} onsuccess={onclose} />
     {/if}
   {/if}
 </Dialog>

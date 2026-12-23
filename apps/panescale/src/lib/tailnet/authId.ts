@@ -7,19 +7,23 @@ export interface PendingLogin {
   kind: "machine" | "ssh" | null
 }
 
-const AUTH_ID =
-  /(?:\/(register|auth)\/(?:confirm\/)?)?(hskey-authreq-[\w-]{24})(?![\w-])/
+// Headscale 0.28 prints the id without its prefix
+const IN_URL =
+  /\/(register|auth)\/(?:confirm\/)?((?:hskey-authreq-)?[\w-]{24})(?![\w-])/
+const ALONE = /(hskey-authreq-[\w-]{24})(?![\w-])|^([\w-]{24})$/
 
 /**
  * Finds the login id in whatever was pasted: the URL `tailscale up` prints, the
  * lines around it, or the id alone.
  */
 export function parseAuthId(pasted: string): PendingLogin | null {
-  const [, path, id] = AUTH_ID.exec(pasted) ?? []
-  if (!id) return null
+  const [, path, idInUrl] = IN_URL.exec(pasted) ?? []
+  if (idInUrl) {
+    return { id: idInUrl, kind: path === "auth" ? "ssh" : "machine" }
+  }
 
-  if (path === "register") return { id, kind: "machine" }
-  if (path === "auth") return { id, kind: "ssh" }
+  const [, id, bareId] = ALONE.exec(pasted.trim()) ?? []
+  const found = id ?? bareId
 
-  return { id, kind: null }
+  return found ? { id: found, kind: null } : null
 }

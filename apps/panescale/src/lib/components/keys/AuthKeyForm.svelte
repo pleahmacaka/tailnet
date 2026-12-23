@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { ControlPlaneKind } from "@tailnet/core"
+import { untrack } from "svelte"
 import TagPicker from "#lib/components/machines/TagPicker.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
 import type { JoinTarget } from "#lib/tailnet/commands.ts"
@@ -25,7 +26,9 @@ const MAX_DAYS: Record<ControlPlaneKind, number | undefined> = {
   tailscale: 90
 }
 
-let owner = $state<"user" | "tags">("user")
+let owner = $state<"user" | "tags">(
+  untrack(() => (join.needsTags ? "tags" : "user"))
+)
 let chosenTags = $state<string[]>([])
 let issued = $state<{ secret: string; command: string } | null>(null)
 
@@ -49,17 +52,25 @@ const creating = new Submission({
     class="flex flex-col gap-4"
     {@attach creating.attach}
   >
-    <fieldset class="flex flex-col gap-2">
-      <legend class="mb-2 text-sm font-medium">Machines that join with it belong to</legend>
-      <label class="flex items-center gap-2 text-sm">
-        <input type="radio" name="owner" value="user" class="radio radio-sm" bind:group={owner} />
-        {kind === "headscale" ? "A user" : "Whoever owns the API token PaneScale uses"}
-      </label>
-      <label class="flex items-center gap-2 text-sm">
-        <input type="radio" name="owner" value="tags" class="radio radio-sm" bind:group={owner} />
-        Tags, for servers and other machines no person sits at
-      </label>
-    </fieldset>
+    {#if join.needsTags}
+      <input type="hidden" name="owner" value="tags" />
+      <p class="text-sm">
+        PaneScale signs in with an OAuth client, and Tailscale lets those create
+        keys for tagged machines only.
+      </p>
+    {:else}
+      <fieldset class="flex flex-col gap-2">
+        <legend class="mb-2 text-sm font-medium">Machines that join with it belong to</legend>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="radio" name="owner" value="user" class="radio radio-sm" bind:group={owner} />
+          {kind === "headscale" ? "A user" : "Whoever owns the API token PaneScale uses"}
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="radio" name="owner" value="tags" class="radio radio-sm" bind:group={owner} />
+          Tags, for servers and other machines no person sits at
+        </label>
+      </fieldset>
+    {/if}
 
     {#if owner === "tags"}
       <TagPicker {kind} known={tags} bind:value={chosenTags} allowNew={kind === "headscale"} />
@@ -99,6 +110,8 @@ const creating = new Submission({
           <input
             name="description"
             maxlength="50"
+            pattern="[A-Za-z0-9 \-]*"
+            title="Letters, digits, dashes and spaces"
             placeholder="What it is for"
             class="input input-sm w-full"
           />

@@ -8,11 +8,14 @@ let {
   actionFor,
   owners,
   join,
+  canAnswer,
   onsuccess
 }: {
   actionFor: (name: string) => string
   owners: { id: string; name: string }[]
   join: JoinTarget
+  /** Whether the server can turn a login down and let an SSH session in. */
+  canAnswer: boolean
   onsuccess: () => void
 } = $props()
 
@@ -39,23 +42,25 @@ const answering = new Submission({
     <input
       name="login"
       class="input input-sm w-full"
-      placeholder="{join.loginServer}/register/hskey-authreq-..."
+      placeholder="{join.loginServer}/register/..."
       autocomplete="off"
       spellcheck="false"
       bind:value={pasted}
     />
     <span class="text-base-content/70">
-      The URL of an SSH check works here too, and so does the id alone.
+      {canAnswer
+        ? "The URL of an SSH check works here too, and so does the id alone."
+        : "The id at the end of it is enough too."}
     </span>
   </label>
 
   {#if pasted.trim() && !login}
     <p class="text-sm text-error" role="alert">
-      There is no login id in that. It starts with hskey-authreq.
+      There is no login id in that. Paste the whole URL.
     </p>
   {/if}
 
-  {#if login && !login.kind}
+  {#if login && !login.kind && canAnswer}
     <fieldset class="flex flex-col gap-2 text-sm">
       <legend class="mb-2 font-medium">What is waiting?</legend>
       <label class="flex items-center gap-2">
@@ -94,13 +99,15 @@ const answering = new Submission({
       >
         {kind === "machine" ? "Add machine" : "Approve session"}
       </button>
-      <button
-        class="btn btn-ghost btn-sm text-error"
-        formaction={actionFor("reject")}
-        disabled={answering.busy}
-      >
-        Turn down
-      </button>
+      {#if canAnswer}
+        <button
+          class="btn btn-ghost btn-sm text-error"
+          formaction={actionFor("reject")}
+          disabled={answering.busy}
+        >
+          Turn down
+        </button>
+      {/if}
     </div>
   {/if}
 </form>
