@@ -7,6 +7,7 @@ import {
   HEADSCALE_API_KEY,
   HEADSCALE_URL,
   TAILSCALE_API_KEY,
+  TAILSCALE_API_URL,
   TAILSCALE_TAILNET
 } from "$app/env/private"
 
@@ -30,7 +31,8 @@ if (TAILSCALE_API_KEY) {
   planes.set("tailscale", {
     client: new Tailscale({
       tailnet: TAILSCALE_TAILNET,
-      apiKey: TAILSCALE_API_KEY
+      apiKey: TAILSCALE_API_KEY,
+      baseUrl: TAILSCALE_API_URL
     }),
     target: TAILSCALE_TAILNET === "-" ? "Default tailnet" : TAILSCALE_TAILNET
   })

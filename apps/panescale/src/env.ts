@@ -20,6 +20,10 @@ export const variables = defineEnvVars({
     description: "An API access token. Turns Tailscale on",
     schema: optional
   },
+  TAILSCALE_API_URL: {
+    description: "Overrides the API address, for a proxy or a mock",
+    schema: optional
+  },
   TAILSCALE_TAILNET: {
     description: "The tailnet to manage. Defaults to the token's own",
     schema: value => optional(value) ?? "-"
