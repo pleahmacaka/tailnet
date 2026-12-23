@@ -23,7 +23,12 @@ export class HeadscaleUserOps implements UserOps {
     return user ? toTailnetUser(user) : null
   }
 
-  /** Resolves one user by name, or `null` when there is no such user. */
+  /**
+   * Resolves one user by name, or `null` when there is no such user.
+   *
+   * Users from an identity provider that sent no username are not found this
+   * way, although {@link HeadscaleUserOps.fetch} shows their email as `name`.
+   */
   async byName(name: string): Promise<TailnetUser | null> {
     const { users } = await this.http.json<{ users: HeadscaleUser[] }>(
       `/user?name=${encodeURIComponent(name)}`

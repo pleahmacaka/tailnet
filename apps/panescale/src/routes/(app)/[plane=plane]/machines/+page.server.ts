@@ -52,9 +52,18 @@ export const actions = {
     const form = await request.formData()
 
     return mutate(async () => {
-      const { auth } = requireHeadscale(params.plane)
+      const { auth, users } = requireHeadscale(params.plane)
+      const login = pendingLogin(form)
       const user = text(form, "user")
-      const node = await auth.register(pendingLogin(form), user)
+      // the list shows an email for users whose identity provider gave no
+      // username, but a login can only be assigned by username
+      if (!(await users.byName(user))) {
+        throw new FormError(
+          `Headscale has no username for ${user}, so it cannot assign them a login. Create an auth key for them instead.`
+        )
+      }
+
+      const node = await auth.register(login, user)
 
       return {
         message: `${node.name} joined and belongs to ${node.owner?.name ?? "its tags"}`,
