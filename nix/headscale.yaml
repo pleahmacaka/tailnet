@@ -47,4 +47,7 @@ log:
   format: text
 
 disable_check_updates: true
-ephemeral_node_inactivity_timeout: 30m
+
+node:
+  ephemeral:
+    inactivity_timeout: 30m
