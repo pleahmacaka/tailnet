@@ -1,142 +1,220 @@
 <script lang="ts">
-import CircleX from "@lucide/svelte/icons/circle-x"
-import Search from "@lucide/svelte/icons/search"
+import Plus from "@lucide/svelte/icons/plus"
 import SearchX from "@lucide/svelte/icons/search-x"
 import ServerOff from "@lucide/svelte/icons/server-off"
+import { untrack } from "svelte"
+import { SvelteSet } from "svelte/reactivity"
 import PageHeader from "#lib/components/layout/PageHeader.svelte"
-import MachineDialog, {
-  type MachineField
-} from "#lib/components/machines/MachineDialog.svelte"
+import AddMachine from "#lib/components/machines/AddMachine.svelte"
 import MachineRow from "#lib/components/machines/MachineRow.svelte"
+import MachineTaskDialog from "#lib/components/machines/MachineTaskDialog.svelte"
+import MachineToolbar from "#lib/components/machines/MachineToolbar.svelte"
+import type { MachineTask } from "#lib/components/machines/tasks.ts"
 import EmptyState from "#lib/components/ui/EmptyState.svelte"
+import { plural } from "#lib/tailnet/format.ts"
+import {
+  type MachineQuery,
+  readMachineQuery,
+  selectMachines,
+  writeMachineQuery
+} from "#lib/tailnet/machineQuery.ts"
 import type { MachineView } from "#lib/tailnet/machines.ts"
+import { notify } from "#lib/toasts.svelte.ts"
+import { afterNavigate, beforeNavigate, goto } from "$app/navigation"
+import { page } from "$app/state"
 
 let { data } = $props()
 
-let query = $state("")
-let filter = $state<"all" | "online" | "offline" | "attention">("all")
-let openId = $state<string | null>(null)
-let openField = $state<MachineField>("overview")
+const kind = $derived(data.plane.kind)
 
-const selected = $derived(
-  data.machines.find(machine => machine.id === openId) ?? null
+let query = $state(untrack(() => readMachineQuery(page.url.searchParams)))
+let adding = $state(false)
+let task = $state<{ name: MachineTask; machines: MachineView[] } | null>(null)
+
+const selection = new SvelteSet<string>()
+
+const shown = $derived(selectMachines(data.machines, query))
+// what is filtered away is not acted on, so nobody deletes what they cannot see
+const selected = $derived(shown.filter(machine => selection.has(machine.id)))
+const selectable = $derived(shown.filter(machine => !machine.external))
+const allSelected = $derived(
+  selectable.length > 0 && selected.length === selectable.length
 )
 
-const online = $derived(data.machines.filter(machine => machine.online).length)
-
-const attention = $derived(
-  data.machines.filter(
-    machine => machine.expired || machine.pendingRoutes.length > 0
-  ).length
+const connected = $derived(
+  data.machines.filter(machine => machine.online).length
+)
+const showSystem = $derived(
+  data.machines.some(machine => machine.os || machine.clientVersion)
 )
 
-const filters = $derived([
-  { key: "all" as const, label: "All", count: data.machines.length },
-  { key: "online" as const, label: "Connected", count: online },
-  {
-    key: "offline" as const,
-    label: "Offline",
-    count: data.machines.length - online
-  },
-  { key: "attention" as const, label: "Needs attention", count: attention }
-])
+const actionFor = (name: string) => `?/${name}`
 
-const matches = $derived(
-  data.machines
-    .filter(machine => {
-      if (filter === "online") return machine.online
-      if (filter === "offline") return !machine.online
-      if (filter === "attention") {
-        return machine.expired || machine.pendingRoutes.length > 0
-      }
+// the list reacts to every keystroke, the address bar catches up
+let timer: ReturnType<typeof setTimeout> | undefined
 
-      return true
-    })
-    .filter(machine =>
-      [
-        machine.name,
-        machine.fqdn,
-        machine.owner?.name ?? "",
-        ...machine.addresses,
-        ...machine.tags
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase())
-    )
-)
+beforeNavigate(() => clearTimeout(timer))
 
-function open(machine: MachineView, field: MachineField) {
-  openId = machine.id
-  openField = field
+afterNavigate(({ type }) => {
+  if (type === "goto") return
+
+  query = readMachineQuery(page.url.searchParams)
+  selection.clear()
+})
+
+function change(update: Partial<MachineQuery>) {
+  query = { ...query, ...update }
+
+  clearTimeout(timer)
+  timer = setTimeout(
+    () => {
+      goto(`${page.url.pathname}${writeMachineQuery(query)}`, {
+        replace: true,
+        reset: false
+      })
+    },
+    "q" in update ? 250 : 0
+  )
 }
+
+function finish(result: Record<string, unknown>) {
+  selection.clear()
+
+  const problems = result.problems as string[] | undefined
+  if (problems?.length) notify("error", problems.join("\n"))
+}
+
+function toggleAll() {
+  if (allSelected) selection.clear()
+  else for (const { id } of selectable) selection.add(id)
+}
+
+const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
+  { name: "tag", label: "Add tags" },
+  ...(selected.some(machine => machine.tags.length)
+    ? [{ name: "untag" as const, label: "Remove tags" }]
+    : []),
+  { name: "expire", label: "Expire keys" },
+  { name: "delete", label: "Delete" }
+])
 </script>
+
+<svelte:head><title>Machines | {data.plane.label} | PaneScale</title></svelte:head>
 
 <PageHeader
   title="Machines"
-  count="{data.machines.length} registered, {online} connected"
-/>
-
-<div class="flex flex-wrap items-center gap-2">
-  <label class="input input-sm w-72 max-w-full">
-    <Search class="size-4 opacity-50" />
-    <input
-      bind:value={query}
-      type="search"
-      placeholder="Name, address, owner or tag"
-      aria-label="Search machines"
-    />
-  </label>
-
-  <div class="flex flex-wrap gap-1" role="group" aria-label="Filter machines">
-    {#each filters as option (option.key)}
-      <button
-        type="button"
-        aria-pressed={filter === option.key}
-        onclick={() => (filter = option.key)}
-        class="rounded-field border px-2.5 py-1 text-xs transition-colors {filter ===
-        option.key
-          ? 'border-primary/50 bg-primary/10 text-primary'
-          : 'border-base-300 text-base-content/60 hover:bg-base-100'}"
-      >
-        {option.label}
-        <span class="ml-1 opacity-60">{option.count}</span>
+  count="{plural(data.machines.length, 'machine')}, {connected} connected"
+>
+  {#snippet action()}
+    {#if data.canWrite}
+      <button class="btn btn-primary btn-sm gap-1.5" onclick={() => (adding = true)}>
+        <Plus class="size-4" />
+        Add machine
       </button>
-    {/each}
-  </div>
-</div>
+    {/if}
+  {/snippet}
+</PageHeader>
 
-{#if matches.length}
-  <div class="overflow-hidden rounded-box border border-base-300 bg-base-100">
-    {#each matches as machine (machine.id)}
-      <MachineRow
-        {machine}
-        onopen={open}
-      />
-    {/each}
-  </div>
-{:else if data.machines.length}
-  <EmptyState
-    icon={SearchX}
-    title="Nothing matches"
-    hint="No machine matches that search and filter."
-  />
+{#if data.machines.length}
+  <MachineToolbar machines={data.machines} {query} onchange={change} />
+
+  {#if shown.length}
+    <div class="rounded-box border border-base-300 bg-base-100">
+      {#if data.canWrite && selectable.length}
+        <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-base-300 px-4 py-2">
+          <label class="flex items-center gap-4 text-sm text-base-content/70">
+            <input
+              type="checkbox"
+              class="checkbox checkbox-sm"
+              checked={allSelected}
+              indeterminate={selected.length > 0 && !allSelected}
+              onchange={toggleAll}
+            />
+            {selected.length ? `${selected.length} selected` : "Select all"}
+          </label>
+          {#if selected.length}
+            <div class="flex flex-wrap gap-1.5">
+              {#each bulkTasks as bulk (bulk.name)}
+                <button
+                  type="button"
+                  class={["btn btn-xs", bulk.name === "delete" && "text-error"]}
+                  onclick={() => (task = { name: bulk.name, machines: selected })}
+                >
+                  {bulk.label}
+                </button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
+      <ul>
+        {#each shown as machine (machine.id)}
+          <MachineRow
+            {machine}
+            href="/{kind}/machines/{machine.id}"
+            canWrite={data.canWrite}
+            {showSystem}
+            bind:selected={
+              () => selection.has(machine.id),
+              value => (value ? selection.add(machine.id) : selection.delete(machine.id))
+            }
+            onowner={owner => change({ owner })}
+            ontask={(name, target) => (task = { name, machines: [target] })}
+          />
+        {/each}
+      </ul>
+    </div>
+  {:else}
+    <EmptyState
+      icon={SearchX}
+      title="Nothing matches"
+      hint="No machine fits this search and filter together."
+    >
+      {#snippet action()}
+        <button
+          type="button"
+          class="btn btn-sm"
+          onclick={() => change({ q: "", owner: "", filter: "all" })}
+        >
+          Show all machines
+        </button>
+      {/snippet}
+    </EmptyState>
+  {/if}
 {:else}
   <EmptyState
     icon={ServerOff}
     title="No machines yet"
-    hint="Issue an auth key, then run tailscale up on a machine pointed at this control plane."
+    hint="Machines show up here once they join this tailnet."
   >
     {#snippet action()}
-      <a href="keys" class="btn btn-primary btn-sm">Issue an auth key</a>
+      {#if data.canWrite}
+        <button type="button" class="btn btn-primary btn-sm" onclick={() => (adding = true)}>
+          Add the first machine
+        </button>
+      {/if}
     {/snippet}
   </EmptyState>
 {/if}
 
-{#if selected}
-  <MachineDialog
-    machine={selected}
-    bind:field={openField}
-    onclose={() => (openId = null)}
+<AddMachine
+  {kind}
+  open={adding}
+  onclose={() => (adding = false)}
+  owners={data.owners}
+  tags={data.tags}
+  join={data.join}
+  {actionFor}
+/>
+
+{#if task}
+  <MachineTaskDialog
+    task={task.name}
+    machines={task.machines}
+    {kind}
+    tags={data.tags}
+    {actionFor}
+    onclose={() => (task = null)}
+    onsuccess={finish}
   />
 {/if}

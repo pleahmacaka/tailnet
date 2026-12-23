@@ -52,7 +52,7 @@ $effect(() => {
           {title}
         </h2>
         {#if description}
-          <p class="mt-1 text-sm break-words text-base-content/60">{description}</p>
+          <p class="mt-1 text-sm break-words text-base-content/70">{description}</p>
         {/if}
       </div>
       <button
