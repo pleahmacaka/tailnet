@@ -2,13 +2,16 @@
 import Tag from "#lib/components/ui/Tag.svelte"
 
 let { names, none = "nobody" }: { names: string[]; none?: string } = $props()
+
+// with ports behind it, the same tag would get another colour
+const isTag = (name: string) => /^tag:[^:]+$/.test(name)
 </script>
 
 {#if names.length}
   <ul class="flex flex-wrap gap-1">
     {#each names as name, index (index)}
       <li class="max-w-full">
-        {#if name.startsWith("tag:")}
+        {#if isTag(name)}
           <Tag tag={name} />
         {:else}
           <span

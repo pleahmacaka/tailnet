@@ -115,7 +115,7 @@ const applying = new Submission({
             <span aria-hidden="true">{line.kind === "added" ? "+" : "-"}</span>
             <span class="sr-only">{line.kind}</span>
           </span>
-          <code class="pr-2 break-all whitespace-pre-wrap">{line.text}</code>
+          <code class="pr-2 font-mono break-all whitespace-pre-wrap">{line.text}</code>
         </li>
       {/each}
     </ol>
