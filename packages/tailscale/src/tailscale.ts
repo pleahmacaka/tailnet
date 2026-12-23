@@ -5,6 +5,7 @@ import { TailscaleKeyOps } from "./managers/keys"
 import { TailscalePolicyOps } from "./managers/policy"
 import { TailscaleSettingsOps } from "./managers/settings"
 import { TailscaleUserOps } from "./managers/users"
+import { OAuthTokens } from "./oauth"
 import { describeProblems, type PolicyProblems } from "./problems"
 import type { TailscaleOptions } from "./types"
 
@@ -25,6 +26,13 @@ function readErrorMessage(body: unknown, raw: string): string {
  *
  * await control.nodes.fetch()
  * await control.dns.nameservers()
+ * ```
+ *
+ * @example
+ * With an OAuth client, whose access tokens are fetched and renewed for you:
+ *
+ * ```typescript
+ * const control = new Tailscale({ oauth: { clientId, clientSecret } })
  * ```
  */
 export class Tailscale extends Tailnet {
@@ -53,11 +61,17 @@ export class Tailscale extends Tailnet {
     super()
 
     this.tailnet = options.tailnet || "-"
-    this.http = new Http({
+
+    const connection = {
       baseUrl: trimTrailingSlash(options.baseUrl ?? DEFAULT_BASE_URL),
-      apiKey: options.apiKey,
       timeout: options.timeout,
       readErrorMessage
+    }
+    this.http = new Http({
+      ...connection,
+      apiKey: options.oauth
+        ? new OAuthTokens(options.oauth, connection)
+        : options.apiKey
     })
 
     this.nodes = new TailscaleDeviceOps(this.http, this.tailnet)

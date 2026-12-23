@@ -1,4 +1,10 @@
-import type { AuthKey, CreateAuthKeyOptions, Http, KeyOps } from "@tailnet/core"
+import {
+  type AuthKey,
+  type CreateAuthKeyOptions,
+  type Http,
+  InvalidRequestError,
+  type KeyOps
+} from "@tailnet/core"
 import { toAuthKey } from "../map"
 import type { HeadscalePreAuthKey } from "../types"
 
@@ -16,9 +22,21 @@ export class HeadscaleKeyOps implements KeyOps {
     return preAuthKeys.map(toAuthKey)
   }
 
+  /**
+   * Issues an auth key. The secret is returned once and never again.
+   *
+   * Machines join as the user in `userId`, or as `tags` if there are any. A
+   * tagged key does not need a user. Without `expirySeconds` it lasts a day.
+   *
+   * @remarks
+   * Risk: **write**. Anyone holding the secret can add a machine to the tailnet
+   * as that user, or with those tags.
+   */
   async create(options: CreateAuthKeyOptions): Promise<AuthKey> {
     if (!options.userId && !options.tags?.length) {
-      throw new Error("A Headscale auth key needs a userId or tags")
+      throw new InvalidRequestError(
+        "A Headscale auth key needs a userId or tags"
+      )
     }
 
     const seconds = options.expirySeconds ?? DAY

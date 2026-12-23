@@ -3,8 +3,8 @@
  * the published OpenAPI spec.
  *
  * Run it with `bun packages/tailscale/tests/mock.ts <port>` and point a client
- * at `http://127.0.0.1:<port>/api/v2` with the key `tskey-api-mock`, or call
- * {@link startMock} from a test.
+ * at `http://127.0.0.1:<port>/api/v2` with the key `tskey-api-mock` or the OAuth
+ * client `mock` / `tskey-client-mock`, or call {@link startMock} from a test.
  */
 import type {
   DeviceRoutes,
@@ -15,6 +15,12 @@ import type {
 } from "../src"
 
 export const MOCK_API_KEY = "tskey-api-mock"
+
+/** Holds every scope, and the tag `tag:ci`. */
+export const MOCK_OAUTH_CLIENT = {
+  clientId: "mock",
+  clientSecret: "tskey-client-mock"
+}
 
 const TAILNET = "example.com"
 const SUFFIX = "tail1234.ts.net"
@@ -420,10 +426,16 @@ function etagOf(policy: string): string {
 export interface MockOptions {
   /** 0, the default, picks a free one. */
   port?: number
+
+  /** Seconds until an access token of the OAuth client expires. */
+  tokenLifetime?: number
 }
 
 /** Starts the mock. Call `stop()` on what it returns when you are done. */
-export function startMock({ port = 0 }: MockOptions = {}) {
+export function startMock({
+  port = 0,
+  tokenLifetime = 3600
+}: MockOptions = {}) {
   let devices = seedDevices()
   let users = seedUsers()
   const keys = seedKeys()
@@ -436,6 +448,9 @@ export function startMock({ port = 0 }: MockOptions = {}) {
 
   /** `GET /path` lines, for tests that care about how often something is asked. */
   const requests: string[] = []
+
+  /** Access tokens handed to the OAuth client, with when they expire. */
+  const tokens = new Map<string, number>()
 
   function deviceOf(request: Bun.BunRequest<"/:deviceId">): TailscaleDevice {
     const id = request.params.deviceId
@@ -711,6 +726,10 @@ export function startMock({ port = 0 }: MockOptions = {}) {
             fail(400, "invalid description")
           }
           checkTags(create?.tags ?? [])
+          const byClient = accessOf(request) === "client"
+          if (byClient && !create?.tags?.length) {
+            fail(400, "OAuth clients can only create keys with tags")
+          }
 
           const seconds = body.expirySeconds ?? (90 * DAY) / 1000
           const id = `k${crypto.randomUUID().slice(0, 8)}CNTRL`
@@ -721,7 +740,8 @@ export function startMock({ port = 0 }: MockOptions = {}) {
             created: new Date().toISOString(),
             expires: new Date(Date.now() + seconds * 1000).toISOString(),
             expirySeconds: seconds,
-            userId: "u1",
+            // the tailnet owns what an OAuth client makes
+            userId: byClient ? undefined : "u1",
             capabilities: body.capabilities
           }
           keys.push(key)
@@ -883,7 +903,7 @@ export function startMock({ port = 0 }: MockOptions = {}) {
     request: Bun.BunRequest<"/:tailnet/:deviceId/:userId/:keyId">
   ) => Response | Promise<Response>
 
-  /** Mounts every route under `/api/v2`, behind the token check. */
+  /** Mounts every route under `/api/v2`, all but the login behind a check. */
   function withAuth(routes: Record<string, Record<string, Handler>>) {
     const guard =
       (handler: Handler): Handler =>
@@ -892,7 +912,7 @@ export function startMock({ port = 0 }: MockOptions = {}) {
         requests.push(`${request.method} ${url.pathname.slice(7)}${url.search}`)
 
         try {
-          if (!isAuthorized(request)) fail(401, "API token invalid")
+          if (!accessOf(request)) fail(401, "API token invalid")
 
           const { tailnet } = request.params
           if (tailnet && tailnet !== "-" && tailnet !== TAILNET) {
@@ -912,7 +932,7 @@ export function startMock({ port = 0 }: MockOptions = {}) {
         }
       }
 
-    return Object.fromEntries(
+    const guarded = Object.fromEntries(
       Object.entries(routes).map(([path, methods]) => [
         `/api/v2${path}`,
         Object.fromEntries(
@@ -923,20 +943,47 @@ export function startMock({ port = 0 }: MockOptions = {}) {
         )
       ])
     )
+
+    return { ...guarded, "/api/v2/oauth/token": { POST: issueToken } }
   }
 
-  function isAuthorized(request: Request): boolean {
-    const header = request.headers.get("authorization")
+  /** Who is asking: a person with an API key, the OAuth client, or nobody. */
+  function accessOf(request: Request): "user" | "client" | null {
+    const [scheme, value = ""] =
+      request.headers.get("authorization")?.split(" ") ?? []
+    const token = scheme === "Basic" ? atob(value).replace(/:$/, "") : value
+    if (token === MOCK_API_KEY) return "user"
 
-    return (
-      header === `Bearer ${MOCK_API_KEY}` ||
-      header === `Basic ${btoa(`${MOCK_API_KEY}:`)}`
-    )
+    return (tokens.get(token) ?? 0) > Date.now() ? "client" : null
+  }
+
+  async function issueToken(request: Request): Promise<Response> {
+    requests.push("POST /oauth/token")
+
+    const form = new URLSearchParams(await request.text())
+    if (
+      form.get("client_id") !== MOCK_OAUTH_CLIENT.clientId ||
+      form.get("client_secret") !== MOCK_OAUTH_CLIENT.clientSecret
+    ) {
+      return Response.json({ message: "API token invalid" }, { status: 401 })
+    }
+
+    const token = `tskey-mock-${crypto.randomUUID()}`
+    tokens.set(token, Date.now() + tokenLifetime * 1000)
+
+    return Response.json({
+      access_token: token,
+      token_type: "Bearer",
+      expires_in: tokenLifetime,
+      scope: "all"
+    })
   }
 
   return {
     baseUrl: `http://127.0.0.1:${server.port}/api/v2`,
     requests,
+    /** Ends every access token early, as revoking the OAuth client would. */
+    revokeTokens: () => tokens.clear(),
     stop: () => server.stop(true)
   }
 }

@@ -1,18 +1,53 @@
-export interface TailscaleOptions {
+interface TailscaleConnection {
   /**
    * The tailnet to operate on, for example `example.com`. Defaults to `-`,
-   * the tailnet of whoever owns the API key.
+   * the tailnet the credentials belong to.
    */
   tailnet?: string
-
-  /** An API access token or an OAuth-derived token. */
-  apiKey: string
 
   /** Defaults to `https://api.tailscale.com/api/v2`. */
   baseUrl?: string
 
   timeout?: number
 }
+
+/**
+ * An OAuth client from the admin console, under trust credentials.
+ *
+ * It belongs to the tailnet and not to a person, so it does not expire and
+ * keeps working when somebody leaves. In exchange it only does what its scopes
+ * allow, and anything else is an `UnauthorizedError`:
+ *
+ * - `devices:core` for nodes, and at least its `:read` form for `health()`
+ * - `devices:routes` for approving routes
+ * - `users`, `auth_keys`, `policy_file` and `dns` for the parts they name
+ * - `feature_settings`, `logs:network`, `networking_settings` and `policy_file`
+ *   for the settings, where a field outside your scopes is missing or `null`
+ *
+ * An auth key it creates needs tags, either the client's own or ones those
+ * own. A key without tags belongs to a person, and there is none here.
+ */
+export interface TailscaleOAuthClient {
+  clientId: string
+
+  /** Starts with `tskey-client-`. */
+  clientSecret: string
+}
+
+/** Where to connect, and either an API access token or an OAuth client. */
+export type TailscaleOptions = TailscaleConnection &
+  (
+    | {
+        /** An API access token. It can do what its owner can, and expires. */
+        apiKey: string
+        oauth?: undefined
+      }
+    | {
+        /** Trades this for access tokens as needed, and renews them. */
+        oauth: TailscaleOAuthClient
+        apiKey?: undefined
+      }
+  )
 
 export interface TailscaleDevice {
   /** Legacy numeric id. Prefer `nodeId`; both work wherever an id is asked for. */

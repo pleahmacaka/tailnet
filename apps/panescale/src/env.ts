@@ -20,6 +20,14 @@ export const variables = defineEnvVars({
     description: "An API access token. Turns Tailscale on",
     schema: optional
   },
+  TAILSCALE_OAUTH_CLIENT_ID: {
+    description: "An OAuth client, which does not expire. Turns Tailscale on",
+    schema: optional
+  },
+  TAILSCALE_OAUTH_CLIENT_SECRET: {
+    description: "The secret of that client, which is used over an API key",
+    schema: optional
+  },
   TAILSCALE_API_URL: {
     description: "Overrides the API address, for a proxy or a mock",
     schema: optional
