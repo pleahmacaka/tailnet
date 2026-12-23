@@ -27,6 +27,46 @@ export function timeAgo(timestamp: string | undefined, now = Date.now()) {
   return "just now"
 }
 
+/** Go's zero time stands for "never" in every API here, so read it as such. */
+export function realDate(timestamp: string | null | undefined): string | null {
+  if (!timestamp || !(Date.parse(timestamp) > 0)) return null
+
+  return timestamp
+}
+
+const exact = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeStyle: "short"
+})
+
+export function dateTime(timestamp: string) {
+  return exact.format(new Date(timestamp))
+}
+
+/** `1.106.6-t30c547a20-g232ccd588` without the build, as people say it. */
+export function shortVersion(version: string) {
+  return version.split("-")[0] ?? version
+}
+
+const OS_NAMES: Record<string, string> = {
+  linux: "Linux",
+  macos: "macOS",
+  windows: "Windows",
+  ios: "iOS",
+  android: "Android",
+  freebsd: "FreeBSD",
+  openbsd: "OpenBSD",
+  tvos: "tvOS"
+}
+
+export function osName(os: string) {
+  return OS_NAMES[os.toLowerCase()] ?? os
+}
+
+export function plural(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`
+}
+
 export function bytes(count: number) {
   if (count < 1024) return `${count} B`
 

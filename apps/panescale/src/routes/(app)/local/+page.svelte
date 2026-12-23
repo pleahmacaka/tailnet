@@ -4,7 +4,7 @@ import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
 import Unplug from "@lucide/svelte/icons/unplug"
 import PageHeader from "#lib/components/layout/PageHeader.svelte"
 import Section from "#lib/components/layout/Section.svelte"
-import AddressSlot from "#lib/components/machines/AddressSlot.svelte"
+import Address from "#lib/components/machines/Address.svelte"
 import ConfirmButton from "#lib/components/ui/ConfirmButton.svelte"
 import CopyField from "#lib/components/ui/CopyField.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
@@ -51,7 +51,7 @@ const stateTone: Record<string, string> = {
   {/if}
 
   <section class="flex flex-wrap items-center gap-4 rounded-box border border-base-300 bg-base-100 p-5">
-    <AddressSlot addresses={data.self.addresses} online={data.self.online} size="large" />
+    <Address address={data.self.addresses[0] ?? ""} />
     <div class="min-w-0 flex-1">
       <h2 class="truncate text-base font-semibold tracking-tight">{data.self.name}</h2>
       <p class="truncate text-xs text-base-content/45">{data.self.dnsName}</p>

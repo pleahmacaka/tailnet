@@ -1,93 +1,247 @@
 <script lang="ts">
+import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
-import type { MachineView } from "#lib/tailnet/machines.ts"
-import AddressSlot from "./AddressSlot.svelte"
-import type { MachineField } from "./MachineDialog.svelte"
+import { osName, shortVersion } from "#lib/tailnet/format.ts"
+import type { Attention, MachineView } from "#lib/tailnet/machines.ts"
+import Address from "./Address.svelte"
+import AttentionList from "./AttentionList.svelte"
+import type { MachineTask } from "./tasks.ts"
+
+const SHOWN_TAGS = 2
 
 let {
   machine,
-  onopen
+  href,
+  canWrite,
+  showSystem,
+  selected = $bindable(false),
+  onowner,
+  ontask
 }: {
   machine: MachineView
-  onopen: (machine: MachineView, field: MachineField) => void
+  href: string
+  canWrite: boolean
+  /** Off when nothing on this control plane reports a system. */
+  showSystem: boolean
+  selected?: boolean
+  onowner: (name: string) => void
+  ontask: (task: MachineTask, machine: MachineView) => void
 } = $props()
+
+const editable = $derived(canWrite && !machine.external)
+
+const system = $derived(
+  [osName(machine.os), shortVersion(machine.clientVersion)]
+    .filter(Boolean)
+    .join(" ")
+)
+
+const badges = $derived(
+  [
+    machine.isSelf && "This machine",
+    machine.external && "Shared in",
+    machine.ephemeral && "Ephemeral",
+    machine.routes.some(route => route.isExit && route.approved) && "Exit node",
+    machine.routes.some(route => !route.isExit && route.approved) &&
+      "Subnet router"
+  ].filter(badge => typeof badge === "string")
+)
+
+const has = (kind: Attention["kind"]) =>
+  machine.attention.some(reason => reason.kind === kind)
+
+const tasks = $derived<
+  { name: MachineTask; label: string; isBreaking?: boolean }[]
+>([
+  ...(has("approval")
+    ? [{ name: "authorize" as const, label: "Approve device" }]
+    : []),
+  ...(has("routes")
+    ? [{ name: "routes" as const, label: "Approve waiting routes" }]
+    : []),
+  { name: "tag", label: "Add tags" },
+  ...(has("expired")
+    ? []
+    : [{ name: "expire" as const, label: "Expire key", isBreaking: true }]),
+  { name: "delete", label: "Delete", isBreaking: true }
+])
 </script>
 
-<div
-  class="flex items-center gap-3 border-b border-base-300 transition-colors last:border-b-0 hover:bg-base-200"
+<li
+  class={[
+    "row relative grid items-center gap-x-4 gap-y-1 border-b border-base-300 px-4 py-3 last:border-b-0 hover:bg-base-200/60",
+    selected && "bg-primary/6",
+    showSystem && "with-system"
+  ]}
 >
-  <button
-    type="button"
-    onclick={() => onopen(machine, "overview")}
-    class="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left"
-  >
-    <AddressSlot addresses={machine.addresses} online={machine.online} />
+  <div class="pick relative z-1 flex">
+    {#if canWrite}
+      <input
+        type="checkbox"
+        class="checkbox checkbox-sm"
+        bind:checked={selected}
+        disabled={!editable}
+        aria-label="Select {machine.name}"
+        title={editable ? undefined : "Only its own tailnet can change it"}
+      />
+    {/if}
+  </div>
 
-    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span class="flex items-center gap-2">
-        <span class="truncate text-sm font-medium">{machine.name}</span>
-        {#if machine.expired}
-          <span
-            class="rounded-selector bg-error/15 px-1.5 py-0.5 text-[0.625rem] font-medium text-error"
-          >
-            key expired
-          </span>
-        {/if}
-        {#if machine.pendingRoutes.length}
-          <span
-            class="rounded-selector bg-warning/15 px-1.5 py-0.5 text-[0.625rem] font-medium text-warning"
-          >
-            {machine.pendingRoutes.length} route{machine.pendingRoutes.length === 1
-              ? ""
-              : "s"} waiting
-          </span>
-        {/if}
-      </span>
-      <span class="truncate text-[0.6875rem] text-base-content/40">
-        {machine.fqdn || machine.owner?.name}
-      </span>
-    </span>
+  <div class="name min-w-0">
+    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <span
+        class={[
+          "size-2 shrink-0 rounded-full",
+          machine.online ? "bg-success" : "bg-base-content/30"
+        ]}
+        role="img"
+        aria-label={machine.online ? "Connected" : "Offline"}
+      ></span>
+      <!-- the link covers the row, so anywhere that is not a control opens it -->
+      <a {href} class="min-w-0 truncate text-sm font-medium after:absolute after:inset-0">
+        {machine.name}
+      </a>
+      {#each badges as badge (badge)}
+        <span
+          class="rounded-selector border border-base-300 px-1.5 text-xs leading-5 text-base-content/70"
+        >
+          {badge}
+        </span>
+      {/each}
+    </div>
+    <AttentionList attention={machine.attention} />
+  </div>
 
-    <span class="hidden max-w-56 flex-wrap items-center gap-1 lg:flex">
-      {#each machine.tags.slice(0, 3) as tag (tag)}
+  <div class="address relative z-1 min-w-0 justify-self-start">
+    {#if machine.addresses[0]}
+      <Address address={machine.addresses[0]} />
+    {/if}
+  </div>
+
+  <div class="identity flex min-w-0 flex-wrap items-center gap-1">
+    {#if machine.owner}
+      {const owner = $derived(machine.owner.name)}
+      <button
+        type="button"
+        class="relative z-1 truncate text-sm text-base-content/80 hover:text-primary"
+        title="Show the machines of {owner}"
+        onclick={() => onowner(owner)}
+      >
+        {owner}
+      </button>
+    {:else}
+      {#each machine.tags.slice(0, SHOWN_TAGS) as tag (tag)}
         <Tag {tag} />
       {/each}
-      {#if machine.tags.length > 3}
-        <span class="text-[0.6875rem] text-base-content/40">
-          +{machine.tags.length - 3}
+      {#if machine.tags.length > SHOWN_TAGS}
+        <span class="text-xs text-base-content/70" title={machine.tags.join(", ")}>
+          +{machine.tags.length - SHOWN_TAGS}
         </span>
       {/if}
-    </span>
+    {/if}
+  </div>
 
-    <span class="hidden w-32 shrink-0 truncate text-xs text-base-content/50 md:block">
-      {machine.owner?.name ?? "tagged"}
-    </span>
+  {#if showSystem}
+    <div class="system truncate text-sm text-base-content/70" title={machine.clientVersion}>
+      {system}
+    </div>
+  {/if}
 
-    <span class="hidden w-28 shrink-0 text-xs text-base-content/50 sm:block">
-      {machine.lastSeen}
-    </span>
+  <div class="seen text-sm text-base-content/70">
+    {#if machine.online}
+      Connected
+    {:else}
+      <RelativeTime timestamp={machine.lastSeen} fallback="Never seen" />
+    {/if}
+  </div>
 
-  </button>
+  <div class="menu-cell relative z-1 justify-self-end">
+    {#if editable}
+      <RowMenu label="Actions for {machine.name}">
+        {#each tasks as task (task.name)}
+          <li>
+            <button
+              type="button"
+              class={task.isBreaking ? "text-error" : ""}
+              onclick={() => ontask(task.name, machine)}
+            >
+              {task.label}
+            </button>
+          </li>
+        {/each}
+      </RowMenu>
+    {/if}
+  </div>
+</li>
 
-  <span class="pr-2">
-    <RowMenu label="Actions for {machine.name}">
-      <li>
-        <button type="button" onclick={() => onopen(machine, "overview")}>
-          Open details
-        </button>
-      </li>
-        <li>
-          <button type="button" onclick={() => onopen(machine, "name")}>Rename</button>
-        </li>
-      <li>
-        <button type="button" onclick={() => onopen(machine, "tags")}>Edit tags</button>
-      </li>
-      <li>
-        <button type="button" onclick={() => onopen(machine, "routes")}>
-          Edit routes
-        </button>
-      </li>
-    </RowMenu>
-  </span>
-</div>
+<style>
+/* small screens stack the row, wide ones line the same parts up in columns */
+.row {
+  grid-template:
+    "pick name name menu" auto
+    "pick address system system" auto
+    "pick identity seen seen" auto
+    / auto minmax(0, 1fr) auto auto;
+}
+
+.pick {
+  grid-area: pick;
+  align-self: start;
+}
+
+.name {
+  grid-area: name;
+}
+
+.address {
+  grid-area: address;
+}
+
+.identity {
+  grid-area: identity;
+}
+
+.system {
+  grid-area: system;
+}
+
+.seen {
+  grid-area: seen;
+}
+
+.system,
+.seen {
+  text-align: right;
+}
+
+.menu-cell {
+  grid-area: menu;
+  align-self: start;
+  margin-block: -0.375rem;
+}
+
+@media (width >= 64rem) {
+  .row {
+    grid-template:
+      "pick name address identity seen menu" auto /
+      auto minmax(0, 1fr) 8rem 11rem 7rem 2rem;
+  }
+
+  .row.with-system {
+    grid-template:
+      "pick name address identity system seen menu" auto /
+      auto minmax(0, 1fr) 8rem 9rem 8rem 6.5rem 2rem;
+  }
+
+  .pick,
+  .menu-cell {
+    align-self: center;
+  }
+
+  .system,
+  .seen {
+    text-align: left;
+  }
+}
+</style>

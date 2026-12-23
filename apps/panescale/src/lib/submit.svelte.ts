@@ -1,4 +1,5 @@
 import { enhance, type SubmitFunction } from "$app/forms"
+import { page } from "$app/state"
 import { notify } from "./toasts.svelte.ts"
 
 interface SubmitOptions {
@@ -53,7 +54,17 @@ export class Submission {
           return
         }
 
-        await update({ reset: !this.options.keepValues })
+        // the query string is not part of an action, so a page that keeps its
+        // filters there would otherwise lose them to a navigation
+        const isElsewhere =
+          "location" in result &&
+          result.location !== undefined &&
+          new URL(result.location, page.url.href).pathname !== page.url.pathname
+
+        await update({
+          reset: !this.options.keepValues,
+          navigate: isElsewhere
+        })
 
         if (result.type === "success") {
           if (result.data?.message) {

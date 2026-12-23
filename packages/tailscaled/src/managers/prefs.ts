@@ -1,18 +1,39 @@
 import { toPascalCase } from "../camel"
 import { jsonInit, type Transport } from "../transport"
-import type { Prefs, PrefsPatch } from "../types"
+import type { AutoUpdatePrefs, Prefs, PrefsPatch } from "../types"
 
 export function toMaskedPrefs(patch: PrefsPatch): Record<string, unknown> {
   const masked: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(patch)) {
+    // a flag without a value would clear the field
+    if (value === undefined) continue
+
     const field = toPascalCase(key)
     // ipn.MaskedPrefs ignores any field without its matching <Field>Set flag
     masked[field] = value
-    masked[`${field}Set`] = true
+    masked[`${field}Set`] =
+      key === "autoUpdate" ? autoUpdateMask(value as AutoUpdatePrefs) : true
   }
 
   return masked
+}
+
+/** The one pref whose flag says which parts of it are set. */
+function autoUpdateMask({ check, apply }: Partial<AutoUpdatePrefs>) {
+  return { CheckSet: check !== undefined, ApplySet: apply !== undefined }
+}
+
+export function mergePrefs(prefs: Prefs, patch: PrefsPatch): Prefs {
+  const given = Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== undefined)
+  )
+
+  return {
+    ...prefs,
+    ...given,
+    autoUpdate: { ...prefs.autoUpdate, ...patch.autoUpdate }
+  }
 }
 
 /** Reads and edits the daemon's `ipn.Prefs`. */

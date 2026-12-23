@@ -30,7 +30,7 @@ let {
         {title}
       </h2>
       {#if hint}
-        <p class="mt-0.5 text-sm text-base-content/55">{hint}</p>
+        <p class="mt-0.5 text-sm text-base-content/70">{hint}</p>
       {/if}
     </div>
     {#if action}
