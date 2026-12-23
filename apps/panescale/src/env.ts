@@ -1,4 +1,5 @@
 import { defineEnvVars } from "@sveltejs/kit/env"
+import { RESTART_FORMAT, splitRestartSpec } from "#lib/server/restart/spec.ts"
 
 /** Compose files tend to pass unset variables on as empty strings. */
 const optional = (value: string | undefined) => value?.trim() || undefined
@@ -35,5 +36,19 @@ export const variables = defineEnvVars({
   TAILSCALE_TAILNET: {
     description: "The tailnet to manage. Defaults to the token's own",
     schema: value => optional(value) ?? "-"
+  },
+  HEADSCALE_RESTART: {
+    description:
+      "How to restart Headscale after its config changed: docker:<container>, systemd:<unit> or command:<shell command>",
+    schema: value => {
+      const spec = optional(value)
+      if (spec && !splitRestartSpec(spec)) throw new Error(RESTART_FORMAT)
+
+      return spec
+    }
+  },
+  DOCKER_SOCKET: {
+    description: "The Docker socket used by HEADSCALE_RESTART=docker:...",
+    schema: value => optional(value) ?? "/var/run/docker.sock"
   }
 })
