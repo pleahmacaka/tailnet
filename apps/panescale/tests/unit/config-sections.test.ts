@@ -262,23 +262,71 @@ describe("checks", () => {
   })
 })
 
-test("a secret on a changed line is hidden", () => {
-  const line = (users: string) =>
-    `oidc: { client_secret: "a, b", allowed_users: [${users}], pass: x }\n`
+describe("secrets", () => {
+  const texts = (before: string, after: string) =>
+    changedLines(before, after)
+      .map(change => change.text)
+      .join("\n")
 
-  expect(changedLines(line("a@b.c"), line("d@e.f"))).toEqual([
-    {
-      line: 1,
-      kind: "removed",
-      text: "oidc: { client_secret: (hidden), allowed_users: [a@b.c], pass: (hidden)}"
-    },
-    {
-      line: 1,
-      kind: "added",
-      text: "oidc: { client_secret: (hidden), allowed_users: [d@e.f], pass: (hidden)}"
+  test("are hidden on a line that changes", () => {
+    const line = (users: string) =>
+      `oidc: { client_secret: "a, b", allowed_users: [${users}], pass: x }\n`
+
+    expect(texts(line("a@b.c"), line("d@e.f"))).toBe(
+      "oidc: { client_secret: ***, allowed_users: [a@b.c], pass: ***}\n" +
+        "oidc: { client_secret: ***, allowed_users: [d@e.f], pass: ***}"
+    )
+  })
+
+  test("are hidden when their name is on another line", () => {
+    const before = `oidc: { client_secret:\n  "hunter22", allowed_users: [] }\n`
+    const shown = texts(before, "oidc: { client_secret: hunter22 }\n")
+
+    expect(shown).not.toContain("hunter22")
+  })
+
+  test("leave the path of a key readable", () => {
+    expect(texts("a: 1\n", "private_key_path: /a/b.key\n")).toContain(
+      "private_key_path: /a/b.key"
+    )
+  })
+
+  test("stay in a relay address that only shows it has one", () => {
+    const source = `derp:
+  urls:
+    - https://me:hunter22@relay.example.com/map?region=1
+    - https://relay.example.com/map?access_token=hunter22
+`
+    const { relays } = SECTIONS
+    const shown = relays.read(readConfig(source))
+    expect(shown.urls).toEqual([
+      "https://me:***@relay.example.com/map?region=1",
+      "https://relay.example.com/map?access_token=***"
+    ])
+
+    const draft = relays.parse({
+      urls: [...shown.urls, "https://other.example.com/map"],
+      autoUpdate: false
+    })
+    expect(relays.write(source, draft, shown)).toBe(
+      `${source}    - https://other.example.com/map\n`
+    )
+  })
+
+  test("are not quoted by a complaint about the file", () => {
+    for (const broken of [
+      "oidc:\n  client_secret: hunter22\n :hunter22 ]\n",
+      "oidc: { client_secret: *hunter22 }\n",
+      'oidc:\n  client_secret: "hunter22\n',
+      "a: b: hunter22\n",
+      "pass: }hunter22\n"
+    ]) {
+      expect(() => readConfig(broken)).toThrow()
+      try {
+        readConfig(broken)
+      } catch (error) {
+        expect(String(error)).not.toContain("hunter22")
+      }
     }
-  ])
-  expect(
-    changedLines("", "private_key_path: /a/b.key\n").map(({ text }) => text)
-  ).toContain("private_key_path: /a/b.key")
+  })
 })

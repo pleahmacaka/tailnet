@@ -1,6 +1,7 @@
 import { isIP } from "node:net"
 import { FormError } from "#lib/server/errors.ts"
-import { getIn, same, setIn } from "./edit.ts"
+import { getIn, readConfig, same, setIn } from "./edit.ts"
+import { hideCredentials } from "./secrets.ts"
 import {
   domain,
   goDuration,
@@ -321,9 +322,20 @@ const signin: ConfigSection<SignInSettings> = {
   }
 }
 
+const relayUrls = (config: Config) => words(getIn(config, ["derp", "urls"]))
+
+/** Puts the password back into addresses that only show that they have one. */
+function withCredentials(urls: string[], source: string): string[] {
+  const known = new Map(
+    relayUrls(readConfig(source)).map(url => [hideCredentials(url), url])
+  )
+
+  return urls.map(url => known.get(url) ?? url)
+}
+
 const relays: ConfigSection<RelaySettings> = {
   read: config => ({
-    urls: words(getIn(config, ["derp", "urls"])),
+    urls: relayUrls(config).map(hideCredentials),
     autoUpdate: flag(config, ["derp", "auto_update_enabled"], false)
   }),
   parse: input => ({
@@ -333,7 +345,7 @@ const relays: ConfigSection<RelaySettings> = {
   write(source, draft, current) {
     const next = same(draft.urls, current.urls)
       ? source
-      : setIn(source, ["derp", "urls"], draft.urls)
+      : setIn(source, ["derp", "urls"], withCredentials(draft.urls, source))
 
     return draft.autoUpdate === current.autoUpdate
       ? next

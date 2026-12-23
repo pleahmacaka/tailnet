@@ -1,4 +1,5 @@
 import { getIn } from "./edit.ts"
+import { hideCredentials } from "./secrets.ts"
 
 /** A setting that is only shown. Changing it takes an editor and some care. */
 export interface Fact {
@@ -29,11 +30,9 @@ export function configFacts(config: Config): ConfigFacts {
 
   const text = (key: string, fallback = "") => {
     const value = at(key)
-    if (Array.isArray(value)) return value.map(String).join(", ") || fallback
+    const shown = Array.isArray(value) ? value.join(", ") : String(value ?? "")
 
-    return value === undefined || value === null || value === ""
-      ? fallback
-      : String(value)
+    return hideCredentials(shown) || fallback
   }
 
   const isOn = (key: string, fallback: boolean) => {

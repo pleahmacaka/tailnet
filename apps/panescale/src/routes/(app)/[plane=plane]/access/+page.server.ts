@@ -1,3 +1,4 @@
+import { fail } from "@sveltejs/kit"
 import {
   ConflictError,
   type ControlPlaneKind,
@@ -130,8 +131,8 @@ export const actions = {
       return { message: "", check, reviewed: check?.valid ?? true }
     }),
 
-  save: ({ request, params }) =>
-    mutate(async () => {
+  save: async ({ request, params }) => {
+    const result = await mutate(async () => {
       const { policy, base } = submitted(await request.formData())
       const plane = requirePlane(params.plane)
 
@@ -156,4 +157,21 @@ export const actions = {
 
       return { message: "Policy saved. It applies to every machine now." }
     })
+
+    // nothing was saved, and the status is what the audit log goes by
+    if ("conflict" in result) {
+      return fail(409, {
+        ...result,
+        reason: "The policy was changed in the meantime, so it was not saved"
+      })
+    }
+    if ("check" in result) {
+      return fail(400, {
+        ...result,
+        reason: "The server refuses this policy, so it was not saved"
+      })
+    }
+
+    return result
+  }
 }

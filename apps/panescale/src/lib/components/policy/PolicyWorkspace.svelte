@@ -98,24 +98,22 @@ function report(check: PolicyCheck) {
   )
 }
 
+function settle(data: Record<string, unknown>) {
+  if (data.conflict) conflict = data.conflict as Version
+  if (data.check) report(data.check as PolicyCheck)
+  // only a policy the server would take gets to the review
+  stage = data.reviewed ? "review" : "edit"
+}
+
 const submission = new Submission({
   keepValues: true,
   onsuccess(data) {
-    if (data.conflict) {
-      conflict = data.conflict as Version
-      stage = "edit"
-
-      return
-    }
-
-    if (data.check) report(data.check as PolicyCheck)
-    if (data.reviewed) {
-      stage = "review"
-    } else if (data.message && !data.check) {
-      stage = "edit"
-      messages = []
-      accepted = false
-    } else if (messages.length) stage = "edit"
+    settle(data)
+    if (data.message) accepted = false
+  },
+  onfailure(data) {
+    // any other failure, such as a server that is down, leaves things as is
+    if (data.conflict || data.check) settle(data)
   }
 })
 

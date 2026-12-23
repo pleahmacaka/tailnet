@@ -84,7 +84,7 @@ const applying = new Submission({
   <p class="text-sm">
     {#if restart.command}
       Headscale only reads this file when it starts, so saving also restarts it
-      with <code class="font-medium break-all">{restart.command}</code>. Machines
+      with <strong class="font-medium break-words">{restart.command}</strong>. Machines
       keep their connections to each other. If Headscale does not come back up,
       the old file is put back.
     {:else}

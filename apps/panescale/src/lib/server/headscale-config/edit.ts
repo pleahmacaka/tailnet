@@ -37,7 +37,6 @@ interface SourceToken {
 
 function parseConfig(source: string): Document {
   const lines = new LineCounter()
-  // the pretty errors quote the file, which may be the line with a secret
   const doc = parseDocument(source, {
     keepSourceTokens: true,
     merge: true,
@@ -47,8 +46,9 @@ function parseConfig(source: string): Document {
   const [problem] = doc.errors
   if (problem) {
     const { line } = lines.linePos(problem.pos[0])
+    // the message can quote the file, and that may be the line with a secret
     throw new FormError(
-      `The config file is not valid YAML. Line ${line}: ${problem.message}`
+      `The config file is not valid YAML. The problem is on line ${line}: ${problem.code.toLowerCase().replaceAll("_", " ")}.`
     )
   }
 
@@ -70,7 +70,13 @@ function lowerKeys(value: unknown): unknown {
 
 /** The config as plain data, with every key in lower case. */
 export function readConfig(source: string): Record<string, unknown> {
-  const data = lowerKeys(parseConfig(source).toJS())
+  const doc = parseConfig(source)
+  let data: unknown
+  try {
+    data = lowerKeys(doc.toJS())
+  } catch {
+    throw new FormError("The config file uses a YAML alias that is not defined")
+  }
 
   return data && typeof data === "object" && !Array.isArray(data)
     ? (data as Record<string, unknown>)

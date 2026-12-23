@@ -7,7 +7,8 @@ export function commandRestarter(
   configPath: string
 ): Restarter {
   return {
-    label: command,
+    // the command itself can hold a token, and every page says how it restarts
+    label: "the command in HEADSCALE_RESTART",
 
     async restart() {
       const { code, output } = await run("/bin/sh", ["-c", command])

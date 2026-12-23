@@ -1,5 +1,7 @@
 import { Chunk } from "@codemirror/merge"
 import { Text } from "@codemirror/state"
+import { readConfig } from "./edit.ts"
+import { hideSecrets, secretValues } from "./secrets.ts"
 
 export interface LineChange {
   /** Line number in the new file, or in the old one for a removed line. */
@@ -7,10 +9,6 @@ export interface LineChange {
   kind: "added" | "removed"
   text: string
 }
-
-/** Values that must not leave the server, even on a line that changes. */
-const SECRET =
-  /((?:secret|password|pass|token|api_?key|private_?key)["']?\s*:\s*)("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s"',}][^,}]*)/gi
 
 const toText = (source: string) => Text.of(source.split(/\r?\n/))
 
@@ -26,7 +24,7 @@ function linesBetween(
     lines.push({
       line: line.number,
       kind,
-      text: line.text.replace(SECRET, "$1(hidden)")
+      text: line.text
     })
     position = line.to + 1
   }
@@ -36,15 +34,19 @@ function linesBetween(
 
 /**
  * The lines a change touches and nothing around them, because the lines around
- * them can hold secrets. A list written on one line can share it with one, so
- * those values are hidden.
+ * them can hold secrets. A secret on a changed line is hidden.
  */
 export function changedLines(before: string, after: string): LineChange[] {
   const old = toText(before)
   const next = toText(after)
+  const secrets = [before, after].flatMap(source =>
+    secretValues(readConfig(source))
+  )
 
-  return Chunk.build(old, next).flatMap(chunk => [
-    ...linesBetween(old, chunk.fromA, chunk.toA, "removed"),
-    ...linesBetween(next, chunk.fromB, chunk.toB, "added")
-  ])
+  return Chunk.build(old, next)
+    .flatMap(chunk => [
+      ...linesBetween(old, chunk.fromA, chunk.toA, "removed"),
+      ...linesBetween(next, chunk.fromB, chunk.toB, "added")
+    ])
+    .map(change => ({ ...change, text: hideSecrets(change.text, secrets) }))
 }

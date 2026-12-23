@@ -4,6 +4,8 @@ import { notify } from "./toasts.svelte.ts"
 interface SubmitOptions {
   /** Runs once the action succeeded and the page has its new data. */
   onsuccess?: (data: Record<string, unknown>) => void
+  /** Runs when the action refused, for one that says more than a reason. */
+  onfailure?: (data: Record<string, unknown>) => void
   /** Keeps what was typed, for settings forms that stay on screen. */
   keepValues?: boolean
 }
@@ -46,6 +48,7 @@ export class Submission {
         if (result.type === "failure") {
           this.reason = String(result.data?.reason ?? "That did not work")
           notify("error", this.reason)
+          this.options.onfailure?.(result.data ?? {})
 
           return
         }
