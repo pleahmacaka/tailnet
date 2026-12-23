@@ -11,7 +11,7 @@ const setups = [
   {
     kind: "tailscale" as const,
     env: "TAILSCALE_API_KEY=tskey-api-...",
-    hint: "Create the key in the Tailscale admin console under Settings, Keys."
+    hint: "Create the key in the Tailscale admin console under Settings, Keys. It expires. An OAuth client does not: set TAILSCALE_OAUTH_CLIENT_ID and TAILSCALE_OAUTH_CLIENT_SECRET instead to use one."
   }
 ]
 </script>
