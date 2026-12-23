@@ -16,27 +16,52 @@ of the [shared interface](../tailnet/) are available. This page covers the
 methods specific to Headscale. Full signatures:
 [Headscale](../../api/tailnet/headscale/classes/headscale/).
 
-## Renaming a node
+## Supported versions
 
-Headscale stores a given name per node, so nodes can be renamed. Tailscale
-cannot.
+Headscale 0.28 or newer. The first request also asks for the version, and an
+older server is refused with `UnsupportedError`. Version 0.29 is recommended,
+because 0.28 cannot do these, which throw the same error:
 
-```typescript
-await control.nodes.rename(id, "build-box")
-```
+- turn key expiry off with `nodes.setKeyExpiry(id, false)`
+- check a policy with `policy.check`
+- answer a login with `auth.approve` and `auth.reject`
 
-## Nodes by user, ownership and registration
+Headscale 0.28 also removed things that earlier versions of this package had:
+
+- A node cannot be moved to another user, so `nodes.moveToUser` is gone.
+- Auth keys are listed all at once and revoked by id. `keys.fetch` takes no
+  user, and `keys.revoke` takes the id.
+- A node has one list of `tags` in place of separate forced and valid ones.
+
+## Nodes
 
 ```typescript
 await control.nodes.byUser("dev")
-await control.nodes.moveToUser(nodeId, userId)
-await control.nodes.register(userId, nodeKey)
+await control.nodes.expireAt(id, new Date("2027-01-01"))
+await control.nodes.backfillAddresses()
 ```
 
-Ownership determines which ACL rules apply, so moving a node can change its
-access in both directions. `register` completes registration for a machine
-waiting with a node key. It is the API equivalent of
-`headscale nodes register`.
+`expireAt` sets the date a node's key expires. `backfillAddresses` gives nodes
+the addresses they lack after a prefix was added to the config, and takes away
+those from a prefix that was removed.
+
+Approving `0.0.0.0/0` or `::/0` with `setRoutes` approves both, which makes the
+node an exit node.
+
+## Waiting logins
+
+A machine that joins without an auth key prints a URL. The id at its end
+identifies the login:
+
+```typescript
+await control.auth.register(authId, "alice")  // a machine, by user name
+await control.auth.approve(authId)            // an SSH session a policy holds for a check
+await control.auth.reject(authId)             // turns either away
+```
+
+Use `register` for a machine. `approve` would end its login without adding it.
+Headscale has no endpoint that lists what is waiting, so the id has to come from
+the machine.
 
 ## Users
 
@@ -48,14 +73,15 @@ await control.users.byName("ci")
 await control.users.delete(id)
 ```
 
-`delete` fails while the user still owns nodes. Move or delete the nodes
-first. Renaming a user breaks ACL rules that reference the old name, so
+`byId` and `byName` return `null` when there is no such user. `delete` fails
+while the user still owns nodes, so delete those first. It takes the user's auth
+keys with it. Renaming a user breaks policy rules that reference the old name, so
 update the policy at the same time.
 
 ## API keys
 
-Keys for the Headscale API itself. Tailscale has no equivalent endpoint; its
-API keys are managed in the admin console.
+Keys for the Headscale API itself. Tailscale manages its own in the admin
+console.
 
 ```typescript
 await control.apiKeys.fetch()          // prefixes only, no secrets
@@ -68,35 +94,49 @@ Expiring the key the client is using makes every following request fail.
 
 ## Pre-auth keys
 
-Every pre-auth key belongs to a user, so `keys.fetch()` requires a user id:
-
 ```typescript
-await control.keys.fetch(userId)
-await control.keys.create({ userId, reusable: true, tags: ["tag:edge"] })
+await control.keys.create({ userId, reusable: true })
+await control.keys.create({ tags: ["tag:edge"] })
+await control.keys.delete(id)
 ```
 
-`keys.fetch()` throws when called without an id. A key created without
-`expirySeconds` expires after 24 hours.
+A key belongs to a user, or to tags without one. Without `expirySeconds` it
+expires after 24 hours. `revoke` leaves an expired key in the list, and `delete`
+removes it from there as well.
 
-## Known pitfalls
-
-**`nodes.byUser` takes a user name, not an id.** It is the only endpoint in
-the API that filters by name. Passing an id fails with `user not found`.
+## Policy
 
 ```typescript
-await control.nodes.byUser("dev")    // works
-await control.nodes.byUser("1")      // "user not found"
+const { policy, mode } = await control.policy.fetch()
 ```
 
-**The policy endpoints require database mode.** With Headscale's default
-file mode the policy endpoints fail. Set the mode in the config:
+`mode` is where the server keeps the policy. Only `database` can be written. With
+Headscale's default, `file`, the policy can be read and checked, and `set` throws
+`UnsupportedError`. Set the mode in the config:
 
 ```yaml
 policy:
   mode: database
 ```
 
-Headplane shows the Headscale configuration as read-only for the same reason.
+On a server that has no policy, `policy` is an empty string. Every node can then
+reach every other.
+
+## Server
+
+```typescript
+await control.version()          // "v0.29.9"
+await control.databaseHealthy()  // whether the server reaches its database
+```
+
+## Known pitfalls
+
+**`nodes.byUser` takes a user name, not an id.** Passing an id fails with
+`user not found`. `auth.register` takes a name as well.
+
+**Many bad requests arrive as `ApiError`.** Headscale answers 500 where another
+server would say 400 or 409, for example for a name that is taken. The error's
+`message` is Headscale's own.
 
 ## Raw types
 

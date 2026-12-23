@@ -1,11 +1,13 @@
 ---
 title: PaneScale
-description: Admin interface for Headscale or Tailscale, built on the tailnet packages.
+description: An admin dashboard for Headscale and Tailscale, built on the tailnet packages.
 ---
 
-PaneScale is the admin app in `apps/panescale`. It covers the same features
-as Headplane. It is written against `Tailnet`, so the same screens work with
-a Headscale server or a Tailscale tailnet.
+PaneScale is the admin dashboard in `apps/panescale`. It manages a Headscale
+server, a Tailscale tailnet, or both side by side, and shows the Tailscale daemon
+of the computer it runs on.
+
+To try it against a [local test tailnet](../local-tailnet/):
 
 ```bash
 nix develop
@@ -13,83 +15,140 @@ tailnet up
 bun run dev
 ```
 
-It serves on `http://127.0.0.1:4270`.
+It opens on `http://127.0.0.1:4270`. To run it for real, see
+[Running PaneScale](../panescale-deployment/).
 
-## Screens
+## Connecting a control plane
 
-| Page | Contents |
-| --- | --- |
-| Machines | All nodes, with search, filter, a per-row action menu and a details dialog |
-| Users | Users and their nodes. Create, rename and delete on Headscale |
-| Access control | The policy document, validated by the server before it is stored |
-| DNS | Tailnet name, MagicDNS, nameservers, search domains |
-| Keys | Auth keys per user, and Headscale API keys |
-| This node | Local daemon status, prefs, exit node, logout and shutdown |
-
-**This node** uses `@tailnet/tailscaled` over the unix socket instead of
-the control plane. It is the only page that works without an API key.
-
-## Configuration
+Give PaneScale the key of the control plane it should manage:
 
 ```bash
-HEADSCALE_URL=http://127.0.0.1:8080                 # default
-HEADSCALE_API_KEY=...
-HEADSCALE_CONFIG_PATH=/etc/headscale/config.yaml   # for the DNS page
+# Headscale 0.28 or newer
+HEADSCALE_URL=https://headscale.example.com
+HEADSCALE_API_KEY=hskey-api-...          # headscale apikeys create
 ```
-
-or
 
 ```bash
-TAILSCALE_TAILNET=example.com                       # default: -
-TAILSCALE_API_KEY=...
+# Tailscale, with an API access token
+TAILSCALE_API_KEY=tskey-api-...
+
+# or with an OAuth client, which does not expire
+TAILSCALE_OAUTH_CLIENT_ID=...
+TAILSCALE_OAUTH_CLIENT_SECRET=tskey-client-...
 ```
 
-The control plane is chosen by which key is set. If both are set, Headscale
-is used. The daemon socket path comes from `TAILSCALE_LOCALAPI_SOCKET`.
+Set both variables of the OAuth client or neither. With an API key as well, the
+OAuth client is used. It only does what its
+[scopes](../../reference/tailscale/#signing-in) allow, and auth keys it creates
+always carry tags.
 
-## Differences per control plane
+With both control planes set up, each has its own pages. The address says which
+one you are looking at: `/headscale/machines` or `/tailscale/machines`. So do the
+sidebar, the color of the page and the header, which also shows whether the
+server answers and accepts the key.
 
-Controls the current control plane does not support are hidden:
+## Pages
 
-- **Rename** is hidden on Tailscale, where a device's name comes from the
-  machine.
-- **Move owner** and the user create, rename and delete controls appear only
-  for Headscale.
-- **DNS** uses Tailscale's API or Headscale's config file. The config-file
-  mode is labelled, warns when the file is not writable, and notes that
-  Headscale reads the file only at startup.
-- **API keys** appear only for Headscale.
+| Page | On both | Only on Headscale | Only on Tailscale |
+| --- | --- | --- | --- |
+| **Machines** | Search and filter, rename, tag, approve routes and exit nodes, turn key expiry on or off, expire, delete. Tag, expire, delete and approve routes for several at once | Register a waiting login, approve or turn down an SSH check, expire a key on a set date | Approve a machine, see which clients are out of date |
+| **Users** | The list with their machines | Create, rename, delete | Approve, suspend, restore, change the role, delete |
+| **Keys** | Create and revoke auth keys, with the command to join | Delete a key, manage Headscale's API keys | A description for each key |
+| **Access control** | Edit the policy, have the server check it, compare, save | | |
+| **DNS** | MagicDNS, nameservers, split DNS, search domains | Base domain, extra records | |
+| **Settings** | | Server version and database, key lifetime, who may sign in, relays, log level | Approval of machines and users, key lifetime, client updates, HTTPS certificates and more |
 
-## Interface conventions
+A few things to know:
 
-Lists have no inline editing. Each row has a menu and each action opens a
-dialog. A newly created key is shown in a dialog with a copy button, since
-the secret is returned only once.
+- **Machines that need attention** say why: routes or the machine itself waiting
+  for approval, a key that has expired or is about to, and on Tailscale an
+  outdated client.
+- **Key expiry** needs Headscale 0.29 to be turned off, and so do checking a
+  policy before saving it and answering an SSH check. PaneScale works with 0.28
+  and says so where it matters.
+- **A Headscale machine cannot change its user.** Headscale 0.28 removed that.
+  It also refuses to take the last tag off a machine.
+- **The operating system and client version** of Headscale's machines come from
+  the Tailscale daemon next to PaneScale, because Headscale's API does not report
+  them. They are missing when that daemon is not on the same tailnet.
+- **The command to join** uses `server_url` from Headscale's config when
+  PaneScale can read it, and `HEADSCALE_URL` otherwise.
 
-Rows start with the node's tailnet address, which is stable where names are
-not. Numbers use tabular figures so columns align. Tag colours are derived
-from the tag string, so a tag has the same colour on every screen.
+## Access control
 
-Icons are bundled at build time instead of fetched from the Iconify API, so
-the app works on an isolated network. Run `bun run icons` after adding an
-icon.
+The policy editor highlights HuJSON and keeps your comments. **Check** asks the
+server whether it would accept the text and marks the line it complains about.
+**Review changes** shows what is different before anything is saved.
 
-## Risk styling
+If someone else saved the policy in the meantime, PaneScale does not overwrite
+it. It shows what they changed and lets you keep editing yours or drop it.
 
-The three [risk levels](../../start/risk-levels/) map to panel styles.
-Read-only panels are plain. Panels with write actions have a warning outline.
-Breaking actions are in a panel with an error outline, and each button opens
-a confirmation dialog.
+Headscale has to keep its policy in the database for this. With
+`policy.mode: file`, the page is read-only.
 
-## Deployment
+## Headscale's config file
 
-The app is built with `adapter-node` and must run on Bun, because the daemon
-socket is reached through Bun's `fetch({ unix })`.
+Headscale has no API for DNS and server settings. They live in its `config.yaml`,
+which it reads when it starts. PaneScale can edit that file:
 
 ```bash
-bun run build
-bun run start
+HEADSCALE_CONFIG_PATH=/etc/headscale/config.yaml
+# or docker:<container>, or command:<shell command>
+HEADSCALE_RESTART=systemd:headscale
 ```
 
-Bind it to loopback. The app has no authentication, and any client that can
-reach it can use the control plane API key.
+With the path alone, PaneScale shows the settings. When the file is writable it
+can change them, and with `HEADSCALE_RESTART` it also applies them. What a restart
+needs is described in [Running PaneScale](../panescale-deployment/).
+
+A change goes through these steps:
+
+1. PaneScale shows the lines that will change. Comments and everything it has no
+   field for stay as they are.
+2. If someone changed the same settings in the file since you opened the page,
+   nothing is written.
+3. The version before is kept next to it as `config.yaml.bak`.
+4. `headscale configtest` checks the new file, where PaneScale can run it.
+5. Headscale is restarted. If it does not come back within 30 seconds, PaneScale
+   puts the old file back and starts it with that.
+
+Extra DNS records can also come from the JSON file in
+`dns.extra_records_path`. Headscale watches that one, so changing records there
+needs no restart.
+
+Two limits: environment variables on the server that start with `HEADSCALE_` win
+over the file, and PaneScale cannot see them. And only YAML can be edited. A
+config written as JSON is shown.
+
+PaneScale hides passwords and tokens before it shows anything from the file.
+
+## This machine
+
+This page talks to the `tailscaled` on the computer PaneScale runs on, with
+`@tailnet/tailscaled`. It needs no API key, and works without a control plane.
+
+- Connect and disconnect, log in and out, with a control server of your choice
+- Accept routes, use the tailnet's DNS, Tailscale SSH, block incoming connections
+- Use an exit node, or offer this machine as one
+- Advertise subnet routes, and see which ones still need approval
+- See every machine it can reach, how it is connected, and ping it
+
+Reading works for everyone. Changing something takes root or the user named as
+the daemon's operator:
+
+```bash
+sudo tailscale set --operator=panescale
+```
+
+Use the name of the user PaneScale runs as. The page shows it when the daemon
+refuses.
+
+:::caution
+Whoever may change things in PaneScale can also disconnect this computer. If you
+reach it only over Tailscale, that includes you.
+:::
+
+## Who can use it
+
+See [Access to PaneScale](../panescale-access/) for signing in with a password or
+single sign-on, the view-only role and the audit log.

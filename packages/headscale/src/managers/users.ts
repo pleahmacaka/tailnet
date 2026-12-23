@@ -74,8 +74,8 @@ export class HeadscaleUserOps implements UserOps {
   /**
    * Deletes a user.
    *
-   * The server refuses while the user still owns nodes, so move or delete
-   * those first.
+   * The server refuses while the user still owns nodes, so delete those
+   * first.
    *
    * @remarks
    * Risk: **breaking**. Irreversible, and takes the user's pre-auth keys with

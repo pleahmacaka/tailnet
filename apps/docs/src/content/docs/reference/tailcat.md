@@ -9,8 +9,8 @@ sidebar:
 opens a WireGuard tunnel between two machines through a DERP relay. One side
 serves and receives a connection address, the other side connects with it.
 It needs no account, no control plane and no root. This package runs the
-`tailcat` binary, which must be on `PATH` or given in `binary`. Full
-signatures: [Tailcat](../../api/tailnet/tailcat/classes/tailcat/).
+`tailcat` binary, which must be on `PATH` or given in `binary`, and needs Bun.
+Full signatures: [Tailcat](../../api/tailnet/tailcat/classes/tailcat/).
 
 ```typescript
 import { Tailcat } from "@tailnet/tailcat"
@@ -44,11 +44,43 @@ server.stop()
 address before the server has joined the relay, and a client that connects
 immediately loses its first packets. The wait is bounded by `timeout`.
 
-Services are port numbers, ranges like `8000-8010`, or the named services
-`all`, `exit-node`, `no-auth-ssh` and `files`. The `allow` option restricts
-clients to the listed public keys. `fullAddress` embeds the relay info in
-the address so clients skip the DERP map fetch. `files` serves a directory
-over SFTP.
+`log` on the server and on the tunnel resolves with everything the CLI logged,
+once the process ends. When a tunnel could not connect, it says why.
+
+### Services
+
+| Service | What it opens |
+| --- | --- |
+| `8080`, `"8000-8010"` | A port on this machine, or a range of them |
+| `"8080:80"`, `"5555:10.0.0.7:5555"` | A port that leads elsewhere |
+| `"8022:/run/app.sock"`, `"/run/app.sock"` | A Unix socket, for one port or for every other one |
+| `"all"` | Every port on this machine |
+| `"files"` | A directory over SFTP, named in the `files` option |
+| `"ssh"` | A shell, for the keys in `sshAuthorizedKeys` |
+| `"no-auth-ssh"` | A shell, for **anyone with the address** |
+| `"exit-node"` | Everything this machine can reach, for **anyone with the address** |
+| `"perf"` | Throughput and latency tests from `tailcat perf` |
+
+The directory in `files` takes a suffix: `:ro` to read, which is the default, `:rw` to write too,
+`:wo` to only drop files off, or `:wo+` to drop off whole directories.
+
+### Who may connect
+
+```typescript
+await tailcat.serve(["ssh"], {
+  allow: [clientPublicKey],
+  sshAuthorizedKeys: ["alice@github"]
+})
+```
+
+`allow` limits a server to the listed public keys. An empty list, or `"none"`,
+lets nobody in. Leave it out to let in everyone who has the address. With
+`allow`, `serve` cannot ping the new server, because the server would not answer
+it either, so it resolves as soon as the address is known.
+
+`sshAuthorizedKeys` takes `authorized_keys` files, public keys and GitHub users.
+`fullAddress` embeds the relay info in the address so clients skip the DERP map
+fetch.
 
 ## Inspecting an address
 
@@ -83,11 +115,13 @@ after creating them `new Tailcat()` uses them without configuration.
 | --- | --- |
 | `TailcatMissingError` | The binary is not on `PATH`. Carries `binary`. |
 | `TailcatExitError` | The CLI exited non-zero. Carries `exitCode` and `stderr`. |
+| `TailcatTimeoutError` | The CLI was still busy when its time ran out, and was stopped. |
 | `TailcatError` | Invalid arguments rejected before the CLI is spawned. |
 
 ## Stability
 
 Tailcat does not promise stable CLI flags or output, and this package
-depends on both. Pin the `tailcat` version you tested against. The public
+depends on both. It was tested with 0.8.0. Pin the version you tested against. The
+public
 relays are rate limited. For higher throughput, run your own DERP server and
 pass its hostname as `region` when generating a key.
