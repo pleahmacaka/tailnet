@@ -14,7 +14,7 @@ const HINTS: Record<NonNullable<App.Error["kind"]>, string> = {
 
 <svelte:head><title>{page.error?.status} | PaneScale</title></svelte:head>
 
-  <section class="flex items-start gap-3 rounded-box border border-warning/50 bg-base-100 p-6">
+  <section class="flex items-start gap-3 panel p-6">
     <Unplug class="mt-0.5 size-5 shrink-0 text-warning" />
     <div class="flex min-w-0 flex-col gap-2">
       <h1 class="text-base font-semibold break-words">{page.error?.message}</h1>

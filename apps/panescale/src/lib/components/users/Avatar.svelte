@@ -8,7 +8,7 @@ let failed = $state<string | null>(null)
 </script>
 
 <span
-  class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-base-300 bg-base-200 text-xs font-medium"
+  class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-base-300 text-xs font-medium"
   aria-hidden="true"
 >
   {#if user.picture && failed !== user.picture}

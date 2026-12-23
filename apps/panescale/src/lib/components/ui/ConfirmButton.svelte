@@ -31,7 +31,7 @@ let open = $state(false)
 {:else}
   <button
     type="button"
-    class="btn btn-outline btn-error btn-sm"
+    class="btn btn-soft btn-error btn-sm"
     onclick={() => (open = true)}
   >
     {label}

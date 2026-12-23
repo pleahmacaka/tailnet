@@ -15,7 +15,7 @@ const isTag = (name: string) => /^tag:[^:]+$/.test(name)
           <Tag tag={name} />
         {:else}
           <span
-            class="inline-block max-w-full rounded-selector border border-base-300 bg-base-200 px-1.5 py-0.5 text-xs leading-4 break-all"
+            class="inline-block max-w-full rounded-selector bg-base-300/70 px-1.5 py-0.5 text-xs leading-4 break-all"
           >
             {name}
           </span>

@@ -15,7 +15,7 @@ let {
 </script>
 
 <div
-  class="flex flex-col items-center gap-3 rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-12 text-center"
+  class="flex flex-col items-center gap-3 panel px-6 py-12 text-center"
 >
   <Icon class="size-6 text-base-content/40" />
   <div>

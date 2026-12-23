@@ -34,7 +34,13 @@ const count = $derived(
 
 <svelte:head><title>Users | {data.plane.label} | PaneScale</title></svelte:head>
 
-<PageHeader title="Users" {count}>
+<PageHeader
+  title="Users"
+  {count}
+  hint={kind === "tailscale"
+    ? "People join through your identity provider or an invitation from Tailscale's own console. Here you decide what they may do."
+    : ""}
+>
   {#snippet action()}
     {#if canCreate}
       <button class="btn btn-primary btn-sm gap-1.5" onclick={() => (adding = true)}>
@@ -45,15 +51,8 @@ const count = $derived(
   {/snippet}
 </PageHeader>
 
-{#if kind === "tailscale"}
-  <p class="text-sm text-base-content/70">
-    People join through your identity provider or an invitation from Tailscale's
-    own console. Here you decide what they may do.
-  </p>
-{/if}
-
 {#if data.users.length}
-  <ul class="rounded-box border border-base-300 bg-base-100">
+  <ul class="panel flex flex-col gap-1.5 p-2">
     {#each data.users as user (user.id)}
       <UserRow
         {user}

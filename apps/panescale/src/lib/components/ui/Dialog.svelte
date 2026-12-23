@@ -33,15 +33,9 @@ $effect(() => {
 
 <dialog bind:this={dialog} class="modal" onclose={onclose} aria-label={title}>
   <div
-    class={[
-      "modal-box border bg-base-100 p-0",
-      size === "lg" ? "max-w-2xl" : "max-w-xl",
-      tone === "breaking" ? "border-error" : "border-base-300"
-    ]}
+    class={["modal-box bg-base-100 p-0", size === "lg" ? "max-w-2xl" : "max-w-xl"]}
   >
-    <header
-      class="flex items-start justify-between gap-4 border-b border-base-300 p-5"
-    >
+    <header class="flex items-start justify-between gap-4 px-5 pt-5">
       <div class="min-w-0">
         <h2
           class={[
@@ -65,14 +59,12 @@ $effect(() => {
       </button>
     </header>
 
-    <div class="flex max-h-[70vh] flex-col gap-4 overflow-y-auto p-5">
+    <div class="flex max-h-[70vh] flex-col gap-4 overflow-y-auto px-5 py-4">
       {@render children()}
     </div>
 
     {#if footer}
-      <footer
-        class="flex flex-wrap items-center gap-2 border-t border-base-300 bg-base-200/60 p-4"
-      >
+      <footer class="flex flex-wrap items-center gap-2 px-5 pt-1 pb-5">
         {@render footer()}
       </footer>
     {/if}

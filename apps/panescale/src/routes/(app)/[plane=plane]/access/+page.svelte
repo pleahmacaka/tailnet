@@ -37,7 +37,7 @@ let template = $state<string | null>(null)
 
 {#if current.kind === "stored"}
   {#if data.external}
-    <p class="flex items-start gap-3 rounded-box border border-warning/50 bg-base-100 p-4 text-sm">
+    <p class="flex items-start gap-3 panel px-5 py-4 text-sm">
       <FileLock2 class="mt-0.5 size-4 shrink-0 text-warning" />
       <span>
         This tailnet is set to manage its policy somewhere else, so a change made
@@ -58,7 +58,7 @@ let template = $state<string | null>(null)
     people={data.people}
   />
 {:else if current.kind === "file"}
-  <section class="flex items-start gap-3 rounded-box border border-base-300 bg-base-100 p-5">
+  <section class="flex items-start gap-3 panel p-5">
     <FileLock2 class="mt-0.5 size-5 shrink-0 text-base-content/70" />
     <div class="min-w-0">
       <h2 class="text-sm font-semibold">
@@ -78,7 +78,7 @@ let template = $state<string | null>(null)
     people={data.people}
   />
 {:else if current.kind === "no-file"}
-  <section class="flex items-start gap-3 rounded-box border border-warning/50 bg-base-100 p-5">
+  <section class="flex items-start gap-3 panel p-5">
     <ShieldOff class="mt-0.5 size-5 shrink-0 text-warning" />
     <div class="min-w-0">
       <h2 class="text-sm font-semibold">
@@ -100,7 +100,7 @@ let template = $state<string | null>(null)
     people={data.people}
   />
 {:else}
-  <section class="rounded-box border border-warning/50 bg-base-100">
+  <section class="panel">
     <div class="flex items-start gap-3 p-5">
       <ShieldOff class="mt-0.5 size-5 shrink-0 text-warning" />
       <div>
@@ -115,9 +115,9 @@ let template = $state<string | null>(null)
       </div>
     </div>
     {#if data.canWrite}
-      <ul class="grid gap-px border-t border-base-300 bg-base-300 sm:grid-cols-2">
+      <ul class="grid gap-1.5 px-2 pb-2 sm:grid-cols-2">
         {#each TEMPLATES as option (option.title)}
-          <li class="flex flex-col gap-3 bg-base-100 p-5">
+          <li class="tile flex flex-col gap-3 p-4">
             <div class="flex-1">
               <h3 class="text-sm font-semibold">{option.title}</h3>
               <p class="mt-1 text-sm text-base-content/70">{option.summary}</p>

@@ -18,7 +18,7 @@ const saving = new Submission({
 <form
   method="POST"
   action="?/save"
-  class="flex flex-col gap-5"
+  class="flex flex-col gap-2.5"
   {@attach saving.attach}
 >
   <input type="hidden" name="base" value={JSON.stringify(settings.base)} />
@@ -26,6 +26,7 @@ const saving = new Submission({
   <DnsFields bind:dns={settings.value} disabled={!canWrite} />
   {#if canWrite}
     <SaveBar
+      standalone
       dirty={settings.dirty}
       stale={settings.stale}
       busy={saving.busy}

@@ -51,7 +51,7 @@ const levels = $derived(
 
 <RestartNotice restart={config.restart} path={config.path} {canWrite} />
 
-<p class="text-sm text-base-content/70">
+<p class="panel px-5 py-4 text-sm text-base-content/70">
   Read from <code class="break-all">{config.path}</code>.
   {locked ?? "Settings without a field have to be changed in that file."}
   Environment variables on the server that start with <code>HEADSCALE_</code> win
@@ -67,7 +67,6 @@ const levels = $derived(
   hint="Which addresses they get, and how long they stay."
 >
   <Facts facts={config.facts.machines} />
-  <div class="border-t border-base-300"></div>
   <ConfigForm
     section="machines"
     draft={machines}
@@ -104,8 +103,7 @@ const levels = $derived(
 >
   {#if config.facts.signIn.length}
     <Facts facts={config.facts.signIn} />
-    <div class="border-t border-base-300"></div>
-    <ConfigForm
+      <ConfigForm
       section="signin"
       draft={signin}
       {locked}
@@ -153,7 +151,6 @@ const levels = $derived(
   hint="Carry traffic between machines that cannot connect directly."
 >
   <Facts facts={config.facts.relays} />
-  <div class="border-t border-base-300"></div>
   <ConfigForm section="relays" draft={relays} {locked} restart={config.restart}>
     <ListField
       bind:values={relays.value.urls}

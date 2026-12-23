@@ -10,7 +10,7 @@ const isRefused = $derived(
 <svelte:head><title>Sign-in failed | PaneScale</title></svelte:head>
 
 <section
-  class="flex flex-col gap-4 rounded-box border border-base-300 bg-base-100 p-6"
+  class="flex flex-col gap-4 panel p-6"
 >
   <h1 class="text-base font-semibold break-words">{page.error?.message}</h1>
   <p class="text-sm text-base-content/70">

@@ -5,6 +5,7 @@ let {
   busy,
   reason = "",
   label,
+  standalone = false,
   ondiscard
 }: {
   dirty: boolean
@@ -13,11 +14,18 @@ let {
   busy: boolean
   reason?: string
   label: string
+  /** It covers several panels, so it is one itself instead of part of one. */
+  standalone?: boolean
   ondiscard: () => void
 } = $props()
 </script>
 
-<div class="flex flex-wrap items-center justify-end gap-3">
+<div
+  class={[
+    "flex flex-wrap items-center justify-end gap-3",
+    standalone && "panel px-5 py-3.5"
+  ]}
+>
   <p class="min-w-0 flex-1 basis-56 text-sm">
     {#if stale}
       <span class="text-warning">

@@ -33,7 +33,7 @@ const submit: SubmitFunction = () => {
   <SetupNotice refusal={data.refusal} />
 {:else}
   <section
-    class="flex flex-col gap-5 rounded-box border border-base-300 bg-base-100 p-6"
+    class="flex flex-col gap-5 panel p-6"
   >
     <h1 class="text-base font-semibold">Sign in</h1>
 

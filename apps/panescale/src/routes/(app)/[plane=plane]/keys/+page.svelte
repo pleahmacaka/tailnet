@@ -50,36 +50,45 @@ function toggleInactive() {
   {/snippet}
 </PageHeader>
 
-{#if inactive}
-  <label class="flex items-center gap-2 self-start text-sm">
-    <input
-      type="checkbox"
-      class="checkbox checkbox-sm"
-      checked={showAll}
-      onchange={toggleInactive}
-    />
-    Show {inactive} used, expired or revoked
-  </label>
+{#if data.keys.length}
+  <div class="panel p-2">
+    {#if inactive}
+      <label class="flex items-center gap-2.5 self-start px-4 pt-2 pb-3.5 text-sm text-base-content/70">
+        <input
+          type="checkbox"
+          class="checkbox checkbox-sm"
+          checked={showAll}
+          onchange={toggleInactive}
+        />
+        Show {inactive} used, expired or revoked
+      </label>
+    {/if}
+    {#if shown.length}
+      <ul class="flex flex-col gap-1.5">
+        {#each shown as key (key.id)}
+          <AuthKeyRow
+            {key}
+            {kind}
+            canWrite={data.canWrite}
+            ontask={(name, target) => (task = { name, key: target })}
+          />
+        {/each}
+      </ul>
+    {:else}
+      {@render empty()}
+    {/if}
+  </div>
+{:else}
+  {@render empty()}
 {/if}
 
-{#if shown.length}
-  <ul class="rounded-box border border-base-300 bg-base-100">
-    {#each shown as key (key.id)}
-      <AuthKeyRow
-        {key}
-        {kind}
-        canWrite={data.canWrite}
-        ontask={(name, target) => (task = { name, key: target })}
-      />
-    {/each}
-  </ul>
-{:else}
+{#snippet empty()}
   <EmptyState
     icon={KeyRound}
     title="No active auth keys"
     hint="Create one to add a machine without signing in on it."
   />
-{/if}
+{/snippet}
 
 {#if data.apiKeys}
   <ApiKeys keys={data.apiKeys} canWrite={data.canWrite} />

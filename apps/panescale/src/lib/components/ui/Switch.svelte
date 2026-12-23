@@ -37,7 +37,7 @@ const inputs = $derived(
     role="switch"
     aria-checked={shown}
     aria-label={label}
-    class="toggle toggle-primary"
+    class="toggle toggle-accent"
     disabled={disabled || submission.busy}
     onclick={() => (wanted = !on)}
   ></button>

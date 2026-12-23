@@ -161,7 +161,7 @@ onMount(() => () => {
 
 {#if conflict}
   <section
-    class="rounded-box border border-warning bg-base-100"
+    class="panel overflow-hidden"
     aria-live="polite"
   >
     <div class="flex items-start gap-3 p-4">
@@ -178,7 +178,7 @@ onMount(() => () => {
         </p>
       </div>
     </div>
-    <div class="border-y border-base-300">
+    <div>
       {#key conflict}
         <PolicyDiff
           before={base.policy ?? ""}
@@ -200,13 +200,13 @@ onMount(() => () => {
 
 <div
   class={[
-    "grid items-start gap-5",
+    "grid items-start gap-2.5",
     stage === "edit" && "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
   ]}
 >
   <section
     bind:this={panel}
-    class="min-w-0 overflow-hidden rounded-box border border-base-300 bg-base-100"
+    class="panel min-w-0 overflow-hidden pb-2"
   >
     <form method="POST" action="?/review" {@attach submission.attach}>
       <input type="hidden" name="policy" value={draft} />
@@ -216,7 +216,7 @@ onMount(() => () => {
       {/if}
 
       <header
-        class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-4 py-3"
+        class="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3"
       >
         <div class="min-w-0">
           <h2 class="text-sm font-semibold">
@@ -284,7 +284,7 @@ onMount(() => () => {
     </form>
 
     {#if messages.length}
-      <div class="border-b border-error/50 bg-error/8 px-4 py-3" role="alert">
+      <div class="bg-error/10 px-5 py-3" role="alert">
         <p class="flex items-center gap-2 text-sm font-medium text-error">
           <CircleX class="size-4 shrink-0" />
           The server refuses this policy
@@ -308,7 +308,7 @@ onMount(() => () => {
       </div>
     {:else if accepted && stage === "edit"}
       <p
-        class="flex items-center gap-2 border-b border-base-300 px-4 py-2 text-sm"
+        class="flex items-center gap-2 px-5 pb-3 text-sm"
         role="status"
       >
         <CircleCheck class="size-4 shrink-0 text-success" />
@@ -317,7 +317,7 @@ onMount(() => () => {
     {/if}
 
     {#if stage === "review"}
-      <div class="border-b border-base-300 px-4 py-3 text-sm">
+      <div class="px-5 pb-3 text-sm">
         <p>
           {accepted
             ? "The server accepts this policy."
@@ -355,10 +355,10 @@ onMount(() => () => {
 
   {#if stage === "edit"}
     <section
-      class="min-w-0 rounded-box border border-base-300 bg-base-100 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto"
+      class="panel min-w-0 xl:max-h-[calc(100dvh-3.875rem)] xl:overflow-y-auto"
       aria-label="Overview of the policy"
     >
-      <header class="border-b border-base-300 px-4 py-3">
+      <header class="px-5 pt-4 pb-3">
         <h2 class="text-sm font-semibold">At a glance</h2>
         <p class="text-xs text-base-content/70">
           {overview.problems.length
@@ -366,11 +366,13 @@ onMount(() => () => {
             : "Read from the text. Select an entry to find it there."}
         </p>
       </header>
-      <PolicyOverview
-        {overview}
-        onshow={show}
-        onadd={readOnly ? undefined : what => (adding = what)}
-      />
+      <div class="flex flex-col gap-1.5 px-2 pb-2">
+        <PolicyOverview
+          {overview}
+          onshow={show}
+          onadd={readOnly ? undefined : what => (adding = what)}
+        />
+      </div>
     </section>
   {/if}
 </div>

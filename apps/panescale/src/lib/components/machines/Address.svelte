@@ -10,7 +10,7 @@ const copier = new Copier()
 
 <button
   type="button"
-  class="group/address inline-flex max-w-full items-center gap-1.5 rounded-field py-0.5 text-left text-sm hover:text-primary"
+  class="group/address inline-flex max-w-full items-center gap-1.5 rounded-field py-0.5 text-left text-sm hover:text-accent"
   onclick={() => copier.copy(address)}
   aria-label="Copy {address}"
   title="Copy"

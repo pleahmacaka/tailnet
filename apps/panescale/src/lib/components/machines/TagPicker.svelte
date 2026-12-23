@@ -46,8 +46,8 @@ function add() {
             class={[
               "flex items-center gap-1 rounded-selector border px-2 py-0.5 text-sm",
               isKnown(tag)
-                ? "border-primary/40 bg-primary/10"
-                : "border-warning/60 bg-warning/10"
+                ? "border-transparent bg-accent/14"
+                : "border-transparent bg-warning/14"
             ]}
             onclick={() => (value = value.filter(entry => entry !== tag))}
             aria-label="Remove {tag}"
@@ -66,7 +66,7 @@ function add() {
         <li>
           <button
             type="button"
-            class="flex items-center gap-1 rounded-selector border border-dashed border-base-content/30 px-2 py-0.5 text-sm text-base-content/80 hover:border-primary hover:text-primary"
+            class="flex items-center gap-1 rounded-selector border border-dashed border-base-content/30 px-2 py-0.5 text-sm text-base-content/80 hover:border-accent hover:text-accent"
             onclick={() => (value = [...value, tag])}
             aria-label="Add {tag}"
           >

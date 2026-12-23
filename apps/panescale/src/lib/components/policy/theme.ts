@@ -9,12 +9,18 @@ const mix = (color: string, percent: number) =>
 const appearance = EditorView.theme({
   "&": {
     color: "var(--color-base-content)",
-    backgroundColor: "var(--color-base-100)",
+    backgroundColor: "var(--color-base-200)",
     fontSize: "0.8125rem"
   },
-  "&.cm-focused": {
-    outline: "2px solid var(--color-primary)",
-    outlineOffset: "-2px"
+  "&.cm-focused": { outline: "none" },
+  // an outline would run underneath the line numbers
+  "&.cm-focused::after": {
+    content: "''",
+    position: "absolute",
+    inset: "0",
+    zIndex: "300",
+    border: "2px solid var(--color-accent)",
+    pointerEvents: "none"
   },
   ".cm-scroller": {
     fontFamily:
@@ -24,11 +30,11 @@ const appearance = EditorView.theme({
   },
   ".cm-content": {
     padding: "0.75rem 0",
-    caretColor: "var(--color-primary)"
+    caretColor: "var(--color-accent)"
   },
   ".cm-line": { padding: "0 0.75rem" },
   ".cm-cursor, .cm-dropCursor": {
-    borderLeftColor: "var(--color-primary)",
+    borderLeftColor: "var(--color-accent)",
     borderLeftWidth: "2px"
   },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
@@ -36,7 +42,7 @@ const appearance = EditorView.theme({
   ".cm-gutters": {
     color: mix("base-content", 60),
     backgroundColor: "var(--color-base-200)",
-    borderRight: "1px solid var(--color-base-300)"
+    border: "none"
   },
   ".cm-activeLine": { backgroundColor: mix("base-content", 4) },
   ".cm-activeLineGutter": {
@@ -125,7 +131,7 @@ const appearance = EditorView.theme({
   },
   ".cm-collapsedLines": {
     color: mix("base-content", 75),
-    background: "var(--color-base-200)",
+    background: "var(--color-base-300)",
     padding: "0.25rem 0.75rem",
     fontFamily: "var(--font-sans)",
     fontSize: "0.75rem"
@@ -133,7 +139,7 @@ const appearance = EditorView.theme({
 })
 
 const colours = HighlightStyle.define([
-  { tag: tags.propertyName, color: "var(--color-primary)" },
+  { tag: tags.propertyName, color: "var(--color-accent)" },
   { tag: tags.string, color: "var(--color-base-content)" },
   { tag: [tags.number, tags.atom], color: "var(--color-warning)" },
   { tag: tags.comment, color: mix("base-content", 65), fontStyle: "italic" },

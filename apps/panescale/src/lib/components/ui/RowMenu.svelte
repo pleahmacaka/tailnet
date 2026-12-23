@@ -27,7 +27,7 @@ let menu = $state<HTMLUListElement>()
   bind:this={menu}
   {id}
   popover
-  class="dropdown dropdown-end menu w-52 rounded-box border border-base-300 bg-base-100 p-1 text-sm shadow-lg"
+  class="dropdown dropdown-end menu w-52 rounded-box border border-base-300 bg-base-100 p-1.5 text-sm shadow-lg"
   style:position-anchor="--{id}"
   style:position-try-fallbacks="flip-block"
   onclick={() => menu?.hidePopover()}

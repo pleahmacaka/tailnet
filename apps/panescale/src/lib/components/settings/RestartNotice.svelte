@@ -14,7 +14,7 @@ const submission = new Submission()
 
 {#if restart.pending}
   <section
-    class="flex flex-wrap items-start gap-3 rounded-box border border-warning bg-base-100 p-4"
+    class="flex flex-wrap items-start gap-3 panel px-5 py-4"
   >
     <RotateCw class="mt-0.5 size-5 shrink-0 text-warning" />
     <div class="min-w-0 flex-1 basis-60">

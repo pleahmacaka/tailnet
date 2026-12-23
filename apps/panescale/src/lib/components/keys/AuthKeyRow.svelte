@@ -44,7 +44,7 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
 </script>
 
 <li
-  class="key grid items-center gap-x-4 gap-y-1 border-b border-base-300 px-4 py-3 last:border-b-0"
+  class="key tile grid items-center gap-x-4 gap-y-1 px-4 py-3"
 >
   <div class="which min-w-0">
     <p class="truncate text-sm font-medium" title={key.preview}>

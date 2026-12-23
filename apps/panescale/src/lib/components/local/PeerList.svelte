@@ -27,10 +27,10 @@ const detail = (connection: Connection) => {
 }
 </script>
 
-<ul class="-my-5 divide-y divide-base-300">
+<ul class="flex flex-col gap-1.5">
   {#each peers as peer (peer.id)}
     <li
-      class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_7rem_4rem]"
+      class="tile grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_7rem_4rem]"
     >
       <div class="min-w-0">
         <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -47,7 +47,7 @@ const detail = (connection: Connection) => {
           {/if}
           {#each peer.tags as tag (tag)}<Tag {tag} />{/each}
           {#if peer.isExitNode}
-            <span class="badge badge-primary badge-sm">Exit node in use</span>
+            <span class="badge badge-accent badge-sm">Exit node in use</span>
           {/if}
         </p>
         <p class="mt-0.5 truncate text-xs text-base-content/70">

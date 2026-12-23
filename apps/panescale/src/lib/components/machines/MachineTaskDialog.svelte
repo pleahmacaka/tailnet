@@ -96,7 +96,7 @@ const copy = $derived({
     {:else if !one}
       <ul class="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto text-sm">
         {#each machines as machine (machine.id)}
-          <li class="rounded-selector border border-base-300 px-2 py-0.5">{machine.name}</li>
+          <li class="rounded-full bg-base-200 px-2.5 py-0.5">{machine.name}</li>
         {/each}
       </ul>
     {/if}

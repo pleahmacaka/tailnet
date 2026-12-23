@@ -42,9 +42,9 @@ function describe(route: RouteView): string {
 </script>
 
 {#if machine.routes.length}
-  <ul class="-my-3 divide-y divide-base-300">
+  <ul class="flex flex-col gap-1.5">
     {#each machine.routes as route (route.key)}
-      <li class="flex items-center justify-between gap-4 py-3">
+      <li class="tile flex items-center justify-between gap-4 px-4 py-3">
         <div class="min-w-0">
           <p class="text-sm font-medium break-all">
             {route.isExit ? "Exit node" : route.key}

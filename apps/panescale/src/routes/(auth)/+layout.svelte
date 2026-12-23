@@ -5,11 +5,11 @@ let { children } = $props()
 </script>
 
 <main
-  class="flex min-h-dvh items-center justify-center bg-base-200 p-4 text-base-content"
+  class="flex min-h-dvh items-center justify-center bg-canvas p-4 text-base-content"
 >
   <div class="flex w-full max-w-md flex-col gap-5">
     <div class="flex items-center gap-3">
-      <PanelsTopLeft class="size-9 text-primary" />
+      <PanelsTopLeft class="size-9 text-accent" />
       <div>
         <p class="text-lg leading-tight font-semibold tracking-tight">PaneScale</p>
         <p class="text-sm text-base-content/70">

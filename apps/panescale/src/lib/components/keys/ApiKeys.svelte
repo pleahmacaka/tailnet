@@ -54,15 +54,15 @@ function close() {
     {/if}
   {/snippet}
 
-  <ul class="-my-3 divide-y divide-base-300">
+  <ul class="flex flex-col gap-1.5">
     {#each keys as key (key.id)}
-      <li class="flex items-center gap-4 py-3">
+      <li class="tile flex items-center gap-4 px-4 py-3">
         <div class="min-w-0 flex-1">
           <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
             <span class="break-all">{key.prefix}</span>
             {#if key.own}
               <span
-                class="rounded-selector border border-primary/50 bg-primary/10 px-1.5 text-xs leading-5 font-normal"
+                class="rounded-full bg-accent/14 px-2 text-xs leading-5 font-normal"
               >
                 Used by PaneScale
               </span>

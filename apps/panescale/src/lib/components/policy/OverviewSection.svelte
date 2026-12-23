@@ -16,7 +16,7 @@ let {
 } = $props()
 </script>
 
-<section class="border-b border-base-300 last:border-b-0">
+<section class="tile">
   <header class="flex items-start justify-between gap-3 px-4 pt-3">
     <div>
       <h3 class="text-sm font-semibold">

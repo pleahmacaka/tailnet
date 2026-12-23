@@ -46,12 +46,18 @@ const saving = new Submission({
 <RestartNotice {restart} {path} {canWrite} />
 
 {#if settingsLock}
-  <p class="rounded-box border border-base-300 bg-base-100 p-4 text-sm text-base-content/70">
+  <p class="panel px-5 py-4 text-sm text-base-content/70">
     {settingsLock}
   </p>
 {/if}
 
-<ConfigForm section="dns" draft={settings} locked={settingsLock} {restart}>
+<ConfigForm
+  section="dns"
+  draft={settings}
+  locked={settingsLock}
+  {restart}
+  standalone
+>
   <DnsFields bind:dns={settings.value} disabled={settingsLock !== null} />
 </ConfigForm>
 
@@ -96,6 +102,7 @@ const saving = new Submission({
     payload={{ records: names.value }}
     locked={recordsLock}
     {restart}
+    standalone
   >
     {@render recordFields()}
   </ConfigForm>

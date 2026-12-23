@@ -63,7 +63,7 @@ const raw = $derived(
   {/if}
 {/snippet}
 
-<header class="flex flex-col gap-3">
+<header class="panel flex flex-col gap-3 px-5 py-4">
   <a
     href={base}
     class="flex items-center gap-1.5 self-start text-sm text-base-content/70 hover:text-base-content"
@@ -106,7 +106,7 @@ const raw = $derived(
         {/if}
         <button
           type="button"
-          class="btn btn-sm gap-1.5 border-base-300 bg-base-100"
+          class="btn btn-sm gap-1.5"
           onclick={() => (renaming = true)}
         >
           <Pencil class="size-3.5" />
@@ -118,14 +118,14 @@ const raw = $derived(
 </header>
 
 {#if machine.external}
-  <p class="rounded-box border border-base-300 bg-base-100 px-5 py-4 text-sm">
+  <p class="panel px-5 py-4 text-sm">
     This machine is shared in from another tailnet. Only that tailnet can rename,
     tag, expire or remove it, so everything here is read only.
   </p>
 {/if}
 
-<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-  <div class="flex min-w-0 flex-col gap-5 lg:order-last">
+<div class="grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="flex min-w-0 flex-col gap-2.5 lg:order-last">
     <Section title="Addresses">
       <div class="flex flex-col items-start gap-1">
         {#each machine.addresses as address (address)}
@@ -190,7 +190,7 @@ const raw = $derived(
     {/if}
   </div>
 
-  <div class="flex min-w-0 flex-col gap-5">
+  <div class="flex min-w-0 flex-col gap-2.5">
     <Section
       title="Routes"
       hint="Networks others can reach through this machine once you approve them"
@@ -218,11 +218,11 @@ const raw = $derived(
       />
     </Section>
 
-    <details class="group rounded-box border border-base-300 bg-base-100">
+    <details class="group panel">
       <summary class="cursor-pointer px-5 py-4 text-sm font-semibold">
         Keys and ids
       </summary>
-      <div class="flex flex-col gap-3 border-t border-base-300 p-5">
+      <div class="flex flex-col gap-3 px-5 pb-5">
         {#each raw as entry (entry.label)}
           <CopyField label={entry.label} value={entry.value} />
         {/each}

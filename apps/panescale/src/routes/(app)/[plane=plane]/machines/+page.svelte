@@ -117,12 +117,12 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
 </PageHeader>
 
 {#if data.machines.length}
+<div class="panel p-2">
   <MachineToolbar machines={data.machines} {query} onchange={change} />
 
   {#if shown.length}
-    <div class="rounded-box border border-base-300 bg-base-100">
       {#if data.canWrite && selectable.length}
-        <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-base-300 px-4 py-2">
+        <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1">
           <label class="flex items-center gap-4 text-sm text-base-content/70">
             <input
               type="checkbox"
@@ -148,7 +148,7 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
           {/if}
         </div>
       {/if}
-      <ul>
+      <ul class="flex flex-col gap-1.5">
         {#each shown as machine (machine.id)}
           <MachineRow
             {machine}
@@ -164,7 +164,6 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
           />
         {/each}
       </ul>
-    </div>
   {:else}
     <EmptyState
       icon={SearchX}
@@ -182,6 +181,7 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
       {/snippet}
     </EmptyState>
   {/if}
+</div>
 {:else}
   <EmptyState
     icon={ServerOff}

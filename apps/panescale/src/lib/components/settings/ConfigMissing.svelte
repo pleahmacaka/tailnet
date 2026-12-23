@@ -13,7 +13,7 @@ let {
 </script>
 
 <section
-  class="flex items-start gap-3 rounded-box border border-base-300 bg-base-100 p-5"
+  class="flex items-start gap-3 panel p-5"
 >
   <FileQuestionMark class="mt-0.5 size-5 shrink-0 text-base-content/70" />
   <div class="flex min-w-0 flex-col gap-2 text-sm">

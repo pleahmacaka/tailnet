@@ -24,10 +24,7 @@ $effect(() => {
   <ul class="flex flex-col gap-2">
     {#each toasts as toast (toast.id)}
       <li
-        class={[
-          "flex items-start gap-2.5 rounded-box border bg-base-100 p-3 text-sm text-base-content shadow-lg",
-          toast.tone === "success" ? "border-success" : "border-error"
-        ]}
+        class="flex items-start gap-2.5 rounded-box border border-base-300 bg-base-100 p-3 text-sm text-base-content shadow-lg"
       >
         {#if toast.tone === "success"}
           <CircleCheck class="mt-0.5 size-4 shrink-0 text-success" />

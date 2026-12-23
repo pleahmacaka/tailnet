@@ -49,7 +49,7 @@ const disabled = $derived(!canWrite)
 </script>
 
 {#if hidden.length}
-  <p class="text-sm text-base-content/70">
+  <p class="panel px-5 py-4 text-sm text-base-content/70">
     Tailscale did not return {new Intl.ListFormat("en").format(hidden)}. The plan
     may not include them, or the credential may not be allowed to see them.
   </p>
@@ -58,7 +58,7 @@ const disabled = $derived(!canWrite)
 <form
   method="POST"
   action="?/save"
-  class="flex flex-col gap-5"
+  class="flex flex-col gap-2.5"
   {@attach saving.attach}
 >
   <input type="hidden" name="base" value={JSON.stringify(draft.base)} />
@@ -171,6 +171,7 @@ const disabled = $derived(!canWrite)
 
   {#if canWrite}
     <SaveBar
+      standalone
       dirty={draft.dirty}
       stale={draft.stale}
       busy={saving.busy}

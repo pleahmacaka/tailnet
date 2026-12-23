@@ -55,7 +55,7 @@ const secondary = $derived(
 </script>
 
 <li
-  class="user grid items-center gap-x-4 gap-y-1 border-b border-base-300 px-4 py-3 last:border-b-0"
+  class="user tile grid items-center gap-x-4 gap-y-1 px-4 py-3"
 >
   <div class="avatar-cell"><Avatar {user} /></div>
 
@@ -161,7 +161,7 @@ const secondary = $derived(
   .user {
     grid-template:
       "avatar who standing machines when menu" auto /
-      auto minmax(0, 1fr) 11rem 7rem 9rem 2rem;
+      auto minmax(0, 1fr) 10rem 7rem 10.5rem 2rem;
   }
 }
 </style>

@@ -70,8 +70,8 @@ const tasks = $derived<
 
 <li
   class={[
-    "row relative grid items-center gap-x-4 gap-y-1 border-b border-base-300 px-4 py-3 last:border-b-0 hover:bg-base-200/60",
-    selected && "bg-primary/6",
+    "row tile relative grid items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-base-300/70",
+    selected && "bg-accent/14",
     showSystem && "with-system"
   ]}
 >
@@ -104,7 +104,7 @@ const tasks = $derived<
       </a>
       {#each badges as badge (badge)}
         <span
-          class="rounded-selector border border-base-300 px-1.5 text-xs leading-5 text-base-content/70"
+          class="rounded-full bg-base-300/70 px-2 text-xs leading-5 text-base-content/70"
         >
           {badge}
         </span>
@@ -124,7 +124,7 @@ const tasks = $derived<
       {const owner = $derived(machine.owner.name)}
       <button
         type="button"
-        class="relative z-1 truncate text-sm text-base-content/80 hover:text-primary"
+        class="relative z-1 truncate text-sm text-base-content/80 hover:text-accent"
         title="Show the machines of {owner}"
         onclick={() => onowner(owner)}
       >
@@ -180,14 +180,13 @@ const tasks = $derived<
 .row {
   grid-template:
     "pick name name menu" auto
-    "pick address system system" auto
-    "pick identity seen seen" auto
+    ". address system system" auto
+    ". identity seen seen" auto
     / auto minmax(0, 1fr) auto auto;
 }
 
 .pick {
   grid-area: pick;
-  align-self: start;
 }
 
 .name {

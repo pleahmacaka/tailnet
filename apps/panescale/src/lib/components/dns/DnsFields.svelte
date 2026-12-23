@@ -70,7 +70,7 @@ let { dns = $bindable(), disabled }: { dns: DnsSettings; disabled: boolean } =
   {/if}
   {#each dns.splitDns as split, index (index)}
     <fieldset
-      class="flex flex-col gap-3 rounded-field border border-base-300 p-4"
+      class="tile flex flex-col gap-3 p-4"
     >
       <legend class="sr-only">Split domain {index + 1}</legend>
       <div class="flex items-end gap-2">

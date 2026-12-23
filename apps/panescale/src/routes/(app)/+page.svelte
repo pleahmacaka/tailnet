@@ -18,8 +18,8 @@ const setups = [
 
 <svelte:head><title>PaneScale</title></svelte:head>
 
-<div class="mx-auto flex max-w-4xl flex-col gap-6 p-6 md:py-12">
-  <header>
+<div class="flex flex-col gap-2.5">
+  <header class="panel px-5 py-4">
     <h1 class="text-xl font-semibold tracking-tight">Connect a control plane</h1>
     <p class="mt-1 text-sm text-base-content/70">
       Set the variables for one or both, then restart PaneScale. With both set,
@@ -27,27 +27,27 @@ const setups = [
     </p>
   </header>
 
-  <div class="grid gap-4 md:grid-cols-2">
+  <div class="grid gap-2.5 md:grid-cols-2">
     {#each setups as setup (setup.kind)}
       <section
         data-plane={setup.kind}
-        class="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-5"
+        class="flex flex-col gap-3 panel p-5"
       >
         <div class="flex items-center gap-3">
-          <PlaneMark kind={setup.kind} class="size-7 text-primary" />
+          <PlaneMark kind={setup.kind} class="size-7 text-accent" />
           <div>
             <h2 class="text-sm font-semibold">{PLANE_LABELS[setup.kind]}</h2>
-            <p class="text-xs text-base-content/60">{PLANE_SUMMARIES[setup.kind]}</p>
+            <p class="text-xs text-base-content/70">{PLANE_SUMMARIES[setup.kind]}</p>
           </div>
         </div>
-        <pre class="overflow-x-auto rounded-field bg-base-200 p-3 text-xs leading-5">{setup.env}</pre>
+        <pre class="tile overflow-x-auto p-3 text-xs leading-5">{setup.env}</pre>
         <p class="text-sm text-base-content/70">{setup.hint}</p>
       </section>
     {/each}
   </div>
 
-  <p class="text-sm text-base-content/70">
-    <a class="link link-primary" href="/local">This machine</a> needs neither. It
+  <p class="panel px-5 py-4 text-sm text-base-content/70">
+    <a class="link link-accent" href="/local">This machine</a> needs neither. It
     talks to the Tailscale daemon next to PaneScale.
   </p>
 </div>

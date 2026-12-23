@@ -41,14 +41,14 @@ let choice = $state<string | null>(null)
 
 <svelte:head><title>This machine | PaneScale</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-5 p-6">
+<div class="flex flex-col gap-2.5">
   <PageHeader
     title="This machine"
     count="The Tailscale daemon next to PaneScale, asked directly"
   />
 
   {#if !data.reachable}
-    <section class="flex items-start gap-3 rounded-box border border-base-300 bg-base-100 p-5">
+    <section class="flex items-start gap-3 panel p-5">
       <Unplug class="mt-0.5 size-5 shrink-0 text-base-content/70" />
       <div class="flex min-w-0 flex-col gap-3 text-sm">
         <h2 class="font-semibold">No Tailscale daemon here</h2>
@@ -77,7 +77,7 @@ let choice = $state<string | null>(null)
     {const exitNodes = $derived(data.peers.filter(peer => peer.offersExitNode || peer.id === data.exitNodeId))}
     {const exitNode = $derived(exitNodes.find(peer => peer.id === data.exitNodeId))}
 
-    <section class="rounded-box border border-base-300 bg-base-100">
+    <section class="panel">
       <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 p-5">
         <div class="min-w-0">
           <h2 class="truncate text-base font-semibold">{data.self.name || "Not on a tailnet"}</h2>
@@ -94,7 +94,10 @@ let choice = $state<string | null>(null)
         <dl class="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:flex sm:flex-wrap">
           <div>
             <dt class="text-xs text-base-content/70">State</dt>
-            <dd class={["font-medium", state?.tone]}>{state?.label ?? data.backend.state}</dd>
+            <dd class="flex items-center gap-2 font-medium">
+              <span class={["size-2 rounded-full bg-current", state?.tone]}></span>
+              {state?.label ?? data.backend.state}
+            </dd>
           </div>
           {#if data.backend.tailnet}
             <div>
@@ -130,9 +133,9 @@ let choice = $state<string | null>(null)
       {#if data.backend.state !== "NeedsLogin"}
       <div
         data-plane={data.control.kind}
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-base-300 px-5 py-4 text-sm"
+        class="flex flex-wrap items-center tile gap-x-3 gap-y-2 mx-2 mb-2 px-4 py-3 text-sm"
       >
-        <PlaneMark kind={data.control.kind} class="size-5 text-primary" />
+        <PlaneMark kind={data.control.kind} class="size-5 text-accent" />
         <div class="min-w-0 flex-1 basis-60">
           <p class="break-words">
             <span class="font-medium">{data.control.label}</span>
@@ -160,7 +163,7 @@ let choice = $state<string | null>(null)
     </section>
 
     {#if data.canWrite && !data.canChange}
-      <section class="flex items-start gap-3 rounded-box border border-warning/50 bg-base-100 p-5">
+      <section class="flex items-start gap-3 panel p-5">
         <Lock class="mt-0.5 size-5 shrink-0 text-warning" />
         <div class="flex min-w-0 flex-1 flex-col gap-2 text-sm">
           <h2 class="font-semibold">Read only</h2>
@@ -183,7 +186,7 @@ let choice = $state<string | null>(null)
       <form
         method="POST"
         action="?/connect"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-box border border-warning/50 bg-base-100 p-5"
+        class="flex flex-wrap items-center justify-between gap-3 panel p-5"
         {@attach connecting.attach}
       >
         <p class="text-sm">This machine is logged in but not connected.</p>
@@ -193,7 +196,7 @@ let choice = $state<string | null>(null)
 
     {#if data.backend.state === "NeedsLogin" && editable}
       <section
-        class="flex flex-wrap items-center justify-between gap-3 rounded-box border border-warning/50 bg-base-100 p-5"
+        class="flex flex-wrap items-center justify-between gap-3 panel p-5"
       >
         {#if data.backend.authUrl}
           <p class="min-w-0 text-sm">
@@ -253,8 +256,9 @@ let choice = $state<string | null>(null)
       </Section>
     {/if}
 
-    <div class="grid items-start gap-5 lg:grid-cols-2">
+    <div class="grid items-start gap-2.5 lg:grid-cols-2">
       <Section title="Preferences" hint="Each switch takes effect right away.">
+        <div class="flex flex-col gap-1.5">
         {#each PREF_SWITCHES as entry (entry.field)}
           <PrefSwitch
             action="?/setSwitch"
@@ -265,9 +269,10 @@ let choice = $state<string | null>(null)
             disabled={!editable}
           />
         {/each}
+        </div>
       </Section>
 
-      <div class="flex flex-col gap-5">
+      <div class="flex flex-col gap-2.5">
         <Section title="Exit node" hint="Send this machine's internet traffic through another one.">
           {#if exitNodes.length}
             {#if exitNode && !exitNode.online}
@@ -325,7 +330,7 @@ let choice = $state<string | null>(null)
           {#if data.self.href && (data.offer.routes.some(({ granted }) => !granted) || (data.offer.exitNode && !data.offer.exitNodeGranted))}
             <p class="flex flex-wrap items-center justify-between gap-2 text-sm">
               Something here is waiting for approval.
-              <a href={data.self.href} class="link link-primary">Review it in {data.control.label}</a>
+              <a href={data.self.href} class="link link-accent">Review it in {data.control.label}</a>
             </p>
           {/if}
 
@@ -344,9 +349,9 @@ let choice = $state<string | null>(null)
           <div class="flex flex-col gap-2">
             <h3 class="text-sm font-medium">Subnets</h3>
             {#if data.offer.routes.length}
-              <ul class="flex flex-col gap-2">
+              <ul class="flex flex-col gap-1.5">
                 {#each data.offer.routes as { route, granted } (route)}
-                  <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                  <li class="tile flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-sm">
                     <span class="break-all">{route}</span>
                     <span class="flex shrink-0 items-center gap-3">
                       <Status tone={granted ? "success" : "warning"}>
@@ -407,9 +412,9 @@ let choice = $state<string | null>(null)
 
     {#if data.profiles.length}
       <Section title="Profiles" hint="Logins saved on this machine. One is active at a time.">
-        <ul class="flex flex-col gap-3">
+        <ul class="flex flex-col gap-1.5">
           {#each data.profiles as profile (profile.id)}
-            <li class="flex flex-wrap items-center justify-between gap-3">
+            <li class="tile flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium">{profile.name || "Not logged in"}</p>
                 <p class="truncate text-xs text-base-content/70">

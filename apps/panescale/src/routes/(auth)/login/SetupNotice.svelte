@@ -25,7 +25,7 @@ const setups = [
 </script>
 
 <section
-  class="flex flex-col gap-5 rounded-box border border-base-300 bg-base-100 p-6"
+  class="flex flex-col gap-5 panel p-6"
 >
   <header class="flex flex-col gap-1.5">
     <h1 class="text-base font-semibold">Sign-in is not set up yet</h1>

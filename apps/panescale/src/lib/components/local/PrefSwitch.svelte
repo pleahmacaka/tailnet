@@ -27,7 +27,7 @@ const shown = $derived(saving.busy ? !checked : checked)
 <form
   method="POST"
   {action}
-  class="flex items-start justify-between gap-4"
+  class="tile flex items-center justify-between gap-4 px-4 py-3"
   {@attach saving.attach}
 >
   {#if field}<input type="hidden" name="field" value={field} />{/if}
@@ -51,7 +51,7 @@ const shown = $derived(saving.busy ? !checked : checked)
       aria-labelledby="{id}-label"
       aria-describedby="{id}-hint"
       aria-busy={saving.busy}
-      class="toggle toggle-primary"
+      class="toggle toggle-accent"
       {disabled}
     ></button>
   </div>

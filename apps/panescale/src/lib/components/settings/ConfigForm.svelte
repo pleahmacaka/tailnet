@@ -16,6 +16,7 @@ let {
   payload,
   locked,
   restart,
+  standalone = false,
   children
 }: {
   section: SectionName
@@ -25,6 +26,8 @@ let {
   /** Why nothing here can be changed, or null when it can. */
   locked: string | null
   restart: RestartState
+  /** What it holds are panels, not fields inside one. */
+  standalone?: boolean
   children: Snippet
 } = $props()
 
@@ -57,7 +60,7 @@ const applying = new Submission({
 <form
   method="POST"
   action="?/review"
-  class="flex flex-col gap-5"
+  class={["flex flex-col", standalone ? "gap-2.5" : "gap-5"]}
   {@attach checking.attach}
 >
   {@render fields()}
@@ -65,6 +68,7 @@ const applying = new Submission({
 
   {#if locked === null}
     <SaveBar
+      {standalone}
       dirty={draft.dirty}
       stale={draft.stale}
       busy={checking.busy}
@@ -95,7 +99,7 @@ const applying = new Submission({
 
   {#if review}
     <ol
-      class="overflow-hidden rounded-field border border-base-300 text-xs"
+      class="overflow-hidden rounded-field text-xs"
       aria-label="Lines that change in the config file"
     >
       {#each review.lines as line, index (index)}

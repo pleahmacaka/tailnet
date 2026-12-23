@@ -29,7 +29,7 @@ let shown = $state(untrack(() => reveal))
     <span class="text-xs font-medium text-base-content/70">{label}</span>
   {/if}
   <div
-    class="flex items-center gap-2 rounded-field border border-base-300 bg-base-200 px-2 py-1.5"
+    class="flex items-center tile gap-2 py-1.5 pr-1.5 pl-3"
   >
     <code
       class={[

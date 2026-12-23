@@ -12,7 +12,7 @@ let {
 } = $props()
 </script>
 
-<label class="flex items-start justify-between gap-4">
+<label class="tile flex items-center justify-between gap-4 px-4 py-3">
   <span class="min-w-0">
     <span class="block text-sm font-medium">{label}</span>
     {#if hint}
@@ -23,6 +23,6 @@ let {
     type="checkbox"
     bind:checked
     {disabled}
-    class="toggle toggle-primary shrink-0"
+    class="toggle toggle-accent shrink-0"
   />
 </label>

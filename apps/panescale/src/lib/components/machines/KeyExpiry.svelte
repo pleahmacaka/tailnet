@@ -61,7 +61,7 @@ const consequence = $derived(
 )
 </script>
 
-<div class="flex items-center justify-between gap-4">
+<div class="tile flex items-center justify-between gap-4 px-4 py-3">
   <div class="min-w-0 text-sm">
     <p class="font-medium">Key expiry</p>
     {#if isExpired && machine.expires}

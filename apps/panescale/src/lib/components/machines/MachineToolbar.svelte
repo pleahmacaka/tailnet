@@ -31,9 +31,9 @@ const filters = $derived.by(() => {
 })
 </script>
 
-<div class="flex flex-col gap-3">
+<div class="flex flex-col gap-3 px-2 pt-2 pb-1">
   <div class="flex flex-wrap items-center gap-2">
-    <label class="input input-sm min-w-48 flex-1 sm:max-w-sm">
+    <label class="input input-sm min-w-48 flex-1 rounded-full sm:max-w-sm">
       <Search class="size-4 opacity-60" />
       <input
         value={query.q}
@@ -44,7 +44,7 @@ const filters = $derived.by(() => {
       />
     </label>
 
-    <label class="select select-sm w-auto">
+    <label class="select select-sm w-auto rounded-full">
       <span class="label">Sort</span>
       <select
         value={query.sort}
@@ -60,7 +60,7 @@ const filters = $derived.by(() => {
     {#if query.owner}
       <button
         type="button"
-        class="flex items-center gap-1.5 rounded-field border border-primary/50 bg-primary/10 px-2.5 py-1 text-sm"
+        class="flex items-center gap-1.5 rounded-full bg-accent/14 px-3 py-1 text-sm"
         onclick={() => onchange({ owner: "" })}
         aria-label="Show machines of every owner, not only {query.owner}"
       >
@@ -71,7 +71,7 @@ const filters = $derived.by(() => {
   </div>
 
   <div
-    class="flex gap-1.5 max-sm:-mx-6 max-sm:overflow-x-auto max-sm:px-6 sm:flex-wrap"
+    class="flex gap-1.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap"
     role="group"
     aria-label="Filter machines"
   >
@@ -81,10 +81,10 @@ const filters = $derived.by(() => {
         aria-pressed={query.filter === filter.key}
         onclick={() => onchange({ filter: filter.key })}
         class={[
-          "shrink-0 rounded-field border px-2.5 py-1 text-xs transition-colors",
+          "shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors",
           query.filter === filter.key
-            ? "border-primary/50 bg-primary/10 font-medium text-base-content"
-            : "border-base-300 text-base-content/70 hover:bg-base-100"
+            ? "bg-accent/14 font-medium text-base-content"
+            : "bg-base-200 text-base-content/70 hover:text-base-content"
         ]}
       >
         {filter.label}
