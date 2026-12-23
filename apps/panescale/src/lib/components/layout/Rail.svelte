@@ -17,8 +17,7 @@ let {
   planes,
   user,
   canLogout
-}: { planes: PlaneView[]; user: App.Locals["user"]; canLogout: boolean } =
-  $props()
+}: { planes: PlaneView[]; user: SessionUser; canLogout: boolean } = $props()
 
 const links = [
   { path: "machines", label: "Machines", icon: Server },
@@ -95,10 +94,12 @@ const section = $derived(page.route.id?.split("/")[3] ?? "machines")
   </nav>
 
   {#if canLogout}
-    <div class="flex items-center justify-between gap-2 border-t border-base-300 px-5 py-3">
-      <div class="min-w-0">
-        <p class="truncate text-sm">{user.name}</p>
-        <p class="text-xs text-base-content/60 capitalize">{user.role}</p>
+    <div class="flex items-center justify-between gap-2 border-t border-base-300 px-5 py-3 max-md:py-1">
+      <div class="min-w-0 max-md:flex max-md:items-baseline max-md:gap-2">
+        <p class="truncate text-sm font-medium" title={user.id}>{user.name}</p>
+        <p class="text-xs whitespace-nowrap text-base-content/70">
+          {user.role === "admin" ? "Full access" : "View only"}
+        </p>
       </div>
       <form method="POST" action="/logout">
         <button class="btn btn-ghost btn-sm btn-square" aria-label="Sign out" title="Sign out">
