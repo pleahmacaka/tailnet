@@ -7,7 +7,8 @@
     "apps/*"
   ],
   "devDependencies": {
-    "@biomejs/biome": "^2.3.11"
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^7.1.2"
   },
   "scripts": {
     "test": "bun run --filter '*' test",
@@ -17,5 +18,14 @@
     "docs": "bun run --filter 'docs' dev",
     "format": "biome format --write .",
     "check": "biome check ."
+  },
+  "overrides": {
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2",
+    "minimatch": "^11.0.22"
+  },
+  "patchedDependencies": {
+    "typedoc@0.28.20": "patches/typedoc@0.28.20.patch"
   }
 }
