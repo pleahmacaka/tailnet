@@ -1,5 +1,5 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
+import X from "@lucide/svelte/icons/x"
 import type { Snippet } from "svelte"
 
 let {
@@ -33,24 +33,26 @@ $effect(() => {
 
 <dialog bind:this={dialog} class="modal" onclose={onclose} aria-label={title}>
   <div
-    class="modal-box border bg-base-100 p-0"
-    class:max-w-xl={size === "md"}
-    class:max-w-2xl={size === "lg"}
-    class:border-base-300={tone === "plain"}
-    class:border-error={tone === "breaking"}
+    class={[
+      "modal-box border bg-base-100 p-0",
+      size === "lg" ? "max-w-2xl" : "max-w-xl",
+      tone === "breaking" ? "border-error" : "border-base-300"
+    ]}
   >
     <header
       class="flex items-start justify-between gap-4 border-b border-base-300 p-5"
     >
       <div class="min-w-0">
         <h2
-          class="truncate text-base font-semibold tracking-tight"
-          class:text-error={tone === "breaking"}
+          class={[
+            "truncate text-base font-semibold tracking-tight",
+            tone === "breaking" && "text-error"
+          ]}
         >
           {title}
         </h2>
         {#if description}
-          <p class="mt-1 truncate text-sm text-base-content/60">{description}</p>
+          <p class="mt-1 text-sm break-words text-base-content/60">{description}</p>
         {/if}
       </div>
       <button
@@ -59,7 +61,7 @@ $effect(() => {
         onclick={onclose}
         aria-label="Close"
       >
-        <Icon icon="lucide:x" class="size-4" />
+        <X class="size-4" />
       </button>
     </header>
 

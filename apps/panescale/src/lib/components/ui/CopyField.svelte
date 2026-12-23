@@ -1,5 +1,8 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
+import Check from "@lucide/svelte/icons/check"
+import Copy from "@lucide/svelte/icons/copy"
+import Eye from "@lucide/svelte/icons/eye"
+import EyeOff from "@lucide/svelte/icons/eye-off"
 import { untrack } from "svelte"
 
 let {
@@ -41,11 +44,11 @@ async function copy() {
         onclick={() => (shown = !shown)}
         aria-label={shown ? "Hide value" : "Show value"}
       >
-        <Icon icon={shown ? "lucide:eye-off" : "lucide:eye"} class="size-3.5" />
+        {#if shown}<EyeOff class="size-3.5" />{:else}<Eye class="size-3.5" />{/if}
       </button>
     {/if}
     <button type="button" class="btn btn-ghost btn-xs gap-1" onclick={copy}>
-      <Icon icon={copied ? "lucide:check" : "lucide:copy"} class="size-3.5" />
+      {#if copied}<Check class="size-3.5" />{:else}<Copy class="size-3.5" />{/if}
       {copied ? "Copied" : "Copy"}
     </button>
   </div>

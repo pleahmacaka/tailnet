@@ -1,8 +1,9 @@
 ---
+
 title: "@tailnet/headscale"
 description: Headscale control plane client and its Headscale-only methods.
 sidebar:
-  order: 2
+order: 2
 ---
 
 ```typescript
@@ -58,8 +59,8 @@ Keys for the Headscale API itself. Tailscale has no equivalent endpoint; its
 API keys are managed in the admin console.
 
 ```typescript
-await control.apiKeys.fetch()          // prefixes only, no secrets
-await control.apiKeys.create(seconds)  // returned once, default 90 days
+await control.apiKeys.fetch() // prefixes only, no secrets
+await control.apiKeys.create(seconds) // returned once, default 90 days
 await control.apiKeys.expire(prefix)
 await control.apiKeys.delete(prefix)
 ```
@@ -84,8 +85,8 @@ await control.keys.create({ userId, reusable: true, tags: ["tag:edge"] })
 the API that filters by name. Passing an id fails with `user not found`.
 
 ```typescript
-await control.nodes.byUser("dev")    // works
-await control.nodes.byUser("1")      // "user not found"
+await control.nodes.byUser("dev") // works
+await control.nodes.byUser("1") // "user not found"
 ```
 
 **The policy endpoints require database mode.** With Headscale's default

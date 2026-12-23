@@ -2,7 +2,9 @@ export interface HeadscaleOptions {
   /** Base URL of the Headscale server, for example `http://127.0.0.1:8080`. */
   url: string
 
-  /** An API key from `headscale apikeys create`. */
+  /**
+   * An API key from `headscale apikeys create`.
+   */
   apiKey: string
 
   timeout?: number
@@ -27,12 +29,14 @@ export type RegisterMethod =
 
 export interface HeadscalePreAuthKey {
   id: string
+  /** Whole only in the response that created it; masked everywhere else. */
   key: string
-  user: HeadscaleUser
+  /** `null` for a key that registers tagged machines. */
+  user: HeadscaleUser | null
   reusable: boolean
   ephemeral: boolean
   used: boolean
-  expiration: string
+  expiration: string | null
   createdAt: string
   aclTags: string[]
 }
@@ -45,19 +49,26 @@ export interface HeadscaleNode {
   ipAddresses: string[]
   name: string
   givenName: string
+  /** The `tagged-devices` placeholder when the node is tagged. */
   user: HeadscaleUser
-  lastSeen: string
-  expiry: string
-  preAuthKey?: HeadscalePreAuthKey
+  lastSeen: string | null
+  expiry: string | null
+  preAuthKey: HeadscalePreAuthKey | null
   createdAt: string
   registerMethod: RegisterMethod
-  forcedTags: string[]
-  validTags: string[]
-  invalidTags: string[]
+  tags: string[]
   online: boolean
   approvedRoutes: string[]
   availableRoutes: string[]
+  /** Approved routes this node is currently serving. */
   subnetRoutes: string[]
+}
+
+export interface HeadscaleVersion {
+  version: string
+  commit: string
+  buildTime: string
+  dirty: boolean
 }
 
 export interface HeadscaleApiKey {

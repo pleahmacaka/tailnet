@@ -5,7 +5,7 @@ export interface MachineView {
   id: string
   name: string
   fqdn: string
-  owner: { id: string; name: string }
+  owner: TailnetNode["owner"]
   addresses: string[]
   tags: string[]
   online: boolean

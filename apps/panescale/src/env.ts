@@ -1,0 +1,27 @@
+import { defineEnvVars } from "@sveltejs/kit/env"
+
+/** Compose files tend to pass unset variables on as empty strings. */
+const optional = (value: string | undefined) => value?.trim() || undefined
+
+export const variables = defineEnvVars({
+  HEADSCALE_URL: {
+    description: "Base URL of the Headscale server",
+    schema: value => optional(value) ?? "http://127.0.0.1:8080"
+  },
+  HEADSCALE_API_KEY: {
+    description: "From `headscale apikeys create`. Turns Headscale on",
+    schema: optional
+  },
+  HEADSCALE_CONFIG_PATH: {
+    description: "Headscale's config.yaml, for DNS and server settings",
+    schema: optional
+  },
+  TAILSCALE_API_KEY: {
+    description: "An API access token. Turns Tailscale on",
+    schema: optional
+  },
+  TAILSCALE_TAILNET: {
+    description: "The tailnet to manage. Defaults to the token's own",
+    schema: value => optional(value) ?? "-"
+  }
+})

@@ -1,8 +1,9 @@
 ---
+
 title: "@tailnet/tailscale"
 description: Tailscale control plane client and its Tailscale-only methods.
 sidebar:
-  order: 3
+order: 3
 ---
 
 ```typescript
@@ -71,15 +72,15 @@ calling it in a loop on tailnets with many keys.
 
 ## Differences from Headscale
 
-| | Tailscale | Headscale |
-| --- | --- | --- |
-| Rename a node | not possible | supported |
-| Node owner | login name, no separate id | a user record with an id |
-| Auth keys | owned by the token's owner | scoped to a user |
-| Policy concurrency | `ETag` and `If-Match` | none |
-| DNS | an API | a config file |
-| User records | read only | full CRUD |
-| API keys | admin console | `apiKeys` |
+|                    | Tailscale                  | Headscale                |
+| ------------------ | -------------------------- | ------------------------ |
+| Rename a node      | not possible               | supported                |
+| Node owner         | login name, no separate id | a user record with an id |
+| Auth keys          | owned by the token's owner | scoped to a user         |
+| Policy concurrency | `ETag` and `If-Match`      | none                     |
+| DNS                | an API                     | a config file            |
+| User records       | read only                  | full CRUD                |
+| API keys           | admin console              | `apiKeys`                |
 
 ## Raw types
 

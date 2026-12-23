@@ -1,8 +1,9 @@
 ---
+
 title: "@tailnet/core"
 description: The shared interface every control plane implements.
 sidebar:
-  order: 1
+order: 1
 ---
 
 `Tailnet` is the abstract class that `Headscale` and `Tailscale` extend.
@@ -19,12 +20,12 @@ function offline(control: Tailnet) {
 ```
 
 ```typescript
-control.name       // "headscale" or "tailscale"
-control.nodes      // NodeOps
-control.users      // UserOps
-control.keys       // KeyOps
-control.policy     // PolicyOps
-control.canRename  // whether nodes.rename exists
+control.name // "headscale" or "tailscale"
+control.nodes // NodeOps
+control.users // UserOps
+control.keys // KeyOps
+control.policy // PolicyOps
+control.canRename // whether nodes.rename exists
 ```
 
 Full signatures: [Tailnet](../../api/tailnet/core/classes/tailnet/),
@@ -76,8 +77,12 @@ own `users` property.
 ## Keys
 
 ```typescript
-const key = await control.keys.create({ userId, reusable: true, tags: ["tag:edge"] })
-key.secret   // returned only at creation
+const key = await control.keys.create({
+  userId,
+  reusable: true,
+  tags: ["tag:edge"]
+})
+key.secret // returned only at creation
 
 await control.keys.fetch(userId)
 await control.keys.revoke(key)
@@ -106,11 +111,11 @@ rules.
 All errors are subclasses of
 [TailnetError](../../api/tailnet/core/classes/tailneterror/).
 
-| Class | Raised when |
-| --- | --- |
-| `ServerUnreachableError` | The connection was refused. Carries `url`. |
-| `UnauthorizedError` | 401 or 403. Bad or insufficient credentials. |
-| `NotFoundError` | 404. |
-| `InvalidRequestError` | 400 or 422. The server rejected the request body. |
-| `ConflictError` | 409 or 412. Usually a stale policy version. |
-| `ApiError` | Anything else. Carries `status`. |
+| Class                    | Raised when                                       |
+| ------------------------ | ------------------------------------------------- |
+| `ServerUnreachableError` | The connection was refused. Carries `url`.        |
+| `UnauthorizedError`      | 401 or 403. Bad or insufficient credentials.      |
+| `NotFoundError`          | 404.                                              |
+| `InvalidRequestError`    | 400 or 422. The server rejected the request body. |
+| `ConflictError`          | 409 or 412. Usually a stale policy version.       |
+| `ApiError`               | Anything else. Carries `status`.                  |

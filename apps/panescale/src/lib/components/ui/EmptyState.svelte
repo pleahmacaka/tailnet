@@ -1,27 +1,28 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
-import type { Snippet } from "svelte"
+import type { Component, Snippet } from "svelte"
 
 let {
-  icon,
+  icon: Icon,
   title,
-  hint,
+  hint = "",
   action
 }: {
-  icon: string
+  icon: Component<{ class?: string }>
   title: string
-  hint: string
+  hint?: string
   action?: Snippet
 } = $props()
 </script>
 
 <div
-  class="flex flex-col items-center gap-3 rounded-box border border-dashed border-base-300 px-6 py-14 text-center"
+  class="flex flex-col items-center gap-3 rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-12 text-center"
 >
-  <Icon {icon} class="size-6 text-base-content/30" />
+  <Icon class="size-6 text-base-content/40" />
   <div>
-    <p class="font-medium">{title}</p>
-    <p class="mt-1 text-sm text-base-content/55">{hint}</p>
+    <p class="text-sm font-medium">{title}</p>
+    {#if hint}
+      <p class="mx-auto mt-1 max-w-md text-sm text-base-content/60">{hint}</p>
+    {/if}
   </div>
   {#if action}
     {@render action()}

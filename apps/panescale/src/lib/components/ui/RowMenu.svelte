@@ -1,20 +1,35 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
+import Ellipsis from "@lucide/svelte/icons/ellipsis"
 import type { Snippet } from "svelte"
 
 let {
   children,
   label = "More actions"
 }: { children: Snippet; label?: string } = $props()
+
+const id = $props.id()
+
+let menu = $state<HTMLUListElement>()
 </script>
 
-<details class="dropdown dropdown-end">
-  <summary class="btn btn-ghost btn-sm btn-square" aria-label={label}>
-    <Icon icon="lucide:ellipsis" class="size-4" />
-  </summary>
-  <ul
-    class="dropdown-content menu z-10 w-48 rounded-box border border-base-300 bg-base-100 p-1 text-sm shadow-lg"
-  >
-    {@render children()}
-  </ul>
-</details>
+<!-- a popover, so lists that clip their overflow cannot cut the menu off -->
+<button
+  type="button"
+  class="btn btn-ghost btn-sm btn-square"
+  style:anchor-name="--{id}"
+  popovertarget={id}
+  aria-label={label}
+>
+  <Ellipsis class="size-4" />
+</button>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<ul
+  bind:this={menu}
+  {id}
+  popover
+  class="dropdown dropdown-end menu w-52 rounded-box border border-base-300 bg-base-100 p-1 text-sm shadow-lg"
+  style:position-anchor="--{id}"
+  onclick={() => menu?.hidePopover()}
+>
+  {@render children()}
+</ul>

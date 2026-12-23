@@ -13,7 +13,7 @@ import { Tailcat } from "@tailnet/tailcat"
 const tailcat = new Tailcat()
 
 const server = await tailcat.serve([8080])
-console.log(server.address)              // hand this to the other side
+console.log(server.address) // hand this to the other side
 
 const tunnel = tailcat.connect(server.address, 8080)
 await tailcat.ping(server.address)

@@ -1,27 +1,20 @@
 <script lang="ts">
+import ConfirmButton from "#lib/components/ui/ConfirmButton.svelte"
+import CopyField from "#lib/components/ui/CopyField.svelte"
+import Dialog from "#lib/components/ui/Dialog.svelte"
+import Tag from "#lib/components/ui/Tag.svelte"
+import type { MachineView } from "#lib/tailnet/machines.ts"
 import { enhance } from "$app/forms"
-import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte"
-import CopyField from "$lib/components/ui/CopyField.svelte"
-import Dialog from "$lib/components/ui/Dialog.svelte"
-import Tag from "$lib/components/ui/Tag.svelte"
-import type { MachineView } from "$lib/tailnet/machines"
-import type { UserView } from "$lib/tailnet/users"
 import AddressSlot from "./AddressSlot.svelte"
 
-export type MachineField = "overview" | "name" | "tags" | "routes" | "owner"
+export type MachineField = "overview" | "name" | "tags" | "routes"
 
 let {
   machine,
-  users,
-  canRename,
-  canMoveOwner,
   field = $bindable("overview"),
   onclose
 }: {
   machine: MachineView
-  users: UserView[]
-  canRename: boolean
-  canMoveOwner: boolean
   field?: MachineField
   onclose: () => void
 } = $props()
@@ -39,7 +32,7 @@ function afterSubmit() {
   size="lg"
   {onclose}
   title={machine.name}
-  description={machine.fqdn || machine.owner.name}
+  description={machine.fqdn || machine.owner?.name}
 >
   <div class="flex items-center gap-3">
     <AddressSlot addresses={machine.addresses} online={machine.online} size="large" />
@@ -54,7 +47,7 @@ function afterSubmit() {
       </div>
       <div>
         <dt class="eyebrow">Owner</dt>
-        <dd class="text-sm">{machine.owner.name}</dd>
+        <dd class="text-sm">{machine.owner?.name ?? "tagged"}</dd>
       </div>
       {#if machine.os}
         <div>
@@ -169,7 +162,7 @@ function afterSubmit() {
     {/if}
   </div>
 
-  {#if field === "name" && canRename}
+  {#if field === "name"}
     <form method="POST" action="?/rename" use:enhance={afterSubmit} class="flex flex-col gap-1">
       <span class="eyebrow">New name</span>
       <div class="flex gap-2">
@@ -185,27 +178,6 @@ function afterSubmit() {
     </form>
   {/if}
 
-  {#if field === "owner" && canMoveOwner}
-    <form
-      method="POST"
-      action="?/moveToUser"
-      use:enhance={afterSubmit}
-      class="flex flex-col gap-1"
-    >
-      <span class="eyebrow">New owner</span>
-      <div class="flex gap-2">
-        <input type="hidden" name="id" value={machine.id} />
-        <select name="userId" class="select select-sm flex-1" aria-label="New owner">
-          {#each users as user (user.id)}
-            <option value={user.id} selected={user.id === machine.owner.id}>
-              {user.name}
-            </option>
-          {/each}
-        </select>
-        <button class="btn btn-warning btn-sm">Move machine</button>
-      </div>
-    </form>
-  {/if}
 
   {#snippet footer()}
     <ConfirmButton

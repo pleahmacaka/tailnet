@@ -1,8 +1,11 @@
 export type {
   AuthKey,
+  ControlHealth,
+  ControlPlaneKind,
   CreateAuthKeyOptions,
   KeyOps,
   NodeOps,
+  PolicyCheck,
   PolicyDocument,
   PolicyOps,
   TailnetNode,
@@ -17,10 +20,12 @@ export {
   ServerUnreachableError,
   Tailnet,
   TailnetError,
+  TimeoutError,
   UnauthorizedError
 } from "@tailnet/core"
 export { Headscale } from "./headscale"
 export { HeadscaleApiKeyOps } from "./managers/apiKeys"
+export { HeadscaleAuthOps } from "./managers/auth"
 export { HeadscaleKeyOps } from "./managers/keys"
 export { HeadscaleNodeOps } from "./managers/nodes"
 export { HeadscalePolicyOps } from "./managers/policy"

@@ -4,6 +4,8 @@ import {
   Http,
   InvalidRequestError,
   NotFoundError,
+  ServerUnreachableError,
+  TimeoutError,
   UnauthorizedError
 } from "../../src"
 
@@ -81,5 +83,29 @@ describe("Http", () => {
     expect(
       await new Http({ baseUrl: "http://x", apiKey: "k" }).json<object>("/x")
     ).toEqual({})
+  })
+
+  test("reports a refused connection", async () => {
+    const http = new Http({ baseUrl: "http://127.0.0.1:1", apiKey: "k" })
+
+    expect(http.json("/x")).rejects.toBeInstanceOf(ServerUnreachableError)
+  })
+
+  test("reports a server that never answers", async () => {
+    const server = Bun.serve({
+      port: 0,
+      fetch: () => new Promise<Response>(() => {})
+    })
+    const http = new Http({
+      baseUrl: server.url.origin,
+      apiKey: "k",
+      timeout: 50
+    })
+
+    try {
+      await expect(http.json("/x")).rejects.toBeInstanceOf(TimeoutError)
+    } finally {
+      server.stop(true)
+    }
   })
 })

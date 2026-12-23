@@ -4,6 +4,7 @@ import {
   InvalidRequestError,
   NotFoundError,
   ServerUnreachableError,
+  TimeoutError,
   UnauthorizedError
 } from "./errors"
 
@@ -34,10 +35,30 @@ export interface HttpResponse<T> {
   headers: Headers
 }
 
-function isConnectionError(error: unknown): boolean {
-  const code = (error as { code?: string } | null)?.code
+const CONNECTION_ERRORS = new Set([
+  "ConnectionRefused",
+  "ConnectionClosed",
+  "FailedToOpenSocket",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT"
+])
 
-  return code === "ECONNREFUSED" || code === "ENOTFOUND" || code === "EAI_AGAIN"
+/** Bun puts the code on the error itself, Node on its `cause`. */
+function isConnectionError(error: unknown): boolean {
+  const { code, cause } = (error ?? {}) as {
+    code?: string
+    cause?: { code?: string }
+  }
+
+  return (
+    CONNECTION_ERRORS.has(code ?? "") ||
+    CONNECTION_ERRORS.has(cause?.code ?? "")
+  )
 }
 
 /** @internal */
@@ -86,8 +107,7 @@ export class Http {
     path: string,
     options: RequestOptions = {}
   ): Promise<HttpResponse<T>> {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), this.timeout)
+    const signal = AbortSignal.timeout(this.timeout)
 
     const headers: Record<string, string> = {
       Authorization: `Bearer ${this.apiKey}`,
@@ -110,7 +130,7 @@ export class Http {
         method: options.method ?? "GET",
         headers,
         body,
-        signal: controller.signal
+        signal
       })
 
       const raw = await response.text()
@@ -138,13 +158,12 @@ export class Http {
         headers: response.headers
       }
     } catch (error) {
+      if (signal.aborted) throw new TimeoutError(this.baseUrl, this.timeout)
       if (isConnectionError(error)) {
         throw new ServerUnreachableError(this.baseUrl)
       }
 
       throw error
-    } finally {
-      clearTimeout(timer)
     }
   }
 

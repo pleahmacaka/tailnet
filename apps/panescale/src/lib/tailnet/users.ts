@@ -14,6 +14,7 @@ export function toUserViews(
 ): UserView[] {
   const counts = new Map<string, number>()
   for (const node of nodes) {
+    if (!node.owner) continue
     counts.set(node.owner.id, (counts.get(node.owner.id) ?? 0) + 1)
   }
 

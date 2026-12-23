@@ -1,81 +1,110 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
+import Globe from "@lucide/svelte/icons/globe"
+import KeyRound from "@lucide/svelte/icons/key-round"
+import LogOut from "@lucide/svelte/icons/log-out"
+import MonitorDot from "@lucide/svelte/icons/monitor-dot"
+import PanelsTopLeft from "@lucide/svelte/icons/panels-top-left"
+import Server from "@lucide/svelte/icons/server"
+import Settings from "@lucide/svelte/icons/settings"
+import Shield from "@lucide/svelte/icons/shield"
+import Users from "@lucide/svelte/icons/users"
+import HealthDot from "#lib/components/plane/HealthDot.svelte"
+import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
+import type { PlaneView } from "#lib/planes.ts"
 import { page } from "$app/state"
 
 let {
-  kind,
-  target,
-  connected
-}: {
-  kind: "headscale" | "tailscale" | "none"
-  target: string
-  connected: boolean
-} = $props()
+  planes,
+  user,
+  canLogout
+}: { planes: PlaneView[]; user: App.Locals["user"]; canLogout: boolean } =
+  $props()
 
 const links = [
-  { href: "/", label: "Machines", icon: "lucide:server" },
-  { href: "/users", label: "Users", icon: "lucide:users" },
-  { href: "/acl", label: "Access control", icon: "lucide:shield" },
-  { href: "/dns", label: "DNS", icon: "lucide:globe" },
-  { href: "/keys", label: "Keys", icon: "lucide:key-round" },
-  { href: "/node", label: "This machine", icon: "lucide:monitor-dot" }
+  { path: "machines", label: "Machines", icon: Server },
+  { path: "users", label: "Users", icon: Users },
+  { path: "keys", label: "Keys", icon: KeyRound },
+  { path: "access", label: "Access control", icon: Shield },
+  { path: "dns", label: "DNS", icon: Globe },
+  { path: "settings", label: "Settings", icon: Settings }
 ]
 
-const active = (href: string) =>
-  href === "/" ? page.url.pathname === "/" : page.url.pathname.startsWith(href)
+const isActive = (href: string) =>
+  page.url.pathname === href || page.url.pathname.startsWith(`${href}/`)
+
+// switching planes keeps the page, since both have the same ones
+const section = $derived(page.route.id?.split("/")[3] ?? "machines")
 </script>
 
-<aside
-  class="flex w-56 shrink-0 flex-col border-r border-base-300 bg-base-100 max-md:w-full max-md:border-r-0 max-md:border-b"
->
-  <div class="flex items-center gap-2.5 px-5 py-5">
-    <span
-      class="flex size-7 items-center justify-center rounded-field border border-primary/40 bg-primary/10"
-    >
-      <Icon icon="lucide:grip" class="size-4 text-primary" />
-    </span>
-    <span class="text-[0.9375rem] font-semibold tracking-tight">PaneScale</span>
-  </div>
+{#snippet link(href: string, label: string, Icon: typeof Server)}
+  <a
+    {href}
+    aria-current={isActive(href) ? "page" : undefined}
+    class="flex items-center gap-2.5 rounded-field px-2.5 py-2 text-sm whitespace-nowrap transition-colors {isActive(
+      href
+    )
+      ? 'bg-primary/12 font-medium text-base-content'
+      : 'text-base-content/70 hover:bg-base-200 hover:text-base-content'}"
+  >
+    <Icon class="size-4 {isActive(href) ? 'text-primary' : 'opacity-70'}" />
+    {label}
+  </a>
+{/snippet}
 
-  <nav class="flex-1 px-3">
-    <ul class="flex flex-col gap-0.5 max-md:flex-row max-md:overflow-x-auto">
-      {#each links as link (link.href)}
-        <li>
-          <a
-            href={link.href}
-            aria-current={active(link.href) ? "page" : undefined}
-            class="flex items-center gap-2.5 rounded-field px-2.5 py-2 text-sm transition-colors {active(
-              link.href
-            )
-              ? 'bg-base-300 text-base-content'
-              : 'text-base-content/60 hover:bg-base-200 hover:text-base-content'}"
-          >
-            <Icon
-              icon={link.icon}
-              class="size-4 {active(link.href) ? 'text-primary' : 'opacity-60'}"
-            />
-            {link.label}
-          </a>
-        </li>
-      {/each}
-    </ul>
+<aside
+  class="flex shrink-0 flex-col border-base-300 bg-base-100 max-md:border-b md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto md:border-r"
+>
+  <a href="/" class="flex items-center gap-2.5 px-5 py-4 max-md:hidden">
+    <PanelsTopLeft class="size-5 text-base-content/70" />
+    <span class="text-[0.9375rem] font-semibold tracking-tight">PaneScale</span>
+  </a>
+
+  <nav class="flex flex-1 flex-col gap-1 p-3 md:pt-0" aria-label="Main">
+    {#each planes as plane (plane.kind)}
+      {const open = $derived(page.params.plane === plane.kind)}
+      <div data-plane={plane.kind}>
+        <a
+          href="/{plane.kind}/{section}"
+          class="flex items-center gap-2.5 rounded-box border px-2.5 py-2 transition-colors {open
+            ? 'border-primary/40 bg-primary/8'
+            : 'border-transparent hover:bg-base-200'}"
+        >
+          <PlaneMark kind={plane.kind} class="size-5 text-primary" />
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold">{plane.label}</span>
+            <span class="block truncate text-xs text-base-content/60" title={plane.target}>
+              {plane.target}
+            </span>
+          </span>
+          <HealthDot health={plane.health} />
+        </a>
+
+        {#if open}
+          <ul class="mt-1 mb-2 flex gap-0.5 max-md:overflow-x-auto md:flex-col">
+            {#each links as item (item.path)}
+              <li>{@render link(`/${plane.kind}/${item.path}`, item.label, item.icon)}</li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {/each}
+
+    <div class="md:mt-auto">
+      {@render link("/local", "This machine", MonitorDot)}
+    </div>
   </nav>
 
-  <div class="border-t border-base-300 px-5 py-4 max-md:hidden">
-    <p class="eyebrow">Control plane</p>
-    <div class="mt-1.5 flex items-center gap-2">
-      <span
-        class="size-1.5 shrink-0 rounded-full"
-        class:bg-success={connected}
-        class:bg-error={!connected}
-        aria-hidden="true"
-      ></span>
-      <span class="text-sm capitalize">{kind === "none" ? "Not set" : kind}</span>
+  {#if canLogout}
+    <div class="flex items-center justify-between gap-2 border-t border-base-300 px-5 py-3">
+      <div class="min-w-0">
+        <p class="truncate text-sm">{user.name}</p>
+        <p class="text-xs text-base-content/60 capitalize">{user.role}</p>
+      </div>
+      <form method="POST" action="/logout">
+        <button class="btn btn-ghost btn-sm btn-square" aria-label="Sign out" title="Sign out">
+          <LogOut class="size-4" />
+        </button>
+      </form>
     </div>
-    {#if target}
-      <p class="mt-1 truncate text-[0.6875rem] text-base-content/45" title={target}>
-        {target}
-      </p>
-    {/if}
-  </div>
+  {/if}
 </aside>

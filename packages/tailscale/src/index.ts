@@ -1,8 +1,11 @@
 export type {
   AuthKey,
+  ControlHealth,
+  ControlPlaneKind,
   CreateAuthKeyOptions,
   KeyOps,
   NodeOps,
+  PolicyCheck,
   PolicyDocument,
   PolicyOps,
   TailnetNode,
@@ -17,6 +20,7 @@ export {
   ServerUnreachableError,
   Tailnet,
   TailnetError,
+  TimeoutError,
   UnauthorizedError
 } from "@tailnet/core"
 export { TailscaleDeviceOps } from "./managers/devices"

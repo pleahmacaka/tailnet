@@ -1,10 +1,11 @@
 import { Http, Tailnet, trimTrailingSlash } from "@tailnet/core"
 import { HeadscaleApiKeyOps } from "./managers/apiKeys"
+import { HeadscaleAuthOps } from "./managers/auth"
 import { HeadscaleKeyOps } from "./managers/keys"
 import { HeadscaleNodeOps } from "./managers/nodes"
 import { HeadscalePolicyOps } from "./managers/policy"
 import { HeadscaleUserOps } from "./managers/users"
-import type { HeadscaleOptions } from "./types"
+import type { HeadscaleOptions, HeadscaleVersion } from "./types"
 
 function readErrorMessage(body: unknown, raw: string): string {
   const message = (body as { message?: string } | null)?.message
@@ -29,6 +30,8 @@ export class Headscale extends Tailnet {
   /** @internal */
   readonly http: Http
 
+  private readonly root: Http
+
   readonly nodes: HeadscaleNodeOps
 
   readonly users: HeadscaleUserOps
@@ -40,30 +43,46 @@ export class Headscale extends Tailnet {
   /** Keys that grant access to the Headscale API itself. */
   readonly apiKeys: HeadscaleApiKeyOps
 
+  /** Machines and SSH sessions waiting for approval. */
+  readonly auth: HeadscaleAuthOps
+
   constructor(options: HeadscaleOptions) {
     super()
 
-    this.http = new Http({
-      baseUrl: `${trimTrailingSlash(options.url)}/api/v1`,
+    const url = trimTrailingSlash(options.url)
+    const shared = {
       apiKey: options.apiKey,
       timeout: options.timeout,
       readErrorMessage
-    })
+    }
+
+    this.http = new Http({ ...shared, baseUrl: `${url}/api/v1` })
+    this.root = new Http({ ...shared, baseUrl: url })
 
     this.nodes = new HeadscaleNodeOps(this.http)
     this.users = new HeadscaleUserOps(this.http)
     this.keys = new HeadscaleKeyOps(this.http)
     this.policy = new HeadscalePolicyOps(this.http)
     this.apiKeys = new HeadscaleApiKeyOps(this.http)
+    this.auth = new HeadscaleAuthOps(this.http)
   }
 
-  async isReachable(): Promise<boolean> {
-    try {
-      await this.users.fetch()
+  async version(): Promise<string | null> {
+    const { version } = await this.root.json<HeadscaleVersion>("/version")
 
-      return true
-    } catch {
-      return false
-    }
+    return version || null
+  }
+
+  /** Whether the server can reach its own database. */
+  async databaseHealthy(): Promise<boolean> {
+    const { databaseConnectivity } = await this.http.json<{
+      databaseConnectivity: boolean
+    }>("/health")
+
+    return databaseConnectivity
+  }
+
+  protected probe(): Promise<unknown> {
+    return this.http.json("/health")
   }
 }

@@ -1,8 +1,9 @@
 ---
+
 title: Risk levels
 description: The TSDoc convention that marks which methods write or break something.
 sidebar:
-  order: 3
+order: 3
 ---
 
 Every method that changes state has one line in its `@remarks`, in a fixed
@@ -21,11 +22,11 @@ expire(id: string): Promise<void>
 
 There are three levels:
 
-| Level | Meaning | Examples |
-| --- | --- | --- |
-| *no risk line* | Read only. | `nodes.fetch`, `status` |
-| **write** | Changes state. Another call can undo it. | `setTags`, `prefs.edit`, `setNameservers` |
-| **breaking** | Takes something offline or deletes it. | `nodes.expire`, `nodes.delete`, `logout`, `policy.set` |
+| Level          | Meaning                                  | Examples                                               |
+| -------------- | ---------------------------------------- | ------------------------------------------------------ |
+| _no risk line_ | Read only.                               | `nodes.fetch`, `status`                                |
+| **write**      | Changes state. Another call can undo it. | `setTags`, `prefs.edit`, `setNameservers`              |
+| **breaking**   | Takes something offline or deletes it.   | `nodes.expire`, `nodes.delete`, `logout`, `policy.set` |
 
 A method with no risk line is a read. The line appears on hover in the
 editor, in the generated [API reference](../../api/), and in the source.
@@ -57,11 +58,11 @@ rg 'Risk: \*\*breaking\*\*' node_modules/@tailnet/headscale/src
 `@tailnet/headscale` and `@tailnet/tailscaled` split their tests into three
 tiers:
 
-| Tier | Runs when |
-| --- | --- |
-| `tests/unit` | Always. No server needed. |
-| `tests/live` | A control plane or daemon is reachable. Daemon writes also need `TAILSCALE_TEST_WRITE=1`. |
-| `tests/breaking` | `bun run test:breaking`, and the matching flag is set. |
+| Tier             | Runs when                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `tests/unit`     | Always. No server needed.                                                                 |
+| `tests/live`     | A control plane or daemon is reachable. Daemon writes also need `TAILSCALE_TEST_WRITE=1`. |
+| `tests/breaking` | `bun run test:breaking`, and the matching flag is set.                                    |
 
 ```bash
 bun run test                                            # unit and live

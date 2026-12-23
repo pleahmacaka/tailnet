@@ -19,12 +19,7 @@ export interface TailcatOptions {
 
 /** A port, a port range like `8000-8010`, or one of the named services. */
 export type TailcatService =
-  | number
-  | `${number}-${number}`
-  | "all"
-  | "exit-node"
-  | "no-auth-ssh"
-  | "files"
+  number | `${number}-${number}` | "all" | "exit-node" | "no-auth-ssh" | "files"
 
 export interface ServeOptions {
   /** Public keys allowed to connect, or `none`. Empty allows everyone. */

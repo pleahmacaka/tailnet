@@ -17,15 +17,16 @@ let {
 </script>
 
 <section
-  class="rounded-box border bg-base-100"
-  class:border-base-300={tone === "plain"}
-  class:border-error={tone === "breaking"}
+  class={[
+    "rounded-box border bg-base-100",
+    tone === "breaking" ? "border-error" : "border-base-300"
+  ]}
 >
   <header
     class="flex flex-wrap items-start justify-between gap-3 border-b border-base-300 px-5 py-4"
   >
     <div>
-      <h2 class="text-sm font-semibold" class:text-error={tone === "breaking"}>
+      <h2 class={["text-sm font-semibold", tone === "breaking" && "text-error"]}>
         {title}
       </h2>
       {#if hint}

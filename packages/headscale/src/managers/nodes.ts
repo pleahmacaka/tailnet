@@ -2,7 +2,9 @@ import type { Http, NodeOps, TailnetNode } from "@tailnet/core"
 import { toTailnetNode } from "../map"
 import type { HeadscaleNode } from "../types"
 
-/** Headscale's node endpoints, plus the two it has that Tailscale does not. */
+const DEFAULT_KEY_LIFETIME = 180 * 24 * 60 * 60 * 1000
+
+/** Headscale's node endpoints. */
 export class HeadscaleNodeOps implements NodeOps {
   constructor(private readonly http: Http) {}
 
@@ -71,39 +73,51 @@ export class HeadscaleNodeOps implements NodeOps {
     })
   }
 
-  /**
-   * Moves a node to a different owner.
-   *
-   * Headscale only. Tailscale ties device ownership to the registering user.
-   *
-   * @remarks
-   * Risk: **write**. Ownership decides which ACL rules apply, so access can
-   * change in both directions.
-   */
-  async moveToUser(id: string, userId: string): Promise<TailnetNode> {
-    const { node } = await this.http.json<{ node: HeadscaleNode }>(
-      `/node/${encodeURIComponent(id)}/user`,
-      { method: "POST", body: { user: userId } }
-    )
+  async setKeyExpiry(id: string, enabled: boolean): Promise<void> {
+    if (enabled) {
+      await this.expireAt(id, new Date(Date.now() + DEFAULT_KEY_LIFETIME))
 
-    return toTailnetNode(node)
+      return
+    }
+
+    await this.http.json(
+      `/node/${encodeURIComponent(id)}/expire?disableExpiry=true`,
+      { method: "POST" }
+    )
   }
 
   /**
-   * Registers a machine that is waiting with a node key.
+   * Sets the exact moment the node's key expires.
+   *
+   * Headscale only. Tailscale offers expiry on or off.
+   *
+   * @remarks
+   * Risk: **breaking** for a date in the past, which is the same as
+   * {@link HeadscaleNodeOps.expire}. Otherwise **write**.
+   */
+  async expireAt(id: string, when: Date): Promise<void> {
+    const params = new URLSearchParams({ expiry: when.toISOString() })
+
+    await this.http.json(`/node/${encodeURIComponent(id)}/expire?${params}`, {
+      method: "POST"
+    })
+  }
+
+  /**
+   * Gives every node the addresses it is missing after a prefix was added to
+   * the config, and returns what changed.
    *
    * Headscale only.
    *
    * @remarks
-   * Risk: **write**. Lets a new machine onto the tailnet.
+   * Risk: **write**. Nodes also lose addresses from a prefix that was removed.
    */
-  async register(userId: string, nodeKey: string): Promise<TailnetNode> {
-    const params = new URLSearchParams({ user: userId, key: nodeKey })
-    const { node } = await this.http.json<{ node: HeadscaleNode }>(
-      `/node/register?${params}`,
+  async backfillAddresses(): Promise<string[]> {
+    const { changes } = await this.http.json<{ changes: string[] }>(
+      "/node/backfillips?confirmed=true",
       { method: "POST" }
     )
 
-    return toTailnetNode(node)
+    return changes
   }
 }

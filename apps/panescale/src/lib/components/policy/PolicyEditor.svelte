@@ -1,5 +1,6 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
+import Check from "@lucide/svelte/icons/check"
+import Dot from "@lucide/svelte/icons/dot"
 import { untrack } from "svelte"
 import { enhance } from "$app/forms"
 
@@ -56,10 +57,10 @@ const saved = $derived(
     >
       <p class="flex items-center gap-2 text-xs text-base-content/50">
         {#if dirty}
-          <Icon icon="lucide:dot" class="size-4 text-warning" />
+          <Dot class="size-4 text-warning" />
           <span class="text-warning">Unsaved changes</span>
         {:else}
-          <Icon icon="lucide:check" class="size-3.5" />
+          <Check class="size-3.5" />
           <span>Saved {saved}</span>
         {/if}
       </p>

@@ -1,30 +1,17 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
-import RowMenu from "$lib/components/ui/RowMenu.svelte"
-import Tag from "$lib/components/ui/Tag.svelte"
-import type { MachineView } from "$lib/tailnet/machines"
+import RowMenu from "#lib/components/ui/RowMenu.svelte"
+import Tag from "#lib/components/ui/Tag.svelte"
+import type { MachineView } from "#lib/tailnet/machines.ts"
 import AddressSlot from "./AddressSlot.svelte"
 import type { MachineField } from "./MachineDialog.svelte"
 
 let {
   machine,
-  canRename,
-  canMoveOwner,
   onopen
 }: {
   machine: MachineView
-  canRename: boolean
-  canMoveOwner: boolean
   onopen: (machine: MachineView, field: MachineField) => void
 } = $props()
-
-const osIcon: Record<string, string> = {
-  linux: "lucide:terminal",
-  windows: "lucide:app-window",
-  macOS: "lucide:command",
-  iOS: "lucide:smartphone",
-  android: "lucide:smartphone"
-}
 </script>
 
 <div
@@ -58,7 +45,7 @@ const osIcon: Record<string, string> = {
         {/if}
       </span>
       <span class="truncate text-[0.6875rem] text-base-content/40">
-        {machine.fqdn || machine.owner.name}
+        {machine.fqdn || machine.owner?.name}
       </span>
     </span>
 
@@ -74,21 +61,13 @@ const osIcon: Record<string, string> = {
     </span>
 
     <span class="hidden w-32 shrink-0 truncate text-xs text-base-content/50 md:block">
-      {machine.owner.name}
+      {machine.owner?.name ?? "tagged"}
     </span>
 
     <span class="hidden w-28 shrink-0 text-xs text-base-content/50 sm:block">
       {machine.lastSeen}
     </span>
 
-    <span class="flex w-6 shrink-0 items-center justify-center text-base-content/30">
-      {#if machine.os}
-        <Icon
-          icon={osIcon[machine.os] ?? "lucide:circle-question-mark"}
-          class="size-4"
-        />
-      {/if}
-    </span>
   </button>
 
   <span class="pr-2">
@@ -98,11 +77,9 @@ const osIcon: Record<string, string> = {
           Open details
         </button>
       </li>
-      {#if canRename}
         <li>
           <button type="button" onclick={() => onopen(machine, "name")}>Rename</button>
         </li>
-      {/if}
       <li>
         <button type="button" onclick={() => onopen(machine, "tags")}>Edit tags</button>
       </li>
@@ -111,13 +88,6 @@ const osIcon: Record<string, string> = {
           Edit routes
         </button>
       </li>
-      {#if canMoveOwner}
-        <li>
-          <button type="button" onclick={() => onopen(machine, "owner")}>
-            Change owner
-          </button>
-        </li>
-      {/if}
     </RowMenu>
   </span>
 </div>

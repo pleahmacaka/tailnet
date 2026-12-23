@@ -54,8 +54,8 @@ export class TailscaleKeyOps implements KeyOps {
     return toAuthKey(created)
   }
 
-  async revoke(key: AuthKey): Promise<void> {
-    const path = `/tailnet/${encodeURIComponent(this.tailnet)}/keys/${encodeURIComponent(key.id)}`
+  async revoke(id: string): Promise<void> {
+    const path = `/tailnet/${encodeURIComponent(this.tailnet)}/keys/${encodeURIComponent(id)}`
 
     await this.http.json(path, { method: "DELETE" })
   }

@@ -1,8 +1,9 @@
 ---
+
 title: "@tailnet/tailcat"
 description: Client for the tailcat CLI, which opens tunnels between two machines with no control plane.
 sidebar:
-  order: 5
+order: 5
 ---
 
 [Tailcat](https://github.com/tailscale/tailcat) is a Tailscale tool that
@@ -18,18 +19,18 @@ import { Tailcat } from "@tailnet/tailcat"
 const tailcat = new Tailcat()
 ```
 
-| Option | Default | What it does |
-| --- | --- | --- |
-| `binary` | `tailcat` | Path to the CLI |
-| `key` | the CLI's own default | `new` for ephemeral, a saved key name, or a path |
-| `derpMapUrl` | Tailscale's public tailcat relays | Which DERP map to pick a region from |
-| `timeout` | `30000` | Milliseconds before a one-shot command is killed |
+| Option       | Default                           | What it does                                     |
+| ------------ | --------------------------------- | ------------------------------------------------ |
+| `binary`     | `tailcat`                         | Path to the CLI                                  |
+| `key`        | the CLI's own default             | `new` for ephemeral, a saved key name, or a path |
+| `derpMapUrl` | Tailscale's public tailcat relays | Which DERP map to pick a region from             |
+| `timeout`    | `30000`                           | Milliseconds before a one-shot command is killed |
 
 ## Serve and connect
 
 ```typescript
 const server = await tailcat.serve([8080])
-console.log(server.address)   // tc..., give this to the client
+console.log(server.address) // tc..., give this to the client
 
 const tunnel = tailcat.connect(address, 8080)
 const writer = tunnel.writable.getWriter()
@@ -53,9 +54,9 @@ over SFTP.
 ## Inspecting an address
 
 ```typescript
-await tailcat.parse(address)      // public key and relay info, no network
-await tailcat.resolve(address)    // the self-contained form of a short token
-await tailcat.ping(address)       // one pong per line, relayed or direct
+await tailcat.parse(address) // public key and relay info, no network
+await tailcat.resolve(address) // the self-contained form of a short token
+await tailcat.ping(address) // one pong per line, relayed or direct
 await tailcat.ping(address, { untilDirect: true, timeout: 30_000 })
 ```
 
@@ -70,7 +71,7 @@ the process exits. A saved key keeps the same address across runs. Anyone
 who has the address can reach any future server started with that key.
 
 ```typescript
-await tailcat.genkey("default", { fixedRegion: true })   // server key, prints the address
+await tailcat.genkey("default", { fixedRegion: true }) // server key, prints the address
 await tailcat.genkey("client-default", { client: true }) // client identity, prints the public key
 ```
 
@@ -79,11 +80,11 @@ after creating them `new Tailcat()` uses them without configuration.
 
 ## Errors
 
-| Class | Raised when |
-| --- | --- |
-| `TailcatMissingError` | The binary is not on `PATH`. Carries `binary`. |
-| `TailcatExitError` | The CLI exited non-zero. Carries `exitCode` and `stderr`. |
-| `TailcatError` | Invalid arguments rejected before the CLI is spawned. |
+| Class                 | Raised when                                               |
+| --------------------- | --------------------------------------------------------- |
+| `TailcatMissingError` | The binary is not on `PATH`. Carries `binary`.            |
+| `TailcatExitError`    | The CLI exited non-zero. Carries `exitCode` and `stderr`. |
+| `TailcatError`        | Invalid arguments rejected before the CLI is spawned.     |
 
 ## Stability
 

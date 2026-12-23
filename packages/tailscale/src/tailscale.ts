@@ -62,13 +62,14 @@ export class Tailscale extends Tailnet {
     this.dns = new TailscaleDnsOps(this.http, this.tailnet)
   }
 
-  async isReachable(): Promise<boolean> {
-    try {
-      await this.nodes.fetch()
+  /** Tailscale's hosted service has no version to report. */
+  async version(): Promise<null> {
+    return null
+  }
 
-      return true
-    } catch {
-      return false
-    }
+  protected probe(): Promise<unknown> {
+    return this.http.json(
+      `/tailnet/${encodeURIComponent(this.tailnet)}/devices`
+    )
   }
 }

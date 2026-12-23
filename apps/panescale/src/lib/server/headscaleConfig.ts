@@ -1,7 +1,7 @@
 import { constants } from "node:fs"
 import { access, readFile, writeFile } from "node:fs/promises"
 import { parse, stringify } from "yaml"
-import { env } from "$env/dynamic/private"
+import { HEADSCALE_CONFIG_PATH } from "$app/env/private"
 
 export interface DnsSettings {
   baseDomain: string
@@ -35,7 +35,7 @@ const EMPTY: DnsSettings = {
 }
 
 function configPath(): string | null {
-  return env.HEADSCALE_CONFIG_PATH ?? null
+  return HEADSCALE_CONFIG_PATH ?? null
 }
 
 async function isWritable(path: string): Promise<boolean> {

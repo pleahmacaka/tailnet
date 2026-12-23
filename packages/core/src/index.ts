@@ -5,6 +5,7 @@ export {
   NotFoundError,
   ServerUnreachableError,
   TailnetError,
+  TimeoutError,
   UnauthorizedError
 } from "./errors"
 export type { HttpOptions, HttpResponse, RequestOptions } from "./http"

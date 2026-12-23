@@ -14,6 +14,16 @@ export class ServerUnreachableError extends TailnetError {
   }
 }
 
+/** The server accepted the connection but did not answer in time. */
+export class TimeoutError extends TailnetError {
+  readonly url: string
+
+  constructor(url: string, milliseconds: number) {
+    super(`${url} did not answer within ${milliseconds / 1000}s`)
+    this.url = url
+  }
+}
+
 export class UnauthorizedError extends TailnetError {}
 
 export class NotFoundError extends TailnetError {}
