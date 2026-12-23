@@ -61,7 +61,8 @@ async function roundTrip(tailcat: Tailcat, address: string): Promise<string> {
 
 describe.skipIf(!installed)("tailcat", () => {
   test("reports a version", async () => {
-    expect(await connect().version()).toMatch(/^v?\d+\.\d+/)
+    // only releases carry a number, the dev shell builds tailcat from source
+    expect(await connect().version()).toMatch(/^(v?\d+\.\d+|\(devel\)$)/)
   })
 
   test("serves, pings and tunnels to a local port", async () => {
