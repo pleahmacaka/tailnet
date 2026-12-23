@@ -12,19 +12,28 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  id-token: write
+permissions: {}
+
+# Only ever used as "$VERSION" inside scripts, never pasted into one.
+env:
+  VERSION: ${{ inputs.version }}
+
+defaults:
+  run:
+    # naming bash turns on pipefail, which the publish step relies on
+    shell: bash
 
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
 
-  publish:
+  tag:
     needs: ci
     runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ inputs.version }}
+    permissions:
+      contents: write
     steps:
       - run: |
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -32,24 +41,15 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          package-manager-cache: false
-
-      - run: npm install -g npm@latest
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
       - run: |
           for package in packages/*; do
             (cd "$package" && npm pkg set "version=$VERSION")
           done
-          bun install
+          bun install --lockfile-only
 
       - run: |
           git config user.name "github-actions[bot]"
@@ -59,6 +59,24 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: release $VERSION"
           git tag "$VERSION" 2>/dev/null || true
           git push origin HEAD:main "$VERSION"
+
+  publish:
+    needs: tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version }}
+          persist-credentials: false
+
+      # its npm is new enough for trusted publishing
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
 
       - run: |
           for package in core headscale tailscale tailscaled tailcat; do
@@ -79,8 +97,15 @@ jobs:
             )
           done
 
-      - uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ inputs.version }}
-          name: ${{ inputs.version }}
-          generate_release_notes: true
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          gh release view "$VERSION" >/dev/null 2>&1 ||
+            gh release create "$VERSION" --title "$VERSION" --generate-notes --verify-tag
