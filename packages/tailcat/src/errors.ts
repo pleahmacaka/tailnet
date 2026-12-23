@@ -14,14 +14,28 @@ export class TailcatMissingError extends TailcatError {
   }
 }
 
-/** The CLI exited non-zero. `stderr` holds what it printed. */
+/** The CLI was still busy when its time ran out, and was stopped. */
+export class TailcatTimeoutError extends TailcatError {
+  constructor(what: string, milliseconds: number) {
+    super(`${what} within ${milliseconds / 1000}s`)
+  }
+}
+
+/** Picks the error out of the usage text and log lines the CLI prints first. */
+function reason(stderr: string): string | undefined {
+  const last = stderr.trim().split("\n").at(-1)
+
+  return last?.replace(/^\d{4}\/\d\d\/\d\d \d\d:\d\d:\d\d /, "")
+}
+
+/** The CLI exited non-zero. `stderr` holds everything it printed. */
 export class TailcatExitError extends TailcatError {
   readonly exitCode: number
 
   readonly stderr: string
 
   constructor(exitCode: number, stderr: string) {
-    super(stderr.trim() || `tailcat exited with ${exitCode}`)
+    super(reason(stderr) || `tailcat exited with ${exitCode}`)
     this.exitCode = exitCode
     this.stderr = stderr
   }
