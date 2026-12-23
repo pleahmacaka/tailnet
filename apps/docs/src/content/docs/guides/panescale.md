@@ -1,5 +1,4 @@
 ---
-
 title: PaneScale
 description: Admin interface for Headscale or Tailscale, built on the tailnet packages.
 ---
@@ -18,14 +17,14 @@ It serves on `http://127.0.0.1:4270`.
 
 ## Screens
 
-| Page           | Contents                                                                   |
-| -------------- | -------------------------------------------------------------------------- |
-| Machines       | All nodes, with search, filter, a per-row action menu and a details dialog |
-| Users          | Users and their nodes. Create, rename and delete on Headscale              |
-| Access control | The policy document, validated by the server before it is stored           |
-| DNS            | Tailnet name, MagicDNS, nameservers, search domains                        |
-| Keys           | Auth keys per user, and Headscale API keys                                 |
-| This node      | Local daemon status, prefs, exit node, logout and shutdown                 |
+| Page | Contents |
+| --- | --- |
+| Machines | All nodes, with search, filter, a per-row action menu and a details dialog |
+| Users | Users and their nodes. Create, rename and delete on Headscale |
+| Access control | The policy document, validated by the server before it is stored |
+| DNS | Tailnet name, MagicDNS, nameservers, search domains |
+| Keys | Auth keys per user, and Headscale API keys |
+| This node | Local daemon status, prefs, exit node, logout and shutdown |
 
 **This node** uses `@tailnet/tailscaled` over the unix socket instead of
 the control plane. It is the only page that works without an API key.
