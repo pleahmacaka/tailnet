@@ -1,0 +1,84 @@
+<script lang="ts">
+import Switch from "#lib/components/ui/Switch.svelte"
+import type { MachineView } from "#lib/tailnet/machines.ts"
+import type { RouteState, RouteView } from "#lib/tailnet/routes.ts"
+
+let {
+  machine,
+  base,
+  editable
+}: {
+  machine: MachineView
+  /** Where the machines of this control plane live, for links. */
+  base: string
+  editable: boolean
+} = $props()
+
+const TONES: Record<RouteState, string> = {
+  serving: "text-success",
+  approved: "text-success",
+  waiting: "text-warning",
+  standby: "text-base-content/70",
+  withdrawn: "text-base-content/70"
+}
+
+function describe(route: RouteView): string {
+  switch (route.state) {
+    case "serving":
+      return route.isExit ? "Available as an exit node" : "Serving traffic"
+    case "approved":
+      return "Approved"
+    case "waiting":
+      return "Waiting for approval"
+    case "withdrawn":
+      return "Approved, but the machine no longer advertises it"
+    case "standby":
+      if (!machine.online) return "Approved, not serving while offline"
+
+      return "On standby"
+  }
+}
+</script>
+
+{#if machine.routes.length}
+  <ul class="-my-3 divide-y divide-base-300">
+    {#each machine.routes as route (route.key)}
+      <li class="flex items-center justify-between gap-4 py-3">
+        <div class="min-w-0">
+          <p class="text-sm font-medium break-all">
+            {route.isExit ? "Exit node" : route.key}
+          </p>
+          {#if route.isExit}
+            <p class="text-sm text-base-content/70">
+              Lets others send all their internet traffic through it ({route.prefixes.join(
+                " and "
+              )})
+            </p>
+          {/if}
+          <p class={["text-sm", TONES[route.state]]}>
+            {describe(route)}{#if route.servedBy}, <a
+                class="link"
+                href="{base}/{route.servedBy.id}">{route.servedBy.name}</a
+              >
+              is serving it
+            {/if}
+          </p>
+        </div>
+        {#if editable}
+          <Switch
+            on={route.approved}
+            label={route.isExit ? "Approve as exit node" : `Approve ${route.key}`}
+            action="?/setRoutes"
+            fields={{ route: route.prefixes, approve: String(!route.approved) }}
+          />
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{:else}
+  <p class="text-sm text-base-content/70">
+    It advertises none. That is set on the machine, for example with
+    <code class="text-base-content">tailscale set --advertise-routes=192.168.1.0/24</code>
+    or <code class="text-base-content">--advertise-exit-node</code>.
+  </p>
+{/if}

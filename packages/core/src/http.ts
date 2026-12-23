@@ -10,10 +10,21 @@ import {
 
 const DEFAULT_TIMEOUT = 15_000
 
+/**
+ * Hands out bearer tokens that do not last.
+ *
+ * @internal
+ */
+export interface TokenSource {
+  /** @param rejected - A token the server just refused, so not that one. */
+  token(rejected?: string): Promise<string>
+}
+
 /** @internal */
 export interface HttpOptions {
   baseUrl: string
-  apiKey: string
+  /** `null` sends no credentials. */
+  apiKey: string | TokenSource | null
   timeout?: number
   /** Pulls a human message out of whatever error body the server returns. */
   readErrorMessage?: (body: unknown, raw: string) => string
@@ -48,17 +59,34 @@ const CONNECTION_ERRORS = new Set([
   "UND_ERR_CONNECT_TIMEOUT"
 ])
 
-/** Bun puts the code on the error itself, Node on its `cause`. */
-function isConnectionError(error: unknown): boolean {
-  const { code, cause } = (error ?? {}) as {
+/**
+ * Says nothing for a plain connection failure, whose message only repeats that,
+ * and passes everything else on, such as a certificate that is not trusted.
+ */
+function describeFailure(error: unknown): string | undefined {
+  // Bun puts the code on the error itself, Node on its `cause`
+  const { code, cause, message } = (error ?? {}) as {
     code?: string
-    cause?: { code?: string }
+    cause?: { code?: string; message?: string }
+    message?: string
   }
 
-  return (
+  if (
     CONNECTION_ERRORS.has(code ?? "") ||
     CONNECTION_ERRORS.has(cause?.code ?? "")
-  )
+  ) {
+    return
+  }
+
+  return cause?.message ?? message
+}
+
+function parseOrNull(raw: string): unknown {
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
 }
 
 /** @internal */
@@ -86,7 +114,7 @@ function toError(status: number, message: string): Error {
 export class Http {
   readonly baseUrl: string
 
-  private readonly apiKey: string
+  private readonly apiKey: string | TokenSource | null
 
   private readonly timeout: number
 
@@ -94,7 +122,8 @@ export class Http {
 
   constructor(options: HttpOptions) {
     if (!options.baseUrl) throw new Error("A control plane needs a base url")
-    if (!options.apiKey) throw new Error("A control plane needs an api key")
+    if (options.apiKey === "" || options.apiKey === undefined)
+      throw new Error("A control plane needs an api key")
 
     this.baseUrl = trimTrailingSlash(options.baseUrl)
     this.apiKey = options.apiKey
@@ -107,12 +136,31 @@ export class Http {
     path: string,
     options: RequestOptions = {}
   ): Promise<HttpResponse<T>> {
+    const { apiKey } = this
+    if (apiKey === null || typeof apiKey === "string") {
+      return this.read(await this.send(path, options, apiKey), options)
+    }
+
+    const token = await apiKey.token()
+    const answer = await this.send(path, options, token)
+    if (answer.response.status !== 401) return this.read(answer, options)
+
+    // revoked or expired early, which a fresh token gets past
+    return this.read(
+      await this.send(path, options, await apiKey.token(token)),
+      options
+    )
+  }
+
+  private async send(
+    path: string,
+    options: RequestOptions,
+    token: string | null
+  ): Promise<{ response: Response; raw: string }> {
     const signal = AbortSignal.timeout(this.timeout)
 
-    const headers: Record<string, string> = {
-      Authorization: `Bearer ${this.apiKey}`,
-      ...options.headers
-    }
+    const headers: Record<string, string> = { ...options.headers }
+    if (token !== null) headers.Authorization = `Bearer ${token}`
     if (options.accept) headers.Accept = options.accept
     if (options.body !== undefined && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json"
@@ -133,37 +181,38 @@ export class Http {
         signal
       })
 
-      const raw = await response.text()
-
-      if (!response.ok) {
-        let parsed: unknown = null
-        try {
-          parsed = raw ? JSON.parse(raw) : null
-        } catch {
-          parsed = null
-        }
-
-        throw toError(
-          response.status,
-          this.readErrorMessage(parsed, raw) || `HTTP ${response.status}`
-        )
-      }
-
-      if (options.asText) {
-        return { data: raw as T, headers: response.headers }
-      }
-
-      return {
-        data: (raw ? JSON.parse(raw) : {}) as T,
-        headers: response.headers
-      }
+      return { response, raw: await response.text() }
     } catch (error) {
       if (signal.aborted) throw new TimeoutError(this.baseUrl, this.timeout)
-      if (isConnectionError(error)) {
-        throw new ServerUnreachableError(this.baseUrl)
-      }
 
-      throw error
+      throw new ServerUnreachableError(this.baseUrl, describeFailure(error))
+    }
+  }
+
+  private read<T>(
+    { response, raw }: { response: Response; raw: string },
+    options: RequestOptions
+  ): HttpResponse<T> {
+    if (!response.ok) {
+      // a reverse proxy's error page is markup, not a message
+      const text = raw.trimStart().startsWith("<") ? "" : raw
+
+      throw toError(
+        response.status,
+        this.readErrorMessage(parseOrNull(text), text) ||
+          `HTTP ${response.status} from ${this.baseUrl}`
+      )
+    }
+
+    if (options.asText) return { data: raw as T, headers: response.headers }
+
+    try {
+      return { data: JSON.parse(raw || "{}") as T, headers: response.headers }
+    } catch {
+      throw new ApiError(
+        response.status,
+        `${this.baseUrl} answered with something other than JSON. Is the address right?`
+      )
     }
   }
 

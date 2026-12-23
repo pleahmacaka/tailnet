@@ -13,9 +13,10 @@ export function toTailnetNode(node: HeadscaleNode): TailnetNode {
     hostname: node.name,
     // Headscale does not report a fully qualified name; it lives in its config
     fqdn: "",
-    owner: node.tags.length
-      ? null
-      : { id: node.user.id, name: toUserName(node.user) },
+    owner:
+      node.user && !node.tags.length
+        ? { id: node.user.id, name: toUserName(node.user) }
+        : null,
     addresses: node.ipAddresses,
     tags: node.tags,
     online: node.online,
@@ -30,6 +31,11 @@ export function toTailnetNode(node: HeadscaleNode): TailnetNode {
     clientVersion: "",
     raw: node
   }
+}
+
+/** A key made before 0.28 is listed whole, so it is cut short here. */
+function toPreview(key: string): string {
+  return key.endsWith("***") ? key : `${key.slice(0, 8)}***`
 }
 
 /** Users that came from an identity provider can have an empty `name`. */
@@ -56,7 +62,7 @@ export function toAuthKey(key: HeadscalePreAuthKey): AuthKey {
   return {
     id: key.id,
     secret: null,
-    preview: key.key,
+    preview: toPreview(key.key),
     owner:
       key.user && !key.aclTags.length
         ? { id: key.user.id, name: toUserName(key.user) }
@@ -68,7 +74,8 @@ export function toAuthKey(key: HeadscalePreAuthKey): AuthKey {
     createdAt: key.createdAt,
     expires,
     valid: !expired && (key.reusable || !key.used),
-    used: key.used,
+    // the server only keeps track for single-use keys
+    used: key.reusable ? null : key.used,
     raw: key
   }
 }

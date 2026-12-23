@@ -2,9 +2,7 @@ export interface HeadscaleOptions {
   /** Base URL of the Headscale server, for example `http://127.0.0.1:8080`. */
   url: string
 
-  /**
-   * An API key from `headscale apikeys create`.
-   */
+  /** An API key from `headscale apikeys create`. */
   apiKey: string
 
   timeout?: number
@@ -29,12 +27,16 @@ export type RegisterMethod =
 
 export interface HeadscalePreAuthKey {
   id: string
-  /** Whole only in the response that created it; masked everywhere else. */
+  /**
+   * Whole in the response that created it and masked everywhere else, except for
+   * a key made before 0.28, which is always whole.
+   */
   key: string
-  /** `null` for a key that registers tagged machines. */
+  /** Who machines will belong to. On a tagged key, who created it, if anyone. */
   user: HeadscaleUser | null
   reusable: boolean
   ephemeral: boolean
+  /** Stays `false` on a reusable key, however many machines joined with it. */
   used: boolean
   expiration: string | null
   createdAt: string
@@ -49,8 +51,11 @@ export interface HeadscaleNode {
   ipAddresses: string[]
   name: string
   givenName: string
-  /** The `tagged-devices` placeholder when the node is tagged. */
-  user: HeadscaleUser
+  /**
+   * For a tagged node, a `tagged-devices` placeholder in a list and `null` when
+   * the node was fetched on its own.
+   */
+  user: HeadscaleUser | null
   lastSeen: string | null
   expiry: string | null
   preAuthKey: HeadscalePreAuthKey | null
@@ -60,7 +65,10 @@ export interface HeadscaleNode {
   online: boolean
   approvedRoutes: string[]
   availableRoutes: string[]
-  /** Approved routes this node is currently serving. */
+  /**
+   * Approved routes this node is serving right now. Only filled in when listing
+   * nodes, and empty when a node is fetched on its own.
+   */
   subnetRoutes: string[]
 }
 
@@ -68,13 +76,15 @@ export interface HeadscaleVersion {
   version: string
   commit: string
   buildTime: string
+  go: { version: string; os: string; arch: string }
   dirty: boolean
 }
 
 export interface HeadscaleApiKey {
   id: string
+  /** The key without its secret, `hskey-api-...-***`. */
   prefix: string
-  expiration: string
+  expiration: string | null
   createdAt: string
   lastSeen: string | null
 }

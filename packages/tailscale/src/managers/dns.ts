@@ -1,5 +1,16 @@
 import type { Http } from "@tailnet/core"
-import type { DnsPreferences } from "../types"
+import type { DnsPreferences, SplitDns } from "../types"
+
+/** The API reports a domain without nameservers as `null`. */
+type NullableSplitDns = Record<string, string[] | null>
+
+function withoutEmpty(domains: NullableSplitDns): SplitDns {
+  const entries = Object.entries(domains).flatMap(([domain, nameservers]) =>
+    nameservers?.length ? [[domain, nameservers] as const] : []
+  )
+
+  return Object.fromEntries(entries)
+}
 
 /**
  * Tailnet-wide DNS settings.
@@ -31,7 +42,8 @@ export class TailscaleDnsOps {
    *
    * @remarks
    * Risk: **write**. Every device on the tailnet starts resolving through
-   * these, so a wrong entry breaks name resolution everywhere at once.
+   * these, so a wrong entry breaks name resolution everywhere at once. An empty
+   * list also turns MagicDNS off, and adding resolvers back does not turn it on.
    */
   async setNameservers(nameservers: string[]): Promise<string[]> {
     const { dns } = await this.http.json<{ dns: string[] }>(
@@ -49,6 +61,8 @@ export class TailscaleDnsOps {
 
   /**
    * Turns MagicDNS on or off.
+   *
+   * The server refuses to turn it on while the tailnet has no nameservers.
    *
    * @remarks
    * Risk: **write**. Turning it off stops every machine name on the tailnet
@@ -83,5 +97,46 @@ export class TailscaleDnsOps {
     )
 
     return response.searchPaths
+  }
+
+  /** Which domains have resolvers of their own. */
+  async splitDns(): Promise<SplitDns> {
+    return withoutEmpty(
+      await this.http.json<NullableSplitDns>(this.path("split-dns"))
+    )
+  }
+
+  /**
+   * Replaces the whole split DNS map. A domain that is not in it goes back to
+   * the tailnet's own nameservers, so an empty map clears everything.
+   *
+   * @remarks
+   * Risk: **write**. Every device on the tailnet resolves these domains through
+   * the nameservers given here, and stops resolving them if those are wrong.
+   */
+  async setSplitDns(domains: SplitDns): Promise<SplitDns> {
+    return withoutEmpty(
+      await this.http.json<NullableSplitDns>(this.path("split-dns"), {
+        method: "PUT",
+        body: domains
+      })
+    )
+  }
+
+  /**
+   * Changes only the domains given. `null` clears one.
+   *
+   * @remarks
+   * Risk: **write**. See {@link TailscaleDnsOps.setSplitDns}.
+   */
+  async updateSplitDns(
+    domains: Record<string, string[] | null>
+  ): Promise<SplitDns> {
+    return withoutEmpty(
+      await this.http.json<NullableSplitDns>(this.path("split-dns"), {
+        method: "PATCH",
+        body: domains
+      })
+    )
   }
 }

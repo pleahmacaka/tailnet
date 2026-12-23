@@ -1,11 +1,12 @@
-import { Http, Tailnet, trimTrailingSlash } from "@tailnet/core"
+import { Tailnet, trimTrailingSlash } from "@tailnet/core"
+import { HeadscaleHttp } from "./http"
 import { HeadscaleApiKeyOps } from "./managers/apiKeys"
 import { HeadscaleAuthOps } from "./managers/auth"
 import { HeadscaleKeyOps } from "./managers/keys"
 import { HeadscaleNodeOps } from "./managers/nodes"
 import { HeadscalePolicyOps } from "./managers/policy"
 import { HeadscaleUserOps } from "./managers/users"
-import type { HeadscaleOptions, HeadscaleVersion } from "./types"
+import type { HeadscaleOptions } from "./types"
 
 function readErrorMessage(body: unknown, raw: string): string {
   const message = (body as { message?: string } | null)?.message
@@ -14,7 +15,11 @@ function readErrorMessage(body: unknown, raw: string): string {
 }
 
 /**
- * A Headscale server.
+ * A Headscale server, 0.28 or newer.
+ *
+ * An older server is refused with `UnsupportedError`, and so is a call that
+ * needs a newer one than 0.28. Headscale answers 500 to many bad requests, such
+ * as a name that is taken, so those arrive as `ApiError` with its message.
  *
  * @example
  * ```typescript
@@ -28,9 +33,7 @@ export class Headscale extends Tailnet {
   readonly name = "headscale"
 
   /** @internal */
-  readonly http: Http
-
-  private readonly root: Http
+  readonly http: HeadscaleHttp
 
   readonly nodes: HeadscaleNodeOps
 
@@ -49,15 +52,12 @@ export class Headscale extends Tailnet {
   constructor(options: HeadscaleOptions) {
     super()
 
-    const url = trimTrailingSlash(options.url)
-    const shared = {
+    this.http = new HeadscaleHttp({
+      baseUrl: trimTrailingSlash(options.url),
       apiKey: options.apiKey,
       timeout: options.timeout,
       readErrorMessage
-    }
-
-    this.http = new Http({ ...shared, baseUrl: `${url}/api/v1` })
-    this.root = new Http({ ...shared, baseUrl: url })
+    })
 
     this.nodes = new HeadscaleNodeOps(this.http)
     this.users = new HeadscaleUserOps(this.http)
@@ -68,7 +68,7 @@ export class Headscale extends Tailnet {
   }
 
   async version(): Promise<string | null> {
-    const { version } = await this.root.json<HeadscaleVersion>("/version")
+    const { version } = await this.http.version()
 
     return version || null
   }

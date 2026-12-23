@@ -8,8 +8,11 @@ export class TailnetError extends Error {
 export class ServerUnreachableError extends TailnetError {
   readonly url: string
 
-  constructor(url: string) {
-    super(`Cannot reach the control server at ${url}`)
+  /** @param reason - Added to the message when the bare fact is not enough. */
+  constructor(url: string, reason?: string) {
+    super(
+      `Cannot reach the control server at ${url}${reason ? `: ${reason}` : ""}`
+    )
     this.url = url
   }
 }
@@ -31,6 +34,9 @@ export class NotFoundError extends TailnetError {}
 export class InvalidRequestError extends TailnetError {}
 
 export class ConflictError extends TailnetError {}
+
+/** The server is a version that cannot do this. */
+export class UnsupportedError extends TailnetError {}
 
 /** Any other failure the server reported. */
 export class ApiError extends TailnetError {

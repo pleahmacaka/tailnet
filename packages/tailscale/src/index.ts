@@ -21,12 +21,14 @@ export {
   Tailnet,
   TailnetError,
   TimeoutError,
-  UnauthorizedError
+  UnauthorizedError,
+  UnsupportedError
 } from "@tailnet/core"
 export { TailscaleDeviceOps } from "./managers/devices"
 export { TailscaleDnsOps } from "./managers/dns"
 export { TailscaleKeyOps } from "./managers/keys"
 export { TailscalePolicyOps } from "./managers/policy"
+export { TailscaleSettingsOps } from "./managers/settings"
 export { TailscaleUserOps } from "./managers/users"
 export { Tailscale } from "./tailscale"
 export type * from "./types"

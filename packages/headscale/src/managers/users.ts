@@ -17,8 +17,10 @@ export class HeadscaleUserOps implements UserOps {
     const { users } = await this.http.json<{ users: HeadscaleUser[] }>(
       `/user?id=${encodeURIComponent(id)}`
     )
+    // the server treats an id of 0 as no filter and returns everyone
+    const user = users.find(entry => entry.id === id)
 
-    return users[0] ? toTailnetUser(users[0]) : null
+    return user ? toTailnetUser(user) : null
   }
 
   /** Resolves one user by name, or `null` when there is no such user. */
@@ -26,8 +28,10 @@ export class HeadscaleUserOps implements UserOps {
     const { users } = await this.http.json<{ users: HeadscaleUser[] }>(
       `/user?name=${encodeURIComponent(name)}`
     )
+    // likewise for an empty name
+    const user = users.find(entry => entry.name === name)
 
-    return users[0] ? toTailnetUser(users[0]) : null
+    return user ? toTailnetUser(user) : null
   }
 
   /**

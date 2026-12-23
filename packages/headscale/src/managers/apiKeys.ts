@@ -40,7 +40,7 @@ export class HeadscaleApiKeyOps {
   }
 
   /**
-   * Expires a key by its prefix.
+   * Expires a key by its prefix, as {@link HeadscaleApiKeyOps.fetch} lists it.
    *
    * @remarks
    * Risk: **breaking**. Anything authenticating with that key stops working at
@@ -51,7 +51,7 @@ export class HeadscaleApiKeyOps {
   }
 
   /**
-   * Deletes a key by its prefix.
+   * Deletes a key by its prefix, as {@link HeadscaleApiKeyOps.fetch} lists it.
    *
    * @remarks
    * Risk: **breaking**. Irreversible, and immediate for anything using it.

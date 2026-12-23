@@ -16,7 +16,7 @@ let {
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{title}</h1>
     {#if count}
-      <p class="mt-0.5 text-sm text-base-content/55">{count}</p>
+      <p class="mt-0.5 text-sm text-base-content/70">{count}</p>
     {/if}
   </div>
   {#if action}
