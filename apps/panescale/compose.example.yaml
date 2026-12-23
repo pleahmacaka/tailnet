@@ -1,0 +1,64 @@
+# Headscale with PaneScale next to it.
+#
+# 1. Save Headscale's config-example.yaml as headscale/config.yaml next to this
+#    file. Set server_url, and listen_addr to 0.0.0.0:8080.
+# 2. Create .env next to this file:
+#      ORIGIN=http://localhost:4270
+#      PANESCALE_PASSWORD=...
+#      PANESCALE_SESSION_SECRET=...   # openssl rand -hex 32
+# 3. Start Headscale and ask it for a key:
+#      docker compose up -d headscale
+#      docker compose exec headscale headscale apikeys create
+# 4. Add HEADSCALE_API_KEY=... to .env, then start the rest:
+#      docker compose up -d
+
+services:
+  headscale:
+    image: headscale/headscale:0.29.9
+    container_name: headscale
+    command: serve
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./headscale:/etc/headscale:ro
+      - headscale-data:/var/lib/headscale
+    tmpfs:
+      - /var/run/headscale
+    healthcheck:
+      test: [ "CMD", "headscale", "health" ]
+
+  panescale:
+    build:
+      context: ../..
+      dockerfile: apps/panescale/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - headscale
+    ports:
+      # only this computer, for a reverse proxy or an ssh tunnel to pick up
+      - "127.0.0.1:4270:4270"
+    environment:
+      ORIGIN: ${ORIGIN:?the address you open PaneScale at}
+      PANESCALE_PASSWORD: ${PANESCALE_PASSWORD:?without it PaneScale refuses everyone}
+      PANESCALE_SESSION_SECRET: ${PANESCALE_SESSION_SECRET:-}
+      HEADSCALE_URL: http://headscale:8080
+      HEADSCALE_API_KEY: ${HEADSCALE_API_KEY:-}
+      HEADSCALE_CONFIG_PATH: /etc/headscale/config.yaml
+      # Lets PaneScale restart Headscale after a change to its config. That takes
+      # the Docker socket, and whoever has it is root on this host. So it is off:
+      # without it, run "docker compose restart headscale" after a change.
+      # HEADSCALE_RESTART: docker:headscale
+      # only when the socket is mounted somewhere else in this container
+      # DOCKER_SOCKET: /var/run/docker.sock
+    volumes:
+      # The directory instead of the file, so that a change replaces the file in
+      # one step and the last version stays next to it as config.yaml.bak.
+      # PaneScale runs as uid 1000, which needs to own both to save.
+      - ./headscale:/etc/headscale
+      # - /var/run/docker.sock:/var/run/docker.sock
+    # the group that owns the socket, from: stat -c %g /var/run/docker.sock
+    # group_add: ["999"]
+
+volumes:
+  headscale-data:
