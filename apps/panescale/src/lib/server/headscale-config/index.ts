@@ -141,6 +141,24 @@ export async function loadConfig(): Promise<ConfigState> {
   }
 }
 
+/**
+ * The address machines are told to connect to, or null when the config does
+ * not say. PaneScale itself may reach the server at an internal one.
+ */
+export async function serverUrl(): Promise<string | null> {
+  if (!HEADSCALE_CONFIG_PATH) return null
+
+  const source = await readFile(HEADSCALE_CONFIG_PATH, "utf8").catch(() => "")
+  try {
+    const url = getIn(readConfig(source), ["server_url"])
+
+    // the origin alone, so that credentials in the address stay here
+    return typeof url === "string" ? (URL.parse(url)?.origin ?? null) : null
+  } catch {
+    return null
+  }
+}
+
 async function readSource(): Promise<{ path: string; source: string }> {
   const path = HEADSCALE_CONFIG_PATH
   if (!path) throw new FormError("HEADSCALE_CONFIG_PATH is not set")

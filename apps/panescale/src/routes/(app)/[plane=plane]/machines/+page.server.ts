@@ -26,7 +26,7 @@ export async function load({ params }) {
     machines,
     tags: policy.tags,
     owners: users.map(({ id, name }) => ({ id, name })),
-    join: joinTarget(params.plane)
+    join: await joinTarget(params.plane)
   }
 }
 

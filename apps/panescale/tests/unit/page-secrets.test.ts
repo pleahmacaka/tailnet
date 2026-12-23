@@ -61,6 +61,9 @@ const headscale = Bun.serve({
     "/health": Response.json({ status: "pass" }),
     "/api/v1/health": Response.json({ databaseConnectivity: true }),
     "/api/v1/user": Response.json({ users: [] }),
+    "/api/v1/node": Response.json({ nodes: [] }),
+    "/api/v1/preauthkey": Response.json({ preAuthKeys: [] }),
+    "/api/v1/apikey": Response.json({ apiKeys: [] }),
     "/api/v1/policy": Response.json({
       policy: "{}",
       updatedAt: "2026-01-01T00:00:00Z"
@@ -81,7 +84,10 @@ mock.module("$app/env/private", () => ({
   TAILSCALE_TAILNET: "-"
 }))
 
-const PAGES = ["access", "dns", "settings"] as const
+const PAGES = ["access", "dns", "settings", "machines", "keys"] as const
+
+/** Pages that only take the address machines connect to from the config. */
+const JOIN_PAGES: string[] = ["machines", "keys"]
 
 /** What the browser gets, whoever is signed in. */
 async function dataOf(page: (typeof PAGES)[number]): Promise<string> {
@@ -106,6 +112,9 @@ describe("no page sends a secret from the config", () => {
     // or it would pass for a page that shows nothing at all
     if (page === "dns") expect(data).toContain("tail.example.com")
     if (page === "settings") expect(data).toContain("db.example.com")
+    if (JOIN_PAGES.includes(page)) {
+      expect(data).toContain('"loginServer":"http://headscale.example.com"')
+    }
   })
 
   test.each(PAGES)("%s, when the file is broken", async page => {
@@ -113,6 +122,8 @@ describe("no page sends a secret from the config", () => {
     const data = await dataOf(page)
 
     expect(data).not.toContain(SECRET)
-    if (page !== "access") expect(data).toContain("unreadable")
+    if (JOIN_PAGES.includes(page)) {
+      expect(data).toContain(`"loginServer":"${headscale.url.origin}"`)
+    } else if (page !== "access") expect(data).toContain("unreadable")
   })
 })

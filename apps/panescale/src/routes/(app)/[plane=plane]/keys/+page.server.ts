@@ -24,7 +24,7 @@ export async function load({ params }) {
     keys: toKeyViews(keys, users),
     tags: policy.tags,
     owners: isHeadscale ? users.map(({ id, name }) => ({ id, name })) : [],
-    join: joinTarget(params.plane),
+    join: await joinTarget(params.plane),
     apiKeys: apiKeys && toApiKeyViews(apiKeys, HEADSCALE_API_KEY ?? "")
   }
 }

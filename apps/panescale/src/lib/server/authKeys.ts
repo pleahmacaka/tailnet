@@ -3,14 +3,15 @@ import { type JoinTarget, joinCommand } from "#lib/tailnet/commands.ts"
 import { HEADSCALE_URL, TAILSCALE_OAUTH_CLIENT_ID } from "$app/env/private"
 import { FormError } from "./errors.ts"
 import { days, list, optionalText } from "./forms.ts"
+import { serverUrl } from "./headscale-config/index.ts"
 import { requirePlane } from "./planes.ts"
 
 const DAY = 24 * 60 * 60
 
-export function joinTarget(kind: ControlPlaneKind): JoinTarget {
+export async function joinTarget(kind: ControlPlaneKind): Promise<JoinTarget> {
   return {
     kind,
-    loginServer: HEADSCALE_URL,
+    loginServer: (kind === "headscale" && (await serverUrl())) || HEADSCALE_URL,
     needsTags: kind === "tailscale" && Boolean(TAILSCALE_OAUTH_CLIENT_ID)
   }
 }
@@ -40,7 +41,7 @@ export async function createAuthKey(kind: ControlPlaneKind, form: FormData) {
     message: "Auth key created",
     issued: {
       secret: key.secret,
-      command: joinCommand(joinTarget(kind), key.secret)
+      command: joinCommand(await joinTarget(kind), key.secret)
     }
   }
 }
