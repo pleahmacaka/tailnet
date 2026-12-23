@@ -36,6 +36,8 @@ let {
       <span class="break-words whitespace-pre-line text-error" role="alert">{reason}</span>
     {:else if dirty}
       <span class="text-base-content/70">Unsaved changes</span>
+    {:else if standalone}
+      <span class="text-base-content/70">No changes</span>
     {/if}
   </p>
   {#if dirty}
