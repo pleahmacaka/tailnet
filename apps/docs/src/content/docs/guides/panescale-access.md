@@ -1,5 +1,4 @@
 ---
-
 title: Access to PaneScale
 description: Who can open PaneScale, how they sign in and what they can do.
 ---
@@ -67,8 +66,9 @@ OIDC_VIEWERS=group:staff
 by commas. Someone on both lists gets full access. Someone on neither can sign in
 at the provider, but PaneScale turns them away and says so.
 
-An email counts unless the provider marks it as unverified. Groups come from the
-`groups` claim. If your provider uses another claim or needs a scope for it, set
+An email counts unless the provider marks it as unverified. If people can change
+their own email at your provider without proving it, list groups instead. Groups
+come from the `groups` claim. If your provider uses another claim or needs a scope for it, set
 `OIDC_GROUPS_CLAIM` and `OIDC_SCOPES`. Claims missing from the ID token are
 looked up at the provider's userinfo endpoint.
 

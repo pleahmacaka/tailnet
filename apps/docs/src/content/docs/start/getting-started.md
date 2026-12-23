@@ -1,18 +1,17 @@
 ---
-
 title: Getting started
 description: Install the packages you need and make the first call.
 sidebar:
-order: 2
+  order: 2
 ---
 
-| Package               | Talks to                 | Use it for                                         |
-| --------------------- | ------------------------ | -------------------------------------------------- |
-| `@tailnet/core`       | nothing on its own       | The shared interface, types and errors             |
-| `@tailnet/headscale`  | a Headscale server       | Self-hosted control plane                          |
-| `@tailnet/tailscale`  | `api.tailscale.com`      | Tailscale's hosted control plane                   |
-| `@tailnet/tailscaled` | the LocalAPI unix socket | The tailscaled daemon on this machine              |
-| `@tailnet/tailcat`    | the `tailcat` binary     | Tunnels between two machines with no control plane |
+| Package | Talks to | Use it for |
+| --- | --- | --- |
+| `@tailnet/core` | nothing on its own | The shared interface, types and errors |
+| `@tailnet/headscale` | a Headscale server | Self-hosted control plane |
+| `@tailnet/tailscale` | `api.tailscale.com` | Tailscale's hosted control plane |
+| `@tailnet/tailscaled` | the LocalAPI unix socket | The tailscaled daemon on this machine |
+| `@tailnet/tailcat` | the `tailcat` binary | Tunnels between two machines with no control plane |
 
 ## Control plane
 
