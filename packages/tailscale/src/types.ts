@@ -177,6 +177,24 @@ export interface DnsPreferences {
 /** Domains mapped to the nameservers that answer for them. */
 export type SplitDns = Record<string, string[]>
 
+export interface DnsResolver {
+  address: string
+  /** Keep using it while an exit node carries the traffic. Needs 1.88.1. */
+  useWithExitNode?: boolean
+}
+
+/** Every DNS setting of a tailnet, as one document. */
+export interface DnsConfiguration {
+  nameservers: DnsResolver[]
+  splitDNS: Record<string, DnsResolver[]>
+  searchPaths: string[]
+  preferences: {
+    magicDNS: boolean
+    /** Use `nameservers` instead of a device's own resolvers, not after them. */
+    overrideLocalDNS: boolean
+  }
+}
+
 /**
  * How traffic picks between several subnet routers for the same route.
  *

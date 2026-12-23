@@ -250,6 +250,32 @@ describe("policy", () => {
 })
 
 describe("dns", () => {
+  test("replaces everything in one document", async () => {
+    const before = await control.dns.configuration()
+    expect(before.preferences).toEqual({
+      magicDNS: true,
+      overrideLocalDNS: false
+    })
+
+    await control.dns.setConfiguration({
+      ...before,
+      nameservers: [{ address: "9.9.9.9", useWithExitNode: true }],
+      splitDNS: { "a.example": [{ address: "10.0.0.1" }] },
+      preferences: { magicDNS: true, overrideLocalDNS: true }
+    })
+
+    expect(await control.dns.configuration()).toEqual({
+      nameservers: [{ address: "9.9.9.9", useWithExitNode: true }],
+      splitDNS: {
+        "a.example": [{ address: "10.0.0.1", useWithExitNode: false }]
+      },
+      searchPaths: before.searchPaths,
+      preferences: { magicDNS: true, overrideLocalDNS: true }
+    })
+    expect(await control.dns.nameservers()).toEqual(["9.9.9.9"])
+    expect(await control.dns.splitDns()).toEqual({ "a.example": ["10.0.0.1"] })
+  })
+
   test("removing every nameserver turns MagicDNS off", async () => {
     await control.dns.setNameservers([])
 
