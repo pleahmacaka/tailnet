@@ -2,6 +2,7 @@
   "name": "tailscale-ts-monorepo",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -13,6 +14,7 @@
   "scripts": {
     "test": "bun run --filter '*' test",
     "test:breaking": "bun run --filter '*' test:breaking",
+    "e2e": "bun run --filter 'panescale' e2e",
     "debug": "bun run --filter '@tailnet/tailscaled' debug",
     "dev": "bun run --filter 'panescale' dev",
     "docs": "bun run --filter 'docs' dev",
