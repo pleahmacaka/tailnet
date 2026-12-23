@@ -1,93 +1,132 @@
-import { fail } from "@sveltejs/kit"
-import { type ControlPlaneKind, TailnetError } from "@tailnet/core"
-import { Tailscale } from "@tailnet/tailscale"
-import { list } from "#lib/server/forms.ts"
+import type { DnsConfiguration, DnsResolver } from "@tailnet/tailscale"
+import { FormError } from "#lib/server/errors.ts"
+import { mutate } from "#lib/server/forms.ts"
 import {
-  readDnsSettings,
-  writeDnsSettings
-} from "#lib/server/headscaleConfig.ts"
-import { requirePlane } from "#lib/server/planes.ts"
+  configActions,
+  draftField,
+  jsonField
+} from "#lib/server/headscale-config/actions.ts"
+import { same } from "#lib/server/headscale-config/edit.ts"
+import {
+  loadConfig,
+  loadRecords,
+  saveRecordsFile
+} from "#lib/server/headscale-config/index.ts"
+import {
+  type DnsSettings,
+  parseDns,
+  SECTIONS
+} from "#lib/server/headscale-config/sections.ts"
+import { requireTailscale } from "#lib/server/planes.ts"
 
-function tailscaleDns(kind: ControlPlaneKind) {
-  const control = requirePlane(kind)
+const addresses = (resolvers: DnsResolver[]) =>
+  resolvers.map(resolver => resolver.address)
 
-  return control instanceof Tailscale ? control.dns : null
+function fromApi(configuration: DnsConfiguration): DnsSettings {
+  const { nameservers, splitDNS, searchPaths, preferences } = configuration
+
+  return {
+    magicDns: preferences.magicDNS,
+    baseDomain: null,
+    overrideLocalDns: preferences.overrideLocalDNS,
+    nameservers: addresses(nameservers),
+    splitDns: Object.entries(splitDNS).map(([domain, resolvers]) => ({
+      domain,
+      nameservers: addresses(resolvers)
+    })),
+    searchDomains: searchPaths
+  }
+}
+
+/** Keeps the exit node choice of resolvers that stay, which has no field here. */
+function toApi(
+  settings: DnsSettings,
+  current: DnsConfiguration
+): DnsConfiguration {
+  const keep = (known: DnsResolver[], wanted: string[]): DnsResolver[] =>
+    wanted.map(
+      address =>
+        known.find(resolver => resolver.address === address) ?? { address }
+    )
+
+  return {
+    nameservers: keep(current.nameservers, settings.nameservers),
+    splitDNS: Object.fromEntries(
+      settings.splitDns.map(({ domain, nameservers }) => [
+        domain,
+        keep(current.splitDNS[domain] ?? [], nameservers)
+      ])
+    ),
+    searchPaths: settings.searchDomains,
+    preferences: {
+      magicDNS: settings.magicDns,
+      overrideLocalDNS: settings.overrideLocalDns
+    }
+  }
 }
 
 export async function load({ params }) {
-  const dns = tailscaleDns(params.plane)
-
-  if (dns) {
-    const [nameservers, preferences, searchDomains] = await Promise.all([
-      dns.nameservers(),
-      dns.preferences(),
-      dns.searchPaths()
-    ])
+  if (params.plane === "tailscale") {
+    const { dns } = requireTailscale(params.plane)
 
     return {
       source: "api" as const,
-      dns: {
-        baseDomain: "",
-        magicDns: preferences.magicDNS,
-        override: false,
-        globalNameservers: nameservers,
-        searchDomains,
-        path: null,
-        writable: true
-      },
-      reason: ""
+      dns: fromApi(await dns.configuration())
     }
   }
 
-  try {
-    return {
-      source: "config" as const,
-      dns: await readDnsSettings(),
-      reason: ""
-    }
-  } catch (error) {
-    return {
-      source: "config" as const,
-      dns: null,
-      reason: error instanceof Error ? error.message : String(error)
-    }
+  const config = await loadConfig()
+  if (config.status !== "ready") {
+    return { source: "missing" as const, config }
+  }
+
+  const { path, locked, restart, data } = config
+
+  return {
+    source: "config" as const,
+    path,
+    locked,
+    restart,
+    dns: SECTIONS.dns.read(data),
+    records: await loadRecords(config)
   }
 }
 
 export const actions = {
-  save: async ({ request, params }) => {
-    const form = await request.formData()
-    const nameservers = list(form, "nameservers")
-    const searchDomains = list(form, "searchDomains")
-    const magicDns = form.has("magicDns")
+  ...configActions,
 
-    try {
-      const dns = tailscaleDns(params.plane)
-
-      if (dns) {
-        await dns.setNameservers(nameservers)
-        await dns.setPreferences({ magicDNS: magicDns })
-        await dns.setSearchPaths(searchDomains)
-
-        return { success: true, restartNeeded: false }
+  /** Tailscale takes all of its DNS settings in one call. */
+  save: ({ request, params }) =>
+    mutate(async () => {
+      const { dns } = requireTailscale(params.plane)
+      const form = await request.formData()
+      const wanted = parseDns({ ...draftField(form), baseDomain: null })
+      if (wanted.magicDns && !wanted.nameservers.length) {
+        throw new FormError("MagicDNS needs at least one global nameserver")
       }
 
-      await writeDnsSettings({
-        baseDomain: String(form.get("baseDomain") ?? "").trim(),
-        magicDns,
-        override: form.has("override"),
-        globalNameservers: nameservers,
-        searchDomains
-      })
+      const current = await dns.configuration()
+      if (!same(jsonField(form, "base"), fromApi(current))) {
+        throw new FormError(
+          "The DNS settings were changed since you opened this page. Discard your edits to see the current ones."
+        )
+      }
+      await dns.setConfiguration(toApi(wanted, current))
 
-      return { success: true, restartNeeded: true }
-    } catch (error) {
-      const reason =
-        error instanceof TailnetError || error instanceof Error
-          ? error.message
-          : "Could not save DNS settings"
+      return {
+        message: "DNS settings saved. Machines pick them up right away."
+      }
+    }),
 
-      return fail(500, { reason })
-    }
-  }
+  records: ({ request }) =>
+    mutate(async () => {
+      const form = await request.formData()
+
+      return {
+        message: await saveRecordsFile(
+          jsonField(form, "base"),
+          draftField(form)
+        )
+      }
+    })
 }
