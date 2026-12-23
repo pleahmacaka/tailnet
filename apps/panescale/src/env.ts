@@ -27,5 +27,55 @@ export const variables = defineEnvVars({
   TAILSCALE_TAILNET: {
     description: "The tailnet to manage. Defaults to the token's own",
     schema: value => optional(value) ?? "-"
+  },
+  ORIGIN: {
+    description:
+      "The address people open, such as https://panescale.example.com",
+    schema: optional
+  },
+  PANESCALE_PASSWORD: {
+    description: "Turns on password sign-in with full access",
+    // spaces can be part of a password, so it is not trimmed
+    schema: value => value || undefined
+  },
+  PANESCALE_PASSWORD_HASH: {
+    description: "The same password as an argon2id hash, instead of plain text",
+    schema: optional
+  },
+  PANESCALE_VIEWER_PASSWORD: {
+    description: "A second password that can look but not change anything",
+    schema: value => value || undefined
+  },
+  PANESCALE_SESSION_SECRET: {
+    description: "Encrypts session cookies. Without it a restart ends sessions",
+    schema: optional
+  },
+  OIDC_ISSUER: {
+    description: "Turns on single sign-on with this OpenID Connect issuer",
+    schema: optional
+  },
+  OIDC_CLIENT_ID: {
+    description: "The client registered for PaneScale",
+    schema: optional
+  },
+  OIDC_CLIENT_SECRET: {
+    description: "Leave out for a public client. PKCE is used either way",
+    schema: optional
+  },
+  OIDC_SCOPES: {
+    description: "Scopes to ask for, separated by spaces",
+    schema: value => optional(value) ?? "openid profile email"
+  },
+  OIDC_GROUPS_CLAIM: {
+    description: "The claim that lists a person's groups",
+    schema: value => optional(value) ?? "groups"
+  },
+  OIDC_ADMINS: {
+    description: "Emails and group:name entries with full access",
+    schema: optional
+  },
+  OIDC_VIEWERS: {
+    description: "Emails and group:name entries that can look but not change",
+    schema: optional
   }
 })
