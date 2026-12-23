@@ -37,9 +37,7 @@ function cached<T>(
   return value
 }
 
-type Distro = { distro?: string; distroVersion?: string }
-
-function toDetails(hostinfo: Hostinfo & Distro): HostDetails {
+function toDetails(hostinfo: Hostinfo): HostDetails {
   return {
     clientVersion: hostinfo.ipnVersion ?? "",
     osVersion: [hostinfo.distro, hostinfo.distroVersion ?? hostinfo.osVersion]

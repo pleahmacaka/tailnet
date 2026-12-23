@@ -30,7 +30,7 @@ function toConnection(peer: PeerStatus): Pick<HostInfo, "connection" | "via"> {
 function toHostInfo(peer: PeerStatus, isSelf: boolean): HostInfo {
   return {
     isSelf,
-    address: peer.tailscaleIps?.[0] ?? "",
+    address: peer.tailscaleIps[0] ?? "",
     os: peer.os,
     clientVersion: "",
     dnsName: peer.dnsName.replace(/\.$/, ""),
