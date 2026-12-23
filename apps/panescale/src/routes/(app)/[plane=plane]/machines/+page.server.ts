@@ -133,7 +133,7 @@ export const actions = {
     const form = await request.formData()
 
     return mutate(() =>
-      changeMachines(params.plane, form, "signed out", node =>
+      changeMachines(params.plane, form, "expired", node =>
         requirePlane(params.plane).nodes.expire(node.id)
       )
     )

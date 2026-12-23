@@ -3,7 +3,7 @@ import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
 import { osName, shortVersion } from "#lib/tailnet/format.ts"
-import type { MachineView } from "#lib/tailnet/machines.ts"
+import type { Attention, MachineView } from "#lib/tailnet/machines.ts"
 import Address from "./Address.svelte"
 import AttentionList from "./AttentionList.svelte"
 import type { MachineTask } from "./tasks.ts"
@@ -48,9 +48,24 @@ const badges = $derived(
   ].filter(badge => typeof badge === "string")
 )
 
-const waitingRoutes = $derived(
-  machine.routes.some(route => route.state === "waiting")
-)
+const has = (kind: Attention["kind"]) =>
+  machine.attention.some(reason => reason.kind === kind)
+
+const tasks = $derived<
+  { name: MachineTask; label: string; isBreaking?: boolean }[]
+>([
+  ...(has("approval")
+    ? [{ name: "authorize" as const, label: "Approve device" }]
+    : []),
+  ...(has("routes")
+    ? [{ name: "routes" as const, label: "Approve waiting routes" }]
+    : []),
+  { name: "tag", label: "Add tags" },
+  ...(has("expired")
+    ? []
+    : [{ name: "expire" as const, label: "Expire key", isBreaking: true }]),
+  { name: "delete", label: "Delete", isBreaking: true }
+])
 </script>
 
 <li
@@ -142,38 +157,21 @@ const waitingRoutes = $derived(
   </div>
 
   <div class="menu-cell relative z-1 justify-self-end">
-    <RowMenu label="Actions for {machine.name}">
-      <li><a {href}>Open</a></li>
-      {#if editable}
-        {#if !machine.authorized}
+    {#if editable}
+      <RowMenu label="Actions for {machine.name}">
+        {#each tasks as task (task.name)}
           <li>
-            <button type="button" onclick={() => ontask("authorize", machine)}>
-              Approve device
+            <button
+              type="button"
+              class={task.isBreaking ? "text-error" : ""}
+              onclick={() => ontask(task.name, machine)}
+            >
+              {task.label}
             </button>
           </li>
-        {/if}
-        {#if waitingRoutes}
-          <li>
-            <button type="button" onclick={() => ontask("routes", machine)}>
-              Approve waiting routes
-            </button>
-          </li>
-        {/if}
-        <li>
-          <button type="button" onclick={() => ontask("tag", machine)}>Add tags</button>
-        </li>
-        <li>
-          <button type="button" class="text-error" onclick={() => ontask("expire", machine)}>
-            Expire key
-          </button>
-        </li>
-        <li>
-          <button type="button" class="text-error" onclick={() => ontask("delete", machine)}>
-            Delete
-          </button>
-        </li>
-      {/if}
-    </RowMenu>
+        {/each}
+      </RowMenu>
+    {/if}
   </div>
 </li>
 

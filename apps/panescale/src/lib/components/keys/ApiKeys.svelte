@@ -110,48 +110,50 @@ function close() {
   </ul>
 </Section>
 
-<Dialog
-  open={creating}
-  onclose={close}
-  title="Create API key"
-  description="For PaneScale, scripts and anything else that manages Headscale."
->
-  {#if secret}
-    <p class="text-sm">Copy the key now. It is not shown again.</p>
-    <CopyField label="API key" value={secret} wrap />
-  {:else}
-    <form
-      id="create-api-key"
-      method="POST"
-      action="?/createApiKey"
-      {@attach saving.attach}
-    >
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium">Works for (days)</span>
-        <input
-          name="days"
-          type="number"
-          min="1"
-          value="90"
-          required
-          class="input input-sm w-32"
-        />
-      </label>
-    </form>
-  {/if}
-
-  {#snippet footer()}
-    <span class="flex-1"></span>
-    <button type="button" class="btn btn-ghost btn-sm" onclick={close}>
-      {secret ? "Done" : "Cancel"}
-    </button>
-    {#if !secret}
-      <button form="create-api-key" class="btn btn-primary btn-sm" disabled={saving.busy}>
-        Create key
-      </button>
+{#if canWrite}
+  <Dialog
+    open={creating}
+    onclose={close}
+    title="Create API key"
+    description="For PaneScale, scripts and anything else that manages Headscale."
+  >
+    {#if secret}
+      <p class="text-sm">Copy the key now. It is not shown again.</p>
+      <CopyField label="API key" value={secret} wrap />
+    {:else}
+      <form
+        id="create-api-key"
+        method="POST"
+        action="?/createApiKey"
+        {@attach saving.attach}
+      >
+        <label class="flex flex-col gap-1 text-sm">
+          <span class="font-medium">Works for (days)</span>
+          <input
+            name="days"
+            type="number"
+            min="1"
+            value="90"
+            required
+            class="input input-sm w-32"
+          />
+        </label>
+      </form>
     {/if}
-  {/snippet}
-</Dialog>
+
+    {#snippet footer()}
+      <span class="flex-1"></span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick={close}>
+        {secret ? "Done" : "Cancel"}
+      </button>
+      {#if !secret}
+        <button form="create-api-key" class="btn btn-primary btn-sm" disabled={saving.busy}>
+          Create key
+        </button>
+      {/if}
+    {/snippet}
+  </Dialog>
+{/if}
 
 {#if task}
   <ConfirmDialog
