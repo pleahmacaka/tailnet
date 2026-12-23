@@ -35,7 +35,7 @@ export class HeadscaleHttp extends Http {
 
   constructor(options: HttpOptions) {
     super({ ...options, baseUrl: `${options.baseUrl}/api/v1` })
-    this.root = new Http(options)
+    this.root = new Http({ ...options, apiKey: null })
   }
 
   override async request<T>(

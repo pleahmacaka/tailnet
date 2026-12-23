@@ -8,6 +8,8 @@ import {
   HEADSCALE_URL,
   TAILSCALE_API_KEY,
   TAILSCALE_API_URL,
+  TAILSCALE_OAUTH_CLIENT_ID,
+  TAILSCALE_OAUTH_CLIENT_SECRET,
   TAILSCALE_TAILNET
 } from "$app/env/private"
 
@@ -27,11 +29,29 @@ if (HEADSCALE_API_KEY) {
   })
 }
 
-if (TAILSCALE_API_KEY) {
+if (!TAILSCALE_OAUTH_CLIENT_ID !== !TAILSCALE_OAUTH_CLIENT_SECRET) {
+  throw new Error(
+    "Set both TAILSCALE_OAUTH_CLIENT_ID and TAILSCALE_OAUTH_CLIENT_SECRET, or neither"
+  )
+}
+
+const tailscaleAuth =
+  TAILSCALE_OAUTH_CLIENT_ID && TAILSCALE_OAUTH_CLIENT_SECRET
+    ? {
+        oauth: {
+          clientId: TAILSCALE_OAUTH_CLIENT_ID,
+          clientSecret: TAILSCALE_OAUTH_CLIENT_SECRET
+        }
+      }
+    : TAILSCALE_API_KEY
+      ? { apiKey: TAILSCALE_API_KEY }
+      : null
+
+if (tailscaleAuth) {
   planes.set("tailscale", {
     client: new Tailscale({
+      ...tailscaleAuth,
       tailnet: TAILSCALE_TAILNET,
-      apiKey: TAILSCALE_API_KEY,
       baseUrl: TAILSCALE_API_URL
     }),
     target: TAILSCALE_TAILNET === "-" ? "Default tailnet" : TAILSCALE_TAILNET

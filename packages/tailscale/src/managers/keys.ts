@@ -53,6 +53,9 @@ export class TailscaleKeyOps implements KeyOps {
    * lasts 90 days. A description holds up to 50 letters, digits, hyphens and
    * spaces.
    *
+   * Tags are optional with an API access token and required with an OAuth
+   * client.
+   *
    * @remarks
    * Risk: **write**. Anyone holding the secret can add a machine to the
    * tailnet with the key's tags.
