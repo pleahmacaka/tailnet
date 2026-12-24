@@ -105,7 +105,7 @@ const confirmations = $derived({
       <input type="hidden" name="id" value={user.id} />
       <label class="flex flex-col gap-1 text-sm">
         <span class="font-medium">Role</span>
-        <select name="role" class="select w-full" value={user.role}>
+        <select name="role" class="select select-sm w-full" value={user.role}>
           {#each ASSIGNABLE_ROLES as role (role)}
             <option value={role}>{ROLES[role]}</option>
           {/each}
@@ -127,7 +127,7 @@ const confirmations = $derived({
 {:else if task === "delete" && kind === "headscale" && user.machineCount}
   <Dialog open {onclose} title="{user.label} still owns machines">
     <p class="text-sm">
-      Delete or tag the {plural(user.machineCount, "machine")} first.
+      {plural(user.machineCount, "machine")} to delete or tag first
     </p>
 
     {#snippet footer()}

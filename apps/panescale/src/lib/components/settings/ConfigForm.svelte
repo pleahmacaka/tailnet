@@ -7,6 +7,7 @@ import type {
 } from "#lib/server/headscale-config/index.ts"
 import type { SectionName } from "#lib/server/headscale-config/sections.ts"
 import { Submission } from "#lib/submit.svelte.ts"
+import CardForm from "./CardForm.svelte"
 import type { Draft } from "./draft.svelte.ts"
 import SaveBar from "./SaveBar.svelte"
 
@@ -16,8 +17,9 @@ let {
   payload,
   locked,
   restart,
-  standalone = false,
-  children
+  cards = false,
+  children,
+  beside
 }: {
   section: SectionName
   draft: Draft<T>
@@ -26,10 +28,14 @@ let {
   /** Why nothing here can be changed, or null when it can. */
   locked: string | null
   restart: RestartState
-  /** What it holds are panels, not fields inside one. */
-  standalone?: boolean
+  /** What it holds are whole cards, not fields inside one. */
+  cards?: boolean
   children: Snippet
+  /** Cards next to those, which are not part of this form. */
+  beside?: Snippet
 } = $props()
+
+const LABEL = "Review and save"
 
 let review = $state<ConfigReview | null>(null)
 
@@ -57,27 +63,39 @@ const applying = new Submission({
   />
 {/snippet}
 
-<form
-  method="POST"
-  action="?/review"
-  class={["flex flex-col", standalone ? "gap-2.5" : "gap-5"]}
-  {@attach checking.attach}
->
-  {@render fields()}
-  {@render children()}
+{#if cards}
+  <CardForm
+    action="?/review"
+    submission={checking}
+    {draft}
+    label={LABEL}
+    canSave={locked === null}
+    {fields}
+    {children}
+    {beside}
+  />
+{:else}
+  <form
+    method="POST"
+    action="?/review"
+    class="flex flex-col gap-1.5"
+    {@attach checking.attach}
+  >
+    {@render fields()}
+    {@render children()}
 
-  {#if locked === null}
-    <SaveBar
-      {standalone}
-      dirty={draft.dirty}
-      stale={draft.stale}
-      busy={checking.busy}
-      reason={checking.reason}
-      label="Review and save"
-      ondiscard={() => draft.reset()}
-    />
-  {/if}
-</form>
+    {#if locked === null}
+      <SaveBar
+        dirty={draft.dirty}
+        stale={draft.stale}
+        busy={checking.busy}
+        reason={checking.reason}
+        label={LABEL}
+        ondiscard={() => draft.reset()}
+      />
+    {/if}
+  </form>
+{/if}
 
 <Dialog
   open={review !== null}

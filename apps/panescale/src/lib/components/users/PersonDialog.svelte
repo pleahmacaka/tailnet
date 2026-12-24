@@ -79,7 +79,7 @@ function finish(done: UserTask) {
     onsuccess={finish}
   />
 {:else}
-  <Dialog open {onclose} title={person.label} description={person.name}>
+  <Dialog open {onclose} title={person.label} description={person.name === person.label ? "" : person.name}>
     {#snippet lead()}
       <Avatar {person} size="lg" />
     {/snippet}

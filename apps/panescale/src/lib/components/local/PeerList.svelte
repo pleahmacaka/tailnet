@@ -31,10 +31,10 @@ const detail = (connection: Connection) => {
 }
 </script>
 
-<ul class="flex flex-col gap-1.5">
+<ul class="@container flex flex-col gap-1.5">
   {#each peers as peer (peer.id)}
     <li
-      class="tile grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_7rem_4rem]"
+      class="tile grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 @lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_6rem_auto]"
     >
       <div class="min-w-0">
         <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -72,7 +72,7 @@ const detail = (connection: Connection) => {
         <p class="truncate text-xs text-faint">{detail(peer.connection)}</p>
       </div>
 
-      <p class="flex gap-3 text-xs text-faint sm:flex-col sm:gap-0.5">
+      <p class="flex justify-end gap-3 text-xs text-faint @lg:flex-col @lg:gap-0.5">
         <span class="flex items-center gap-1">
           <ArrowDown class="size-3" aria-label="Received" />{bytes(peer.rxBytes)}
         </span>
@@ -81,9 +81,12 @@ const detail = (connection: Connection) => {
         </span>
       </p>
 
-      {#if canPing && peer.online && peer.addresses[0]}
-        <div class="max-sm:col-start-2 max-sm:row-start-1">
-          <PingButton name={peer.name} ip={peer.addresses[0]} />
+      <!-- there without a button as well, so the columns stay where they are -->
+      {#if canPing}
+        <div class="flex min-w-14 justify-end @max-lg:col-start-2 @max-lg:row-start-1">
+          {#if peer.online && peer.addresses[0]}
+            <PingButton name={peer.name} ip={peer.addresses[0]} />
+          {/if}
         </div>
       {/if}
     </li>

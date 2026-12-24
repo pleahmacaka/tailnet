@@ -197,15 +197,16 @@ onMount(() => () => {
   </section>
 {/if}
 
+<div class="@container">
 <div
   class={[
-    "grid items-start gap-2.5",
-    stage === "edit" && "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+    "grid grid-cols-1 items-start gap-2.5",
+    stage === "edit" && "@3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
   ]}
 >
   <section
     bind:this={panel}
-    class="panel min-w-0 overflow-hidden pb-2"
+    class="panel min-w-0 overflow-hidden"
   >
     <form method="POST" action="?/review" {@attach submission.attach}>
       <input type="hidden" name="policy" value={draft} />
@@ -350,7 +351,7 @@ onMount(() => () => {
 
   {#if stage === "edit"}
     <section
-      class="panel min-w-0 xl:max-h-[calc(100dvh-3.875rem)] xl:overflow-y-auto"
+      class="panel min-w-0 @3xl:max-h-[calc(100dvh-3.875rem)] @3xl:overflow-y-auto"
       aria-label="Overview of the policy"
     >
       <header class="px-5 pt-4 pb-3">
@@ -368,6 +369,7 @@ onMount(() => () => {
       </div>
     </section>
   {/if}
+</div>
 </div>
 
 {#if !readOnly}

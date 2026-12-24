@@ -6,7 +6,7 @@ import { tick } from "svelte"
 let {
   values = $bindable(),
   label,
-  hideLabel = false,
+  nested = false,
   hint = "",
   none = "",
   entry,
@@ -16,7 +16,8 @@ let {
 }: {
   values: string[]
   label: string
-  hideLabel?: boolean
+  /** It is inside a tile already, or needs none. */
+  nested?: boolean
   hint?: string
   /** What an empty list means. */
   none?: string
@@ -47,24 +48,43 @@ async function remove(index: number) {
 }
 </script>
 
-<div role="group" aria-labelledby="{id}-label" class="flex flex-col gap-2">
-  <div class={[hideLabel && "sr-only"]}>
+<div
+  role="group"
+  aria-labelledby="{id}-label"
+  aria-describedby={hint ? `${id}-hint` : undefined}
+  class={["flex flex-col gap-1.5", !nested && "tile px-4 py-2"]}
+>
+  <div class="flex min-h-8 items-center gap-3">
     <p id="{id}-label" class="text-sm font-medium">{label}</p>
-    {#if hint}
-      <p class="text-sm text-faint">{hint}</p>
+    <p id="{id}-hint" class="min-w-0 flex-1 text-sm text-faint">
+      {hint}
+    </p>
+    {#if none && !values.length}
+      <p class="text-sm text-faint">{none}</p>
+    {/if}
+    {#if !disabled}
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm -mr-2 shrink-0 gap-1"
+        aria-label="Add {entry}"
+        onclick={add}
+      >
+        <Plus class="size-4" />
+        Add
+      </button>
     {/if}
   </div>
 
   {#if values.length}
-    <ul bind:this={rows} class="flex flex-col gap-2">
+    <ul bind:this={rows} class={["flex flex-col gap-1.5", !nested && "pb-1"]}>
       {#each values as _, index (index)}
-        <li class="flex max-w-lg items-center gap-2">
+        <li class="flex items-center gap-1">
           <input
             bind:value={values[index]}
             {disabled}
             {placeholder}
             list={suggestions.length ? `${id}-suggestions` : undefined}
-            class="input input-sm min-w-0 flex-1"
+            class="input input-sm disabled:text-soft min-w-0 flex-1"
             aria-label="{label}, {entry} {index + 1}"
             autocomplete="off"
             autocapitalize="off"
@@ -83,15 +103,6 @@ async function remove(index: number) {
         </li>
       {/each}
     </ul>
-  {:else if none}
-    <p class="text-sm text-faint">{none}</p>
-  {/if}
-
-  {#if !disabled}
-    <button type="button" class="btn btn-sm self-start gap-1" onclick={add}>
-      <Plus class="size-4" />
-      Add {entry}
-    </button>
   {/if}
 
   {#if suggestions.length}

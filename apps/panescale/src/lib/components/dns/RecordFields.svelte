@@ -10,14 +10,14 @@ let {
 </script>
 
 {#if records.length}
-  <ul class="flex flex-col gap-3 sm:gap-2">
+  <ul class="@container flex flex-col gap-1.5">
     {#each records as record, index (index)}
-      <li class="flex items-start gap-2">
-        <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-[3fr_2fr]">
+      <li class="tile flex items-start gap-1 px-4 py-2">
+        <div class="grid min-w-0 flex-1 gap-1.5 @sm:grid-cols-[3fr_2fr]">
           <input
             bind:value={record.name}
             {disabled}
-            class="input input-sm w-full"
+            class="input input-sm disabled:text-soft w-full"
             placeholder="grafana.example.net"
             aria-label="Name of record {index + 1}"
             autocomplete="off"
@@ -27,7 +27,7 @@ let {
           <input
             bind:value={record.value}
             {disabled}
-            class="input input-sm w-full"
+            class="input input-sm disabled:text-soft w-full"
             placeholder="100.64.0.3"
             aria-label="Address of record {index + 1}"
             autocomplete="off"
@@ -53,7 +53,7 @@ let {
 {#if !disabled}
   <button
     type="button"
-    class="btn btn-sm self-start gap-1"
+    class="btn btn-sm mt-2.5 self-start gap-1"
     onclick={() => records.push({ name: "", type: "A", value: "" })}
   >
     <Plus class="size-4" />

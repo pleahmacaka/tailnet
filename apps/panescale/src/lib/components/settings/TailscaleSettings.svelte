@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte"
 import Section from "#lib/components/layout/Section.svelte"
 import {
   KEY_DAYS,
@@ -6,19 +7,22 @@ import {
   type TailnetForm
 } from "#lib/settings/tailnet.ts"
 import { Submission } from "#lib/submit.svelte.ts"
+import CardForm from "./CardForm.svelte"
 import { Draft } from "./draft.svelte.ts"
-import SaveBar from "./SaveBar.svelte"
+import SelectField from "./SelectField.svelte"
 import TextField from "./TextField.svelte"
 import ToggleField from "./ToggleField.svelte"
 
 let {
   settings,
   policyElsewhere,
-  canWrite
+  canWrite,
+  beside
 }: {
   settings: TailnetForm
   policyElsewhere: boolean | null
   canWrite: boolean
+  beside: Snippet
 } = $props()
 
 const NAMES: Record<keyof TailnetForm, string> = {
@@ -55,16 +59,21 @@ const disabled = $derived(!canWrite)
   </p>
 {/if}
 
-<form
-  method="POST"
+<CardForm
   action="?/save"
-  class="flex flex-col gap-2.5"
-  {@attach saving.attach}
+  submission={saving}
+  {draft}
+  label="Save settings"
+  canSave={canWrite}
+  {beside}
 >
-  <input type="hidden" name="base" value={JSON.stringify(draft.base)} />
-  <input type="hidden" name="draft" value={JSON.stringify(draft.value)} />
+  {#snippet fields()}
+    <input type="hidden" name="base" value={JSON.stringify(draft.base)} />
+    <input type="hidden" name="draft" value={JSON.stringify(draft.value)} />
+  {/snippet}
 
   <Section title="Machines">
+    <div class="flex flex-col gap-1.5">
     {#if draft.value.devicesApprovalOn !== null}
       <ToggleField
         bind:checked={draft.value.devicesApprovalOn}
@@ -97,9 +106,11 @@ const disabled = $derived(!canWrite)
         {disabled}
       />
     {/if}
+    </div>
   </Section>
 
   <Section title="People">
+    <div class="flex flex-col gap-1.5">
     {#if draft.value.usersApprovalOn !== null}
       <ToggleField
         bind:checked={draft.value.usersApprovalOn}
@@ -108,18 +119,16 @@ const disabled = $derived(!canWrite)
       />
     {/if}
     {#if draft.value.usersRoleAllowedToJoinExternalTailnets !== null}
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-medium">May join other tailnets</span>
-        <select
-          bind:value={draft.value.usersRoleAllowedToJoinExternalTailnets}
-          {disabled}
-          class="select select-sm w-full max-w-48"
-        >
-          <option value="none">Nobody</option>
-          <option value="admin">Administrators</option>
-          <option value="member">Everyone</option>
-        </select>
-      </label>
+      <SelectField
+        bind:value={draft.value.usersRoleAllowedToJoinExternalTailnets}
+        label="May join other tailnets"
+        options={[
+          { value: "none", label: "Nobody" },
+          { value: "admin", label: "Administrators" },
+          { value: "member", label: "Everyone" }
+        ]}
+        {disabled}
+      />
     {/if}
     {#if draft.value.adminConsoleSessionTimeoutMinutes !== null}
       <TextField
@@ -133,9 +142,11 @@ const disabled = $derived(!canWrite)
         {disabled}
       />
     {/if}
+    </div>
   </Section>
 
   <Section title="Network">
+    <div class="flex flex-col gap-1.5">
     {#if draft.value.httpsEnabled !== null}
       <ToggleField
         bind:checked={draft.value.httpsEnabled}
@@ -152,19 +163,8 @@ const disabled = $derived(!canWrite)
       />
     {/if}
     {#if policyElsewhere}
-      <p class="text-sm text-soft">The access policy is managed elsewhere.</p>
+      <p class="mt-2 text-sm text-soft">The access policy is managed elsewhere.</p>
     {/if}
+    </div>
   </Section>
-
-  {#if canWrite}
-    <SaveBar
-      standalone
-      dirty={draft.dirty}
-      stale={draft.stale}
-      busy={saving.busy}
-      reason={saving.reason}
-      label="Save settings"
-      ondiscard={() => draft.reset()}
-    />
-  {/if}
-</form>
+</CardForm>

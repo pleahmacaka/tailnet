@@ -34,7 +34,7 @@ const shown = $derived(saving.busy ? !checked : checked)
 <form
   method="POST"
   {action}
-  class="tile flex items-center justify-between gap-4 px-4 py-3"
+  class="tile flex min-h-12 items-center justify-between gap-4 px-4 py-2"
   {@attach saving.attach}
 >
   {#if field}<input type="hidden" name="field" value={field} />{/if}
