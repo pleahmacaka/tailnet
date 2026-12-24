@@ -91,6 +91,51 @@ describe("the numbers", () => {
   })
 })
 
+describe("the machines listed first", () => {
+  const names = (nodes: TailnetNode[]) =>
+    overview(nodes).roster.map(({ name }) => name)
+
+  test("offline ones by when they left, then those with a problem", () => {
+    const listed = names([
+      headscaleNode({ id: "1", name: "fine" }),
+      headscaleNode({ id: "2", name: "soon", expires: inDays(2) }),
+      headscaleNode({
+        id: "3",
+        name: "long-gone",
+        online: false,
+        lastSeen: inDays(-9)
+      }),
+      headscaleNode({
+        id: "4",
+        name: "just-left",
+        online: false,
+        lastSeen: inDays(-1)
+      })
+    ])
+
+    expect(listed).toEqual(["just-left", "long-gone", "soon", "fine"])
+  })
+
+  test("offline ones leave half of the places to the others", () => {
+    const many = (count: number, online: boolean) =>
+      Array.from({ length: count }, (_, index) =>
+        headscaleNode({
+          id: `${online} ${index}`,
+          name: online ? "on" : "off",
+          online
+        })
+      )
+    const count = (listed: string[], name: string) =>
+      listed.filter(each => each === name).length
+
+    const crowded = names([...many(20, false), ...many(20, true)])
+    expect([count(crowded, "off"), count(crowded, "on")]).toEqual([4, 4])
+
+    const mostlyOff = names([...many(20, false), ...many(1, true)])
+    expect([count(mostlyOff, "off"), count(mostlyOff, "on")]).toEqual([7, 1])
+  })
+})
+
 describe("what needs attention", () => {
   test("the most pressing comes first", () => {
     const { attention } = overview(
@@ -168,6 +213,32 @@ describe("recent activity", () => {
         "Alice was added"
       ]
     )
+  })
+
+  test("many of a kind in a row are one event", () => {
+    const joined = Array.from({ length: 6 }, (_, index) =>
+      headscaleNode({
+        id: `${index}`,
+        name: `web-${index}`,
+        createdAt: inDays(-1 - index / 10)
+      })
+    )
+    const { activity } = overview(joined, {
+      keys: [
+        authKey({ id: "1", createdAt: inDays(-3) }),
+        authKey({ id: "2", createdAt: inDays(-3.5) }),
+        // too long ago to belong to the same occasion
+        authKey({ id: "3", createdAt: inDays(-30) })
+      ]
+    })
+
+    expect(
+      activity.map(({ subject, event, href }) => `${subject} ${event} ${href}`)
+    ).toEqual([
+      "web-0 and 5 others joined /headscale/machines",
+      "2 auth keys created /headscale/keys",
+      "Auth key for alice /headscale/keys"
+    ])
   })
 
   test("a connected machine did not go offline", () => {

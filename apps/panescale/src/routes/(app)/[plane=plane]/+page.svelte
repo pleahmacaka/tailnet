@@ -1,183 +1,132 @@
 <script lang="ts">
-import CircleCheck from "@lucide/svelte/icons/circle-check"
-import KeyRound from "@lucide/svelte/icons/key-round"
-import LogIn from "@lucide/svelte/icons/log-in"
-import Shield from "@lucide/svelte/icons/shield"
-import Unplug from "@lucide/svelte/icons/unplug"
-import UserPlus from "@lucide/svelte/icons/user-plus"
-import type { Snippet } from "svelte"
 import PageHeader from "#lib/components/layout/PageHeader.svelte"
 import Section from "#lib/components/layout/Section.svelte"
-import AttentionList from "#lib/components/machines/AttentionList.svelte"
-import Gauge from "#lib/components/ui/Gauge.svelte"
+import ActivityFeed from "#lib/components/overview/ActivityFeed.svelte"
+import AttentionRows from "#lib/components/overview/AttentionRows.svelte"
+import MachineRoster from "#lib/components/overview/MachineRoster.svelte"
+import StatCard from "#lib/components/overview/StatCard.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import { plural } from "#lib/tailnet/format.ts"
-import {
-  type Activity,
-  CONNECTED_MACHINES,
-  MACHINES_IN_NEED
-} from "#lib/tailnet/overview.ts"
+import { CONNECTED_MACHINES, MACHINES_IN_NEED } from "#lib/tailnet/overview.ts"
 
 const SHOWN_ATTENTION = 6
+const MIN_EVENTS = 6
 
 let { data } = $props()
 
-const kind = $derived(data.plane.kind)
+const base = $derived(`/${data.plane.kind}`)
 const overview = $derived(data.overview)
-const routes = $derived(overview.routes)
+const { machines, people, keys, routes, attention } = $derived(overview)
 
-const ICONS: Record<Activity["kind"], typeof LogIn> = {
-  joined: LogIn,
-  offline: Unplug,
-  person: UserPlus,
-  key: KeyRound,
-  policy: Shield
-}
+const pressing = $derived(attention.slice(0, SHOWN_ATTENTION))
+
+// one for every row beside them, and two in place of the second heading
+const events = $derived(
+  Math.max(
+    pressing.length + (pressing.length && 2) + overview.roster.length,
+    MIN_EVENTS
+  )
+)
+
+const share = ({ connected, total }: typeof machines, noun: string) =>
+  `${connected} of ${total} ${noun} connected`
 </script>
 
 <svelte:head><title>Overview | {data.plane.label} | PaneScale</title></svelte:head>
 
-{#snippet figure(title: string, href: string, content: Snippet)}
-  <a
-    {href}
-    class="panel flex min-h-44 flex-col gap-2 px-5 py-4 transition-colors hover:bg-base-200"
-  >
-    <h2 class="text-sm font-medium text-soft">{title}</h2>
-    <div class="flex flex-1 flex-col items-center justify-center">{@render content()}</div>
-  </a>
+{#snippet all(href: string, count: number)}
+  <a class="link text-xs text-soft" {href}>All {count}</a>
 {/snippet}
 
-{#snippet number(value: number)}
-  <p
-    class={["text-4xl font-semibold tracking-tight proportional-nums", !value && "text-faint"]}
-  >
-    {value}
-  </p>
-{/snippet}
+<PageHeader
+  title="Overview"
+  facts={[
+    { text: data.plane.target },
+    ...(attention.length || !machines.total ? [] : [{ text: "All good", tone: "success" as const }])
+  ]}
+/>
 
-{#snippet note(text: string)}
-  <p class="mt-1 text-center text-xs text-faint">{text}</p>
-{/snippet}
-
-{#snippet unreadable()}
-  {@render note("No permission")}
-{/snippet}
-
-{#snippet machines()}
-  <Gauge
-    value={overview.machines.connected}
-    total={overview.machines.total}
-    noun="machines"
-    caption="connected"
-  />
-{/snippet}
-
-{#snippet people()}
-  {#if overview.people}
-    <Gauge
-      value={overview.people.connected}
-      total={overview.people.total}
-      noun="people"
-      caption="connected"
-    />
-  {:else}
-    {@render unreadable()}
-  {/if}
-{/snippet}
-
-{#snippet keys()}
-  {#if overview.keys}
-    {@render number(overview.keys.active)}
-    <p class="mt-1 text-center text-xs text-faint">
-      {#if overview.keys.nextExpiry}
-        next expires <RelativeTime timestamp={overview.keys.nextExpiry} />
-      {:else if overview.keys.active}
+<div class="@container/page flex flex-col gap-2.5">
+  <div class="grid grid-cols-2 gap-2.5 @2xl/page:grid-cols-4">
+    <StatCard
+      title="Machines"
+      href="{base}/machines{CONNECTED_MACHINES}"
+      value={machines.connected}
+      total={machines.total}
+      label={share(machines, "machines")}
+    >
+      connected
+    </StatCard>
+    <StatCard
+      title="People"
+      href="{base}/users"
+      value={people && people.connected}
+      total={people?.total}
+      label={people ? share(people, "people") : undefined}
+    >
+      connected
+    </StatCard>
+    <StatCard title="Auth keys" href="{base}/keys" value={keys && keys.active}>
+      {#if keys?.nextExpiry}
+        next expires <RelativeTime timestamp={keys.nextExpiry} />
+      {:else if keys?.active}
         none expires
       {/if}
-    </p>
-  {:else}
-    {@render unreadable()}
-  {/if}
-{/snippet}
-
-{#snippet networks()}
-  {@render number(routes.approved)}
-  {#if routes.exitNodes}
-    {@render note(plural(routes.exitNodes, "exit node"))}
-  {/if}
-  {#if routes.waiting}
-    <p class="mt-0.5 text-center text-xs text-soft">
-      <span class="mr-0.5 inline-block size-1.5 rounded-full bg-warning align-middle"></span>
-      {routes.waiting} waiting
-    </p>
-  {/if}
-{/snippet}
-
-<PageHeader title="Overview" facts={[{ text: data.plane.target }]} />
-
-<div class="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-  {@render figure("Machines", `/${kind}/machines${CONNECTED_MACHINES}`, machines)}
-  {@render figure("People", `/${kind}/users`, people)}
-  {@render figure("Auth keys", `/${kind}/keys`, keys)}
-  {@render figure("Routes", `/${kind}/machines?filter=routers`, networks)}
-</div>
-
-<div class="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-  <Section title="Needs attention">
-    {#snippet action()}
-      {#if overview.attention.length > SHOWN_ATTENTION}
-        <a class="link text-xs" href="/{kind}/machines{MACHINES_IN_NEED}">
-          All {overview.attention.length}
-        </a>
+    </StatCard>
+    <StatCard
+      title="Routes"
+      href="{base}/machines?filter=routers"
+      value={routes.approved}
+    >
+      {#snippet aside()}
+        {#if routes.waiting}
+          <span class="mr-0.5 inline-block size-1.5 rounded-full bg-warning align-middle"></span>
+          {routes.waiting} waiting
+        {/if}
+      {/snippet}
+      {#if routes.exitNodes}
+        {plural(routes.exitNodes, "exit node")}
+      {:else}
+        approved
       {/if}
-    {/snippet}
+    </StatCard>
+  </div>
 
-    {#if overview.attention.length}
-      <ul class="entries">
-        {#each overview.attention.slice(0, SHOWN_ATTENTION) as item (item.id)}
-          <li>
-            <a
-              href={item.href}
-              class="tile flex h-full flex-col justify-center gap-0.5 px-4 py-2 transition-colors hover:bg-base-300/70"
-            >
-              <span class="truncate text-sm font-medium">{item.title}</span>
-              <AttentionList attention={item.reasons} compact />
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <p class="flex items-center gap-2 text-sm text-soft">
-        <CircleCheck class="size-4 shrink-0 text-success" />
-        All good
-      </p>
-    {/if}
-  </Section>
+  <div class="grid grid-cols-1 items-start gap-2.5 @4xl/page:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div class="flex min-w-0 flex-col gap-2.5">
+      {#if attention.length}
+        <Section title="Needs attention">
+          {#snippet action()}
+            {#if attention.length > SHOWN_ATTENTION}
+              {@render all(`${base}/machines${MACHINES_IN_NEED}`, attention.length)}
+            {/if}
+          {/snippet}
+          <AttentionRows items={pressing} />
+        </Section>
+      {/if}
 
-  <Section title="Recent activity">
-    {#if overview.activity.length}
-      <ul class="flex flex-col">
-        {#each overview.activity as item (item.id)}
-          {const Icon = $derived(ICONS[item.kind])}
-          <li>
-            <a
-              href={item.href}
-              class="-mx-2 flex min-h-10 items-center gap-3 rounded-field px-2 py-1.5 text-sm transition-colors hover:bg-base-200"
-            >
-              <Icon class="size-4 shrink-0 text-faint" />
-              <span class="min-w-0 flex-1 truncate">
-                <span class="font-medium">{item.subject}</span>
-                <span class="text-soft">{item.event}</span>
-              </span>
-              <span class="shrink-0 text-xs text-faint">
-                <RelativeTime timestamp={item.at} />
-              </span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <p class="text-sm text-faint">Nothing yet</p>
-    {/if}
-  </Section>
+      <Section title="Machines">
+        {#snippet action()}
+          {#if machines.total > overview.roster.length}
+            {@render all(`${base}/machines`, machines.total)}
+          {/if}
+        {/snippet}
+        {#if overview.roster.length}
+          <MachineRoster machines={overview.roster} base="{base}/machines" />
+        {:else}
+          <p class="text-sm text-faint">None yet</p>
+        {/if}
+      </Section>
+    </div>
+
+    <div class="grid grid-cols-1 self-stretch">
+      <Section title="Recent activity">
+        {#if overview.activity.length}
+          <ActivityFeed activity={overview.activity.slice(0, events)} />
+        {:else}
+          <p class="text-sm text-faint">Nothing yet</p>
+        {/if}
+      </Section>
+    </div>
+  </div>
 </div>
