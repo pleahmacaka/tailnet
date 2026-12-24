@@ -43,17 +43,21 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
     {href}
     class="panel flex min-h-44 flex-col gap-2 px-5 py-4 transition-colors hover:bg-base-200"
   >
-    <h2 class="text-sm font-semibold">{title}</h2>
+    <h2 class="text-sm font-medium text-soft">{title}</h2>
     <div class="flex flex-1 flex-col items-center justify-center">{@render content()}</div>
   </a>
 {/snippet}
 
 {#snippet number(value: number)}
-  <p class="text-4xl font-semibold tracking-tight proportional-nums">{value}</p>
+  <p
+    class={["text-4xl font-semibold tracking-tight proportional-nums", !value && "text-faint"]}
+  >
+    {value}
+  </p>
 {/snippet}
 
 {#snippet note(text: string)}
-  <p class="mt-1 text-center text-xs text-base-content/70">{text}</p>
+  <p class="mt-1 text-center text-xs text-faint">{text}</p>
 {/snippet}
 
 {#snippet unreadable()}
@@ -85,7 +89,7 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
 {#snippet keys()}
   {#if overview.keys}
     {@render number(overview.keys.active)}
-    <p class="mt-1 text-center text-xs text-base-content/70">
+    <p class="mt-1 text-center text-xs text-faint">
       {#if overview.keys.nextExpiry}
         Next one expires <RelativeTime timestamp={overview.keys.nextExpiry} />
       {:else}
@@ -99,17 +103,16 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
 
 {#snippet networks()}
   {@render number(routes.approved)}
-  {@render note(
-    [
-      routes.exitNodes ? plural(routes.exitNodes, "exit node") : "No exit node",
-      routes.waiting && `${routes.waiting} waiting for approval`
-    ]
-      .filter(Boolean)
-      .join(", ")
-  )}
+  {@render note(routes.exitNodes ? plural(routes.exitNodes, "exit node") : "No exit node")}
+  {#if routes.waiting}
+    <p class="mt-0.5 text-center text-xs text-soft">
+      <span class="mr-0.5 inline-block size-1.5 rounded-full bg-warning align-middle"></span>
+      {routes.waiting} waiting for approval
+    </p>
+  {/if}
 {/snippet}
 
-<PageHeader title="Overview" count="{PLANE_SUMMARIES[kind]}, {data.plane.target}" />
+<PageHeader title="Overview" facts={[{ text: PLANE_SUMMARIES[kind] }, { text: data.plane.target }]} />
 
 <div class="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
   {@render figure("Machines", `/${kind}/machines${CONNECTED_MACHINES}`, machines)}
@@ -143,7 +146,7 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
         {/each}
       </ul>
     {:else}
-      <p class="flex items-center gap-2 text-sm text-base-content/70">
+      <p class="flex items-center gap-2 text-sm text-soft">
         <CircleCheck class="size-4 shrink-0 text-success" />
         Nothing to approve, renew or fix.
       </p>
@@ -163,12 +166,12 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
               href={item.href}
               class="-mx-2 flex min-h-10 items-center gap-3 rounded-field px-2 py-1.5 text-sm transition-colors hover:bg-base-200"
             >
-              <Icon class="size-4 shrink-0 text-base-content/70" />
+              <Icon class="size-4 shrink-0 text-faint" />
               <span class="min-w-0 flex-1 truncate">
                 <span class="font-medium">{item.subject}</span>
-                <span class="text-base-content/70">{item.event}</span>
+                <span class="text-soft">{item.event}</span>
               </span>
-              <span class="shrink-0 text-xs text-base-content/70">
+              <span class="shrink-0 text-xs text-faint">
                 <RelativeTime timestamp={item.at} />
               </span>
             </a>
@@ -176,7 +179,7 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
         {/each}
       </ul>
     {:else}
-      <p class="text-sm text-base-content/70">Nothing has happened here yet.</p>
+      <p class="text-sm text-faint">Nothing has happened here yet.</p>
     {/if}
   </Section>
 </div>

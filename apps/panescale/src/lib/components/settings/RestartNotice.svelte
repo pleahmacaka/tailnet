@@ -19,7 +19,7 @@ const submission = new Submission()
     <RotateCw class="mt-0.5 size-5 shrink-0 text-warning" />
     <div class="min-w-0 flex-1 basis-60">
       <h2 class="text-sm font-semibold">Headscale has to be restarted</h2>
-      <p class="mt-1 text-sm break-words text-base-content/70">
+      <p class="mt-1 text-sm break-words text-soft">
         {restart.certain
           ? `${path} changed after the server started, so it still runs with older settings than the ones below.`
           : `Settings were saved to ${path}. The server reads that file only when it starts.`}

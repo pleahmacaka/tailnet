@@ -13,7 +13,7 @@ const isRefused = $derived(
   class="flex flex-col gap-4 panel p-6"
 >
   <h1 class="text-base font-semibold break-words">{page.error?.message}</h1>
-  <p class="text-sm text-base-content/70">
+  <p class="text-sm text-soft">
     {#if isRefused}
       Ask whoever runs PaneScale to add this account to OIDC_ADMINS or
       OIDC_VIEWERS, or use another one.

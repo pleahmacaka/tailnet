@@ -95,7 +95,7 @@ const submit: SubmitFunction = () => {
     {/if}
 
     {#if data.hasPassword && data.provider}
-      <div class="flex items-center gap-3 text-xs text-base-content/70">
+      <div class="flex items-center gap-3 text-xs text-faint">
         <span class="h-px flex-1 bg-base-300"></span>
         or
         <span class="h-px flex-1 bg-base-300"></span>

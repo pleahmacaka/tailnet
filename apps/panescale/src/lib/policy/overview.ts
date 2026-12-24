@@ -269,7 +269,7 @@ export function readPolicy(text: string): PolicyOverview {
     ],
     attributes: items(property(root, "nodeAttrs")).map(node => ({
       ...span(node),
-      name: strings(property(node, "target")).join(", "),
+      name: strings(property(node, "target")).join("\n"),
       entries: [
         ...strings(property(node, "attr")),
         ...details(node, {}, ["target", "attr"])

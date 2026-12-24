@@ -63,8 +63,12 @@ export function osName(os: string) {
   return OS_NAMES[os.toLowerCase()] ?? os
 }
 
+/** The word alone, for where the number looks different. */
+export const nounFor = (count: number, noun: string) =>
+  count === 1 ? noun : `${noun}s`
+
 export function plural(count: number, noun: string) {
-  return `${count} ${noun}${count === 1 ? "" : "s"}`
+  return `${count} ${nounFor(count, noun)}`
 }
 
 export function bytes(count: number) {

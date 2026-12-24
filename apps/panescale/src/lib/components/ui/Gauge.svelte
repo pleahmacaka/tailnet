@@ -53,8 +53,8 @@ const dashes = (part: number) => `${LENGTH * SWEEP * part} ${LENGTH}`
     aria-hidden="true"
   >
     <p class="pt-1 text-3xl leading-none font-semibold tracking-tight">
-      {value}<span class="text-sm font-normal tracking-normal text-base-content/70">/{total}</span>
+      {value}<span class="text-sm font-normal tracking-normal text-faint">/{total}</span>
     </p>
-    <p class="absolute bottom-1.5 text-xs text-base-content/70">{caption}</p>
+    <p class="absolute bottom-1.5 text-xs text-faint">{caption}</p>
   </div>
 </div>

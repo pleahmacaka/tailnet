@@ -64,7 +64,7 @@ let { dns = $bindable(), disabled }: { dns: DnsSettings; disabled: boolean } =
   hint="Sends lookups below a domain to nameservers of its own, such as an office resolver behind a subnet route."
 >
   {#if !dns.splitDns.length}
-    <p class="text-sm text-base-content/70">
+    <p class="text-sm text-soft">
       No split domains. Every lookup goes to the global nameservers.
     </p>
   {/if}

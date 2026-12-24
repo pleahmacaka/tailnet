@@ -51,7 +51,7 @@ function mount(parent: HTMLElement) {
   {/if}
 </div>
 {#if !readOnly}
-  <p {id} class="px-4 pt-3 pb-1 text-xs text-base-content/70">
+  <p {id} class="px-4 pt-3 pb-1 text-xs text-faint">
     Tab indents. Press Escape and then Tab to leave the editor.
   </p>
 {/if}

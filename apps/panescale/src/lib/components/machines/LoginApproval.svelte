@@ -49,7 +49,7 @@ function finish() {
       spellcheck="false"
       bind:value={pasted}
     />
-    <span class="text-base-content/70">
+    <span class="text-faint">
       {canAnswer
         ? "The URL of an SSH check works here too, and so does the id alone."
         : "The id at the end of it is enough too."}

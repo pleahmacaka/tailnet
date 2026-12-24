@@ -19,7 +19,7 @@ const VIEWS = [
         "flex size-7 items-center justify-center rounded-full transition-colors pointer-coarse:size-10",
         view.current === key
           ? "bg-base-300 text-base-content"
-          : "text-base-content/70 hover:text-base-content"
+          : "text-faint hover:text-base-content"
       ]}
       aria-pressed={view.current === key}
       aria-label={label}

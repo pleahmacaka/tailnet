@@ -16,14 +16,14 @@ const changes = $derived(form && "changes" in form ? form.changes : undefined)
 </svelte:head>
 
 {#if data.kind === "tailscale"}
-  <PageHeader title="Settings" count="Applies to the whole tailnet" />
+  <PageHeader title="Settings" hint="Applies to the whole tailnet" />
   <TailscaleSettings
     settings={data.settings}
     policyElsewhere={data.policyElsewhere}
     canWrite={data.canWrite}
   />
 {:else}
-  <PageHeader title="Settings" count="The Headscale server behind this tailnet" />
+  <PageHeader title="Settings" hint="The Headscale server behind this tailnet" />
   <ServerStatus server={data.server} />
 
   {#if data.config.status === "ready"}

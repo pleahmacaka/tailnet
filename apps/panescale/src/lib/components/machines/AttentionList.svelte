@@ -42,7 +42,7 @@ const TONES: Record<Attention["kind"], string> = {
       {const Icon = $derived(ICONS[reason.kind])}
       <li
         class={[
-          "flex items-center gap-1 text-xs text-base-content/70",
+          "flex items-center gap-1 text-xs text-soft",
           compact && (iconOnly ? "relative z-1 shrink-0" : "min-w-0")
         ]}
         title={compact ? reason.label : undefined}

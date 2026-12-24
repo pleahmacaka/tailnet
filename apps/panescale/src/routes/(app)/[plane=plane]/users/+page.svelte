@@ -8,7 +8,7 @@ import CreateUser from "#lib/components/users/CreateUser.svelte"
 import type { UserTask } from "#lib/components/users/tasks.ts"
 import UserRow from "#lib/components/users/UserRow.svelte"
 import UserTaskDialog from "#lib/components/users/UserTaskDialog.svelte"
-import { plural } from "#lib/tailnet/format.ts"
+import { nounFor } from "#lib/tailnet/format.ts"
 import type { UserView } from "#lib/tailnet/users.ts"
 import { getViewChoice } from "#lib/view.svelte.ts"
 
@@ -25,22 +25,18 @@ let task = $state<{ name: UserTask; user: UserView } | null>(null)
 const waiting = $derived(
   data.users.filter(user => user.status === "needs-approval").length
 )
-
-const count = $derived(
-  [
-    plural(data.users.length, "user"),
-    waiting && `${waiting} waiting for approval`
-  ]
-    .filter(Boolean)
-    .join(", ")
-)
 </script>
 
 <svelte:head><title>Users | {data.plane.label} | PaneScale</title></svelte:head>
 
 <PageHeader
   title="Users"
-  {count}
+  facts={[
+    { count: data.users.length, text: nounFor(data.users.length, "user") },
+    ...(waiting
+      ? [{ count: waiting, text: "waiting for approval", tone: "warning" as const }]
+      : [])
+  ]}
   hint={kind === "tailscale"
     ? "People join through your identity provider or an invitation from Tailscale's own console. Here you decide what they may do."
     : ""}

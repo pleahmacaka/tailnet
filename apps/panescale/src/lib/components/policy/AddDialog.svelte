@@ -165,7 +165,7 @@ function submit(event: SubmitEvent) {
           autocapitalize="off"
           spellcheck="false"
         />
-        <span class="text-xs text-base-content/70">
+        <span class="text-xs text-faint">
           A name that is not in the policy yet is added.
         </span>
       </label>

@@ -109,7 +109,7 @@ const applying = new Submission({
             line.kind === "added" ? "bg-success/12" : "bg-error/10"
           ]}
         >
-          <span class="pr-2 text-right text-base-content/70">{line.line}</span>
+          <span class="pr-2 text-right text-faint">{line.line}</span>
           <span
             class={[
               "text-center font-semibold",
@@ -132,7 +132,7 @@ const applying = new Submission({
   {/if}
 
   {#snippet footer()}
-    <span class="flex-1 text-sm text-base-content/70" role="status">
+    <span class="flex-1 text-sm text-soft" role="status">
       {applying.busy && restart.command
         ? "Restarting Headscale and waiting for it to answer..."
         : ""}

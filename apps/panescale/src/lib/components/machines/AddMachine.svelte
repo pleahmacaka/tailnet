@@ -53,7 +53,7 @@ const ways = [
     {/if}
 
     {#if way === "key"}
-      <p class="text-sm text-base-content/70">
+      <p class="text-sm text-soft">
         A key lets a machine join without anyone signing in on it.
         {#if kind === "tailscale"}
           To sign in instead, run <code class="text-base-content">tailscale up</code>

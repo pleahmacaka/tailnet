@@ -9,12 +9,16 @@ let { facts }: { facts: Fact[] } = $props()
     <div class="grid gap-x-4 gap-y-0.5 sm:grid-cols-[2fr_3fr]">
       <dt class="min-w-0">
         <span class="font-medium">{fact.label}</span>
-        <code class="block text-xs break-all text-base-content/70">{fact.key}</code>
+        <code class="block text-xs break-all text-faint">{fact.key}</code>
       </dt>
       <dd class="min-w-0">
-        <span class="break-words">{fact.value}</span>
+        <span class="flex flex-wrap gap-x-4">
+          {#each [fact.value].flat() as value (value)}
+            <span class="min-w-0 break-words">{value}</span>
+          {/each}
+        </span>
         {#if fact.hint}
-          <span class="block text-base-content/70">{fact.hint}</span>
+          <span class="block text-faint">{fact.hint}</span>
         {/if}
       </dd>
     </div>

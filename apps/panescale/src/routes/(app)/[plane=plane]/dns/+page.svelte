@@ -13,7 +13,7 @@ let { data } = $props()
 
 <PageHeader
   title="DNS"
-  count={data.source === "api"
+  hint={data.source === "api"
     ? "Applies to every machine that accepts DNS settings"
     : "From Headscale's config file. Applies to every machine that accepts DNS settings"}
 />

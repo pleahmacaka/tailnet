@@ -25,11 +25,11 @@ const POLICY = {
 <Section title="Server">
   <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
     <div>
-      <dt class="text-base-content/70">Version</dt>
+      <dt class="text-faint">Version</dt>
       <dd class="font-medium">{server.version ?? "Unknown"}</dd>
     </div>
     <div>
-      <dt class="text-base-content/70">Database</dt>
+      <dt class="text-faint">Database</dt>
       <dd class={["font-medium", server.database === false && "text-error"]}>
         {server.database === null
           ? "Unknown"
@@ -37,7 +37,7 @@ const POLICY = {
       </dd>
     </div>
     <div>
-      <dt class="text-base-content/70">Access control policy</dt>
+      <dt class="text-faint">Access control policy</dt>
       <dd class="font-medium">
         {server.policyMode ? POLICY[server.policyMode] : "Unknown"}
       </dd>

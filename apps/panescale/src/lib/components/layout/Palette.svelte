@@ -1,7 +1,9 @@
 <script lang="ts">
 import MonitorDot from "@lucide/svelte/icons/monitor-dot"
 import Search from "@lucide/svelte/icons/search"
+import User from "@lucide/svelte/icons/user"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
+import Meta from "#lib/components/ui/Meta.svelte"
 import Avatar from "#lib/components/users/Avatar.svelte"
 import { PAGE_GROUPS, pageHref } from "#lib/pages.ts"
 import {
@@ -40,7 +42,7 @@ const pages = $derived.by<PaletteEntry[]>(() => {
           id: `${kind} page ${path}`,
           group: "Pages" as const,
           label: title,
-          detail: "",
+          details: [],
           plane: kind,
           icon,
           href: pageHref(kind, path)
@@ -51,7 +53,7 @@ const pages = $derived.by<PaletteEntry[]>(() => {
       id: "local",
       group: "Pages" as const,
       label: "This machine",
-      detail: "",
+      details: [],
       words: ["daemon"],
       plane: null,
       icon: MonitorDot,
@@ -124,10 +126,10 @@ function move(event: KeyboardEvent) {
 >
   <div class="modal-box flex max-w-xl flex-col bg-base-100 p-0 max-sm:w-[calc(100%-1.5rem)]">
     <label class="flex items-center gap-3 px-5 py-4">
-      <Search class="size-4 shrink-0 text-base-content/70" />
+      <Search class="size-4 shrink-0 text-soft" />
       <!-- svelte-ignore a11y_autofocus -->
       <input
-        class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-base-content/60"
+        class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-faint"
         placeholder="Jump to a page, machine or person"
         role="combobox"
         aria-label="Search pages, machines and people"
@@ -153,11 +155,11 @@ function move(event: KeyboardEvent) {
     >
       {#each found as entry, position (entry.id)}
         {#if entry.group !== found[position - 1]?.group}
-          <p class="px-3 pt-2 pb-1 text-xs font-semibold text-base-content/70" role="presentation">
+          <p class="px-3 pt-2 pb-1 text-xs font-semibold text-faint" role="presentation">
             {entry.group}
           </p>
         {/if}
-        {const Icon = $derived(entry.icon)}
+        {const Icon = $derived(entry.person ? User : entry.icon)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
           id={optionId(entry)}
@@ -173,7 +175,7 @@ function move(event: KeyboardEvent) {
           onclick={() => choose(entry)}
         >
           <span class="flex size-5 shrink-0 items-center justify-center">
-            {#if entry.person}
+            {#if entry.person?.picture}
               <Avatar person={entry.person} size="xs" />
             {:else if entry.online !== undefined}
               <span
@@ -182,27 +184,29 @@ function move(event: KeyboardEvent) {
                 aria-label={entry.online ? "Connected" : "Offline"}
               ></span>
             {:else if Icon}
-              <Icon class="size-4 text-base-content/70" />
+              <Icon class="size-4 text-soft" />
             {/if}
           </span>
-          <span class="shrink-0 font-medium">{entry.label}</span>
-          <span class="min-w-0 flex-1 truncate text-xs text-base-content/70">{entry.detail}</span>
+          <span class={["shrink-0 font-medium", entry.online === false && "text-soft"]}>
+            {entry.label}
+          </span>
+          <span class="min-w-0 flex-1 text-xs"><Meta items={entry.details} /></span>
           {#if entry.plane && planes.length > 1}
-            <span class="flex items-center gap-2 text-xs text-base-content/70">
+            <span class="flex items-center gap-2 text-xs text-faint">
               {PLANE_LABELS[entry.plane]}
               <PlaneMark kind={entry.plane} class="size-4 text-accent" />
             </span>
           {/if}
         </div>
       {:else}
-        <p class="px-3 py-6 text-center text-sm text-base-content/70">
+        <p class="px-3 py-6 text-center text-sm text-soft">
           {index || failed ? "Nothing matches" : "Searching"}
         </p>
       {/each}
     </div>
 
     {#if failed || index?.missing.length}
-      <p class="flex items-center gap-2 px-5 pt-1 pb-4 text-xs text-base-content/70" role="status">
+      <p class="flex items-center gap-2 px-5 pt-1 pb-4 text-xs text-soft" role="status">
         <span class="size-2 shrink-0 rounded-full bg-warning"></span>
         {#if failed}
           Machines and people could not be loaded, so only pages are found.

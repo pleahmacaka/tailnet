@@ -46,7 +46,7 @@ const saving = new Submission({
 <RestartNotice {restart} {path} {canWrite} />
 
 {#if settingsLock}
-  <p class="panel px-5 py-4 text-sm text-base-content/70">
+  <p class="panel px-5 py-4 text-sm text-soft">
     {settingsLock}
   </p>
 {/if}
@@ -69,7 +69,7 @@ const saving = new Submission({
       : "Names that point at any address, for services that are not machines on the tailnet."}
   >
     {#if records.locked && canWrite && records.locked !== locked}
-      <p class="text-sm break-words text-base-content/70">{records.locked}</p>
+      <p class="text-sm break-words text-soft">{records.locked}</p>
     {/if}
     <RecordFields bind:records={names.value} disabled={recordsLock !== null} />
     {#if records.file && recordsLock === null}

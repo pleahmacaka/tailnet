@@ -66,7 +66,7 @@ function add() {
         <li>
           <button
             type="button"
-            class="flex items-center gap-1 rounded-selector border border-dashed border-base-content/30 px-2 py-0.5 text-sm text-base-content/80 hover:border-accent hover:text-accent"
+            class="flex items-center gap-1 rounded-selector border border-dashed border-base-content/30 px-2 py-0.5 text-sm text-soft hover:border-accent hover:text-accent"
             onclick={() => (value = [...value, tag])}
             aria-label="Add {tag}"
           >
@@ -94,7 +94,7 @@ function add() {
       <button type="button" class="btn btn-sm join-item" onclick={add}>Add</button>
     </div>
   {:else if !known.length}
-    <p class="text-sm text-base-content/70">
+    <p class="text-sm text-faint">
       The policy defines no tags yet. Add them under tagOwners in
       <a class="link" href="/{kind}/access">access control</a> first.
     </p>

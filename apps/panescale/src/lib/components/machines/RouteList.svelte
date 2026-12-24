@@ -67,19 +67,22 @@ function askBefore({ approved, isExit, key }: RouteView) {
             {route.isExit ? "Exit node" : route.key}
           </p>
           {#if route.isExit}
-            <p class="text-sm text-base-content/70">
+            <p class="text-sm text-faint">
               Lets others send all their internet traffic through it ({route.prefixes.join(
                 " and "
               )})
             </p>
           {/if}
           <Status tone={TONES[route.state]}>
-            {describe(route)}{#if route.servedBy}, <a
-                class="link"
-                href="{base}/{route.servedBy.id}">{route.servedBy.name}</a
-              >
-              is serving it
-            {/if}
+            <span class="flex flex-wrap gap-x-3">
+              {describe(route)}
+              {#if route.servedBy}
+                <span>
+                  Served by
+                  <a class="link" href="{base}/{route.servedBy.id}">{route.servedBy.name}</a>
+                </span>
+              {/if}
+            </span>
           </Status>
         </div>
         {#if editable}
@@ -95,7 +98,7 @@ function askBefore({ approved, isExit, key }: RouteView) {
     {/each}
   </ul>
 {:else}
-  <p class="text-sm text-base-content/70">
+  <p class="text-sm text-soft">
     It advertises none. That is set on the machine, for example with
     <code class="text-base-content">tailscale set --advertise-routes=192.168.1.0/24</code>
     or <code class="text-base-content">--advertise-exit-node</code>.

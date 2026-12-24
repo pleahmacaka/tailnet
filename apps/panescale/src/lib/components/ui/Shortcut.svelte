@@ -15,7 +15,7 @@ onMount(() => {
 
 <kbd
   class={[
-    "rounded-selector bg-base-300/70 px-1.5 text-[0.6875rem] leading-5 whitespace-nowrap text-base-content/70 pointer-coarse:hidden",
+    "rounded-selector bg-base-300/50 px-1.5 text-[0.6875rem] leading-5 whitespace-nowrap text-faint pointer-coarse:hidden",
     className
   ]}
   aria-hidden="true">{label ?? shortcutLabel(key, false)}</kbd

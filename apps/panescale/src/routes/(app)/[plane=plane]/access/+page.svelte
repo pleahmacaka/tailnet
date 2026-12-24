@@ -18,11 +18,11 @@ let template = $state<string | null>(null)
 
 <PageHeader
   title="Access control"
-  count="One policy decides who can reach what across the whole tailnet"
+  hint="One policy decides who can reach what across the whole tailnet"
 />
 
 {#snippet switchMode(first: string)}
-  <ol class="mt-3 list-decimal space-y-1 pl-5 text-sm text-base-content/70">
+  <ol class="mt-3 list-decimal space-y-1 pl-5 text-sm text-soft">
     <li>{first}</li>
     <li>
       Set <code>policy.mode</code> to <code>database</code> in Headscale's config
@@ -59,12 +59,12 @@ let template = $state<string | null>(null)
   />
 {:else if current.kind === "file"}
   <section class="flex items-start gap-3 panel p-5">
-    <FileLock2 class="mt-0.5 size-5 shrink-0 text-base-content/70" />
+    <FileLock2 class="mt-0.5 size-5 shrink-0 text-soft" />
     <div class="min-w-0">
       <h2 class="text-sm font-semibold">
         Headscale reads this policy from a file, so it is read-only here
       </h2>
-      <p class="mt-1 text-sm text-base-content/70">
+      <p class="mt-1 text-sm text-soft">
         Edit the file on the server and restart Headscale, or send it a HUP signal
         to load the file again. To edit the policy here instead:
       </p>
@@ -84,7 +84,7 @@ let template = $state<string | null>(null)
       <h2 class="text-sm font-semibold">
         There is no policy, so every machine can reach every other one
       </h2>
-      <p class="mt-1 text-sm text-base-content/70">
+      <p class="mt-1 text-sm text-soft">
         Headscale is set to read its policy from a file, but
         <code>policy.path</code> names none or the file is empty. To write a policy
         here:
@@ -107,7 +107,7 @@ let template = $state<string | null>(null)
         <h2 class="text-sm font-semibold">
           There is no policy yet, so every machine can reach every other one
         </h2>
-        <p class="mt-1 text-sm text-base-content/70">
+        <p class="mt-1 text-sm text-soft">
           {data.canWrite
             ? "Start from one of these and change it before you save. Nothing applies until then."
             : "An administrator can add one here."}
@@ -120,7 +120,7 @@ let template = $state<string | null>(null)
           <li class="tile flex flex-col gap-3 p-4">
             <div class="flex-1">
               <h3 class="text-sm font-semibold">{option.title}</h3>
-              <p class="mt-1 text-sm text-base-content/70">{option.summary}</p>
+              <p class="mt-1 text-sm text-faint">{option.summary}</p>
             </div>
             <button
               type="button"

@@ -57,7 +57,7 @@ const raw = $derived(
 {#snippet fact(label: string, value: string, title = "")}
   {#if value}
     <div class="flex flex-col">
-      <dt class="text-xs text-base-content/70">{label}</dt>
+      <dt class="text-xs text-faint">{label}</dt>
       <dd class="text-sm break-words" title={title || undefined}>{value}</dd>
     </div>
   {/if}
@@ -66,7 +66,7 @@ const raw = $derived(
 <header class="panel flex flex-col gap-3 px-5 py-4">
   <a
     href={base}
-    class="flex items-center gap-1.5 self-start text-sm text-base-content/70 hover:text-base-content"
+    class="flex items-center gap-1.5 self-start text-sm text-soft hover:text-base-content"
   >
     <ArrowLeft class="size-4" />
     Machines
@@ -75,7 +75,7 @@ const raw = $derived(
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div class="flex min-w-0 flex-col gap-1.5">
       <h1 class="text-xl font-semibold tracking-tight break-words">{machine.name}</h1>
-      <p class="flex flex-wrap items-center gap-x-2 text-sm text-base-content/70">
+      <p class="flex flex-wrap items-center gap-x-2 text-sm text-soft">
         <span
           class={[
             "size-2 rounded-full",
@@ -85,7 +85,10 @@ const raw = $derived(
         {#if machine.online}
           Connected
         {:else if machine.lastSeen}
-          <span>Offline, last seen <RelativeTime timestamp={machine.lastSeen} /></span>
+          Offline
+          <span class="ml-1 text-faint">
+            Last seen <RelativeTime timestamp={machine.lastSeen} />
+          </span>
         {:else}
           Never seen
         {/if}
@@ -140,7 +143,7 @@ const raw = $derived(
     <Section title="Overview">
       <dl class="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-1">
         <div class="flex flex-col">
-          <dt class="text-xs text-base-content/70">Belongs to</dt>
+          <dt class="text-xs text-faint">Belongs to</dt>
           <dd class="text-sm break-words">
             {#if machine.owner}
               <PersonButton person={machine.owner} {kind} />
@@ -152,12 +155,20 @@ const raw = $derived(
         {#if machine.hostname !== machine.name}
           {@render fact("Name it reports", machine.hostname)}
         {/if}
-        {@render fact("System", osName(machine.os))}
+        {#if machine.os}
+          <div class="flex flex-col">
+            <dt class="text-xs text-faint">System</dt>
+            <dd class="flex items-center gap-1.5 text-sm">
+              <SystemIcon os={machine.os} />
+              {osName(machine.os)}
+            </dd>
+          </div>
+        {/if}
         {#if data.system}
           {@render fact("System version", data.system.osVersion)}
         {/if}
         {@render fact("Client", shortVersion(machine.clientVersion), machine.clientVersion)}
-        {@render fact("Lifetime", machine.ephemeral ? "Ephemeral, removed once it goes offline" : "")}
+        {@render fact("Lifetime", machine.ephemeral ? "Removed once it goes offline" : "")}
         {@render fact("Joined", machine.createdAt ? dateTime(machine.createdAt) : "")}
         {@render fact("Joined with", data.details.registeredWith)}
         {@render fact("Auth key", data.details.authKey)}
@@ -171,7 +182,7 @@ const raw = $derived(
           <p class="text-sm">PaneScale runs on this machine.</p>
         {:else}
           {#if host.connection === "idle"}
-            <p class="text-sm text-base-content/70">
+            <p class="text-sm text-soft">
               No traffic between the two right now, so there is no path to show.
             </p>
           {/if}
@@ -195,7 +206,7 @@ const raw = $derived(
     >
       <RouteList {machine} {base} {editable} />
       {#if data.policy.autoApprovesRoutes && machine.routes.length && editable}
-        <p class="text-sm text-base-content/70">
+        <p class="text-sm text-soft">
           The policy approves some routes on its own, so one you turn off here can
           come back.
         </p>

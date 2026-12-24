@@ -78,7 +78,7 @@ function edit() {
       {/each}
     </div>
   {:else}
-    <p class="text-sm text-base-content/70">
+    <p class="text-sm text-soft">
       None. Rules match it as a machine of {machine.owner?.name ?? "its owner"}.
     </p>
   {/if}

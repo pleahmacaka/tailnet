@@ -15,28 +15,28 @@ let {
 <section
   class="flex items-start gap-3 panel p-5"
 >
-  <FileQuestionMark class="mt-0.5 size-5 shrink-0 text-base-content/70" />
+  <FileQuestionMark class="mt-0.5 size-5 shrink-0 text-soft" />
   <div class="flex min-w-0 flex-col gap-2 text-sm">
     {#if config.status === "unreadable"}
       <h2 class="font-semibold">PaneScale cannot read Headscale's config file</h2>
-      <p class="break-words text-base-content/70">{config.reason}</p>
+      <p class="break-words text-soft">{config.reason}</p>
     {:else}
       <h2 class="font-semibold">PaneScale does not know Headscale's config file</h2>
-      <p class="text-base-content/70">
+      <p class="text-soft">
         Headscale has no API for these settings, only its config file. With two
         environment variables, PaneScale can {unlocks}:
       </p>
       <dl class="flex flex-col gap-2">
         <div>
           <dt class="font-medium break-all">HEADSCALE_CONFIG_PATH</dt>
-          <dd class="text-base-content/70">
+          <dd class="text-soft">
             The path of <code>config.yaml</code>, as this process sees it. Shows the
             settings, and lets you change them when the file is writable.
           </dd>
         </div>
         <div>
           <dt class="font-medium break-all">HEADSCALE_RESTART</dt>
-          <dd class="text-base-content/70">
+          <dd class="text-soft">
             How to restart the server, which is when it reads the file:
             <code class="break-all">docker:headscale</code>,
             <code class="break-all">systemd:headscale</code> or

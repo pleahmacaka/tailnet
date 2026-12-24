@@ -43,10 +43,10 @@ const id = $props.id()
       spellcheck="false"
     />
     {#if suffix}
-      <span class="text-sm text-base-content/70">{suffix}</span>
+      <span class="text-sm text-faint">{suffix}</span>
     {/if}
   </span>
   {#if hint}
-    <span id="{id}-hint" class="text-sm text-base-content/70">{hint}</span>
+    <span id="{id}-hint" class="text-sm text-faint">{hint}</span>
   {/if}
 </div>

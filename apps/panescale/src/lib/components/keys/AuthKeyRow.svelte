@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { ControlPlaneKind } from "@tailnet/core"
+import Badge from "#lib/components/ui/Badge.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
 import Status from "#lib/components/ui/Status.svelte"
@@ -48,15 +49,18 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
   class="key tile grid items-center gap-x-4 gap-y-1 px-4 py-2"
 >
   <div class="which min-w-0">
-    <p class="truncate text-sm font-medium" title={key.preview}>
+    <p
+      class={["truncate text-sm font-medium", key.state !== "active" && "text-soft"]}
+      title={key.preview}
+    >
       {key.description || key.preview}
     </p>
     {#if key.description}
-      <p class="truncate text-xs text-base-content/70">{key.preview}</p>
+      <p class="truncate text-xs text-faint">{key.preview}</p>
     {/if}
   </div>
 
-  <div class="for flex min-w-0 flex-wrap items-center gap-1 text-sm">
+  <div class="for flex min-w-0 flex-wrap items-center gap-1 text-sm text-soft">
     {#if key.tags.length}
       {#each key.tags as tag (tag)}
         <Tag {tag} />
@@ -64,20 +68,22 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
     {:else if key.owner}
       <PersonButton person={key.owner} {kind} />
     {:else}
-      <span class="text-base-content/70">Unknown owner</span>
+      <span class="text-faint">Unknown owner</span>
     {/if}
   </div>
 
-  <div class="traits text-sm text-base-content/70">{badges.join(", ")}</div>
+  <div class="traits flex gap-1">
+    {#each badges as badge (badge)}<Badge label={badge} />{/each}
+  </div>
 
-  <div class="made text-sm text-base-content/70">
+  <div class="made text-sm text-faint">
     Created <RelativeTime timestamp={key.createdAt} fallback="at some point" />
   </div>
 
   <div class="state text-sm">
     <Status tone={key.state === "active" ? "success" : "off"}>{STATES[key.state]}</Status>
     {#if key.state === "active"}
-      <p class="text-base-content/70">
+      <p class="text-faint">
         {#if key.expires}
           Expires <RelativeTime timestamp={key.expires} />
         {:else}

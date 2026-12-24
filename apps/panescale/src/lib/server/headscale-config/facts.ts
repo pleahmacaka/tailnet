@@ -6,7 +6,8 @@ export interface Fact {
   label: string
   /** Where it lives in the config file. */
   key: string
-  value: string
+  /** One value, or several that belong together. */
+  value: string | string[]
   hint?: string
 }
 
@@ -28,11 +29,17 @@ type Config = Record<string, unknown>
 export function configFacts(config: Config): ConfigFacts {
   const at = (key: string) => getIn(config, key.split("."))
 
-  const text = (key: string, fallback = "") => {
-    const value = at(key)
-    const shown = Array.isArray(value) ? value.join(", ") : String(value ?? "")
+  const text = (key: string, fallback = "") =>
+    hideCredentials(String(at(key) ?? "")) || fallback
 
-    return hideCredentials(shown) || fallback
+  /** What is in a list, which may also be a single value on its own. */
+  const list = (key: string, fallback: string[]) => {
+    const values = [at(key) ?? []]
+      .flat()
+      .map(value => hideCredentials(String(value)))
+      .filter(Boolean)
+
+    return values.length ? values : fallback
   }
 
   const isOn = (key: string, fallback: boolean) => {
@@ -81,7 +88,10 @@ export function configFacts(config: Config): ConfigFacts {
       {
         label: "Built-in relay",
         key,
-        value: `On, as region ${text("derp.server.region_id", "0")} (${text("derp.server.region_name", "no name")})`
+        value: [
+          "On",
+          `Region ${text("derp.server.region_id", "0")} (${text("derp.server.region_name", "no name")})`
+        ]
       },
       fact("STUN address", "derp.server.stun_listen_addr", "Not set")
     ]
@@ -95,7 +105,10 @@ export function configFacts(config: Config): ConfigFacts {
         {
           label: "Database server",
           key: "database.postgres.host",
-          value: `${text("database.postgres.host", "Not set")}, database ${text("database.postgres.name", "Not set")}`
+          value: [
+            text("database.postgres.host", "Not set"),
+            `Database ${text("database.postgres.name", "Not set")}`
+          ]
         }
       ]
     }
@@ -130,7 +143,11 @@ export function configFacts(config: Config): ConfigFacts {
       ? [
           fact("Provider", "oidc.issuer", ""),
           fact("Client ID", "oidc.client_id", "Not set"),
-          fact("Scopes", "oidc.scope", "openid, profile, email"),
+          {
+            label: "Scopes",
+            key: "oidc.scope",
+            value: list("oidc.scope", ["openid", "profile", "email"])
+          },
           {
             label: "Verified email required",
             key: "oidc.email_verified_required",
@@ -145,7 +162,11 @@ export function configFacts(config: Config): ConfigFacts {
       : [],
     relays: [
       ...embeddedRelay(),
-      fact("Relay files", "derp.paths", "None"),
+      {
+        label: "Relay files",
+        key: "derp.paths",
+        value: list("derp.paths", ["None"])
+      },
       fact("Update every", "derp.update_frequency", "3h")
     ],
     storage: [

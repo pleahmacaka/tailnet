@@ -11,7 +11,7 @@ import MachineTaskDialog from "#lib/components/machines/MachineTaskDialog.svelte
 import MachineToolbar from "#lib/components/machines/MachineToolbar.svelte"
 import type { MachineTask } from "#lib/components/machines/tasks.ts"
 import EmptyState from "#lib/components/ui/EmptyState.svelte"
-import { plural } from "#lib/tailnet/format.ts"
+import { nounFor } from "#lib/tailnet/format.ts"
 import {
   type MachineQuery,
   readMachineQuery,
@@ -107,7 +107,10 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
 
 <PageHeader
   title="Machines"
-  count="{plural(data.machines.length, 'machine')}, {connected} connected"
+  facts={[
+    { count: data.machines.length, text: nounFor(data.machines.length, "machine") },
+    { count: connected, text: "connected", tone: connected ? "success" : undefined }
+  ]}
 >
   {#snippet action()}
     {#if data.canWrite}
@@ -126,7 +129,7 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
   {#if shown.length}
       {#if data.canWrite && selectable.length}
         <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1">
-          <label class="flex items-center gap-4 text-sm text-base-content/70">
+          <label class="flex items-center gap-4 text-sm text-soft">
             <input
               type="checkbox"
               class="checkbox checkbox-sm"

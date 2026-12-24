@@ -30,7 +30,7 @@ const saving = new Submission({ onsuccess: () => onclose() })
         spellcheck="false"
         class="input w-full"
       />
-      <span class="text-base-content/70">
+      <span class="text-faint">
         Lowercase letters, digits and dashes.
       </span>
     </label>

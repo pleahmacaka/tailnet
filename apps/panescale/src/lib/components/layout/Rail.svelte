@@ -19,7 +19,7 @@ const section = $derived(page.route.id?.split("/")[3] ?? "")
 </script>
 
 {#snippet heading(title: string)}
-  <h2 class="px-2.5 pb-1.5 text-xs font-semibold max-md:hidden">{title}</h2>
+  <h2 class="px-2.5 pb-1.5 text-xs font-medium text-faint max-md:hidden">{title}</h2>
 {/snippet}
 
 <!-- small screens have room for one of the two, and "always" keeps the icon -->
@@ -31,7 +31,7 @@ const section = $derived(page.route.id?.split("/")[3] ?? "")
       "flex items-center gap-2.5 rounded-field px-2.5 py-2 text-sm whitespace-nowrap transition-colors max-md:min-h-11 max-md:justify-center max-md:px-1 max-md:text-[0.8125rem]",
       isActive(href)
         ? "bg-base-200 font-medium"
-        : "text-base-content/70 hover:bg-base-200/60 hover:text-base-content"
+        : "text-soft hover:bg-base-200/60 hover:text-base-content"
     ]}
   >
     <Icon
@@ -68,9 +68,9 @@ const section = $derived(page.route.id?.split("/")[3] ?? "")
             >
               <PlaneMark kind={plane.kind} class="size-5 text-accent" />
               <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium">{plane.label}</span>
+                <span class={["block text-sm font-medium", !open && "text-soft"]}>{plane.label}</span>
                 <span
-                  class="block truncate text-xs text-base-content/70 max-md:hidden"
+                  class={["block truncate text-xs max-md:hidden", open ? "text-soft" : "text-faint"]}
                   title={plane.target}
                 >
                   {plane.target}

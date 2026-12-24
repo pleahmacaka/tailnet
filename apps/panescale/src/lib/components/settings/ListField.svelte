@@ -51,7 +51,7 @@ async function remove(index: number) {
   <div class={[hideLabel && "sr-only"]}>
     <p id="{id}-label" class="text-sm font-medium">{label}</p>
     {#if hint}
-      <p class="text-sm text-base-content/70">{hint}</p>
+      <p class="text-sm text-faint">{hint}</p>
     {/if}
   </div>
 
@@ -84,7 +84,7 @@ async function remove(index: number) {
       {/each}
     </ul>
   {:else if none}
-    <p class="text-sm text-base-content/70">{none}</p>
+    <p class="text-sm text-faint">{none}</p>
   {/if}
 
   {#if !disabled}

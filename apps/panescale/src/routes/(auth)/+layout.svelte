@@ -12,7 +12,7 @@ let { children } = $props()
       <PanelsTopLeft class="size-9 text-accent" />
       <div>
         <p class="text-lg leading-tight font-semibold tracking-tight">PaneScale</p>
-        <p class="text-sm text-base-content/70">
+        <p class="text-sm text-faint">
           Dashboard for Headscale and Tailscale
         </p>
       </div>

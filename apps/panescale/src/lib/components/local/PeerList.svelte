@@ -1,6 +1,8 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down"
 import ArrowUp from "@lucide/svelte/icons/arrow-up"
+import Meta from "#lib/components/ui/Meta.svelte"
+import SystemIcon from "#lib/components/ui/SystemIcon.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
 import type { Connection, PeerView } from "#lib/tailnet/devices.ts"
 import { bytes } from "#lib/tailnet/format.ts"
@@ -41,26 +43,34 @@ const detail = (connection: Connection) => {
             ]}
           ></span>
           {#if peer.href}
-            <a href={peer.href} class="link-hover truncate text-sm font-medium">{peer.name}</a>
+            <a
+              href={peer.href}
+              class={["link-hover truncate text-sm font-medium", !peer.online && "text-soft"]}
+            >
+              {peer.name}
+            </a>
           {:else}
-            <span class="truncate text-sm font-medium">{peer.name}</span>
+            <span class={["truncate text-sm font-medium", !peer.online && "text-soft"]}>
+              {peer.name}
+            </span>
           {/if}
+          <span class="text-faint"><SystemIcon os={peer.os} label /></span>
           {#each peer.tags as tag (tag)}<Tag {tag} />{/each}
           {#if peer.isExitNode}
             <span class="badge badge-accent badge-sm">Exit node in use</span>
           {/if}
         </p>
-        <p class="mt-0.5 truncate text-xs text-base-content/70">
-          {[peer.addresses[0], peer.owner, peer.os].filter(Boolean).join(", ")}
+        <p class="mt-0.5 truncate text-xs text-soft">
+          <Meta items={[peer.addresses[0], peer.owner]} />
         </p>
       </div>
 
       <div class="min-w-0">
-        <p class="text-sm">{LABELS[peer.connection.kind]}</p>
-        <p class="truncate text-xs text-base-content/70">{detail(peer.connection)}</p>
+        <p class={["text-sm", peer.online ? "text-soft" : "text-faint"]}>{LABELS[peer.connection.kind]}</p>
+        <p class="truncate text-xs text-faint">{detail(peer.connection)}</p>
       </div>
 
-      <p class="flex gap-3 text-xs text-base-content/70 sm:flex-col sm:gap-0.5">
+      <p class="flex gap-3 text-xs text-faint sm:flex-col sm:gap-0.5">
         <span class="flex items-center gap-1">
           <ArrowDown class="size-3" aria-label="Received" />{bytes(peer.rxBytes)}
         </span>

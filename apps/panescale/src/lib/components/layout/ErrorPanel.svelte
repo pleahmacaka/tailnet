@@ -19,7 +19,7 @@ const HINTS: Record<NonNullable<App.Error["kind"]>, string> = {
     <div class="flex min-w-0 flex-col gap-2">
       <h1 class="text-base font-semibold break-words">{page.error?.message}</h1>
       {#if page.error?.kind}
-        <p class="text-sm text-base-content/70">{HINTS[page.error.kind]}</p>
+        <p class="text-sm text-soft">{HINTS[page.error.kind]}</p>
       {/if}
       <a class="btn btn-sm mt-2 self-start" href={page.url.pathname}>Try again</a>
     </div>

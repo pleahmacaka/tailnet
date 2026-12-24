@@ -172,7 +172,7 @@ onMount(() => () => {
             ? "The policy was removed from the server while you were editing"
             : "Someone else changed the policy while you were editing"}
         </h2>
-        <p class="mt-1 text-sm text-base-content/70">
+        <p class="mt-1 text-sm text-soft">
           Nothing was saved and your text is still here. This is what changed on
           the server since you opened it.
         </p>
@@ -222,7 +222,7 @@ onMount(() => () => {
           <h2 class="text-sm font-semibold">
             {stage === "review" ? "What changes" : "Policy text"}
           </h2>
-          <p class="text-xs text-base-content/70">
+          <p class="text-xs text-faint">
             {#if readOnly}
               Read-only
             {:else if base.policy === null}
@@ -360,7 +360,7 @@ onMount(() => () => {
     >
       <header class="px-5 pt-4 pb-3">
         <h2 class="text-sm font-semibold">At a glance</h2>
-        <p class="text-xs text-base-content/70">
+        <p class="text-xs text-faint">
           {overview.problems.length
             ? "Parts are missing because the text has a syntax error."
             : "Read from the text. Select an entry to find it there."}

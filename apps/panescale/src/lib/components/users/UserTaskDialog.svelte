@@ -110,7 +110,7 @@ const confirmations = $derived({
             <option value={role}>{ROLES[role]}</option>
           {/each}
         </select>
-        <span class="text-base-content/70">
+        <span class="text-faint">
           Decides what they can change in the tailnet, not which machines they
           reach. An admin can change everything except the owner.
         </span>

@@ -24,7 +24,7 @@ const entries = [
     id: "machines",
     group: "Pages" as const,
     label: "Machines",
-    detail: "",
+    details: [],
     plane: "headscale" as const,
     href: "/headscale/machines"
   },

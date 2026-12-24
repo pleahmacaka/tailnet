@@ -21,7 +21,9 @@ const DOTS = {
 }
 </script>
 
-<span class="flex items-start gap-2 text-sm text-base-content/70">
+<span
+  class={["flex items-start gap-2 text-sm", tone === "off" ? "text-faint" : "text-soft"]}
+>
   <span class={["mt-1.5 size-2 shrink-0 rounded-full", DOTS[tone]]}></span>
   <span class="min-w-0">{@render children()}</span>
 </span>

@@ -115,12 +115,3 @@ export function toUserViews(
     }))
     .sort((a, b) => a.label.localeCompare(b.label))
 }
-
-/** Two letters for people without a picture. */
-export function initials(label: string): string {
-  const words = label.split(/[\s._-]+/).filter(Boolean)
-  const [first = "", second = ""] = words
-  const letters = second ? first.slice(0, 1) + second.slice(0, 1) : first
-
-  return letters.slice(0, 2).toUpperCase()
-}

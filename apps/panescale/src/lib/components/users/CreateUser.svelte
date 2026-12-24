@@ -32,12 +32,12 @@ const extras = [
       <label class="flex flex-col gap-1 text-sm">
         <span class="font-medium">
           {field.label}
-          <span class="font-normal text-base-content/70">(optional)</span>
+          <span class="font-normal text-faint">(optional)</span>
         </span>
         <input name={field.name} type={field.type} class="input w-full" />
       </label>
     {/each}
-    <p class="text-sm text-base-content/70">
+    <p class="text-sm text-soft">
       Headscale has no way to change these three later, only the name.
     </p>
   </form>

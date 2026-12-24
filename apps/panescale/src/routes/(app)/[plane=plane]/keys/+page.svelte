@@ -38,7 +38,8 @@ function toggleInactive() {
 
 <PageHeader
   title="Auth keys"
-  count="{active.length} active. Machines join with one of these without anyone signing in."
+  facts={[{ count: active.length, text: "active", tone: active.length ? "success" : undefined }]}
+  hint="Machines join with one of these without anyone signing in."
 >
   {#snippet action()}
     {#if data.canWrite}
@@ -53,7 +54,7 @@ function toggleInactive() {
 {#if data.keys.length}
   <div class="panel p-2">
     {#if inactive}
-      <label class="flex items-center gap-2.5 self-start px-4 pt-2 pb-3.5 text-sm text-base-content/70">
+      <label class="flex items-center gap-2.5 self-start px-4 pt-2 pb-3.5 text-sm text-soft">
         <input
           type="checkbox"
           class="checkbox checkbox-sm"
@@ -123,6 +124,6 @@ function toggleInactive() {
     confirmLabel={task.name === "revoke" ? "Revoke key" : "Delete key"}
     fields={{ id: task.key.id }}
   >
-    <p class="text-sm break-all text-base-content/70">{task.key.preview}</p>
+    <p class="text-sm break-all text-soft">{task.key.preview}</p>
   </ConfirmDialog>
 {/if}

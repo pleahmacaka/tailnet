@@ -51,7 +51,7 @@ const levels = $derived(
 
 <RestartNotice restart={config.restart} path={config.path} {canWrite} />
 
-<p class="panel px-5 py-4 text-sm text-base-content/70">
+<p class="panel px-5 py-4 text-sm text-soft">
   Read from <code class="break-all">{config.path}</code>.
   {locked ?? "Settings without a field have to be changed in that file."}
   Environment variables on the server that start with <code>HEADSCALE_</code> win
@@ -134,13 +134,13 @@ const levels = $derived(
         placeholder="/headscale"
         {disabled}
       />
-      <p class="text-sm text-base-content/70">
+      <p class="text-sm text-soft">
         Someone has to pass every list that is not empty. This applies the next time
         they sign in and does not remove machines that already joined.
       </p>
     </ConfigForm>
   {:else}
-    <p class="text-sm text-base-content/70">
+    <p class="text-sm text-soft">
       To use one, add an <code>oidc</code> section to the config file.
     </p>
   {/if}
@@ -183,7 +183,7 @@ const levels = $derived(
           <option value={level}>{level}</option>
         {/each}
       </select>
-      <span class="text-sm text-base-content/70">
+      <span class="text-sm text-faint">
         Info is right for normal use. Debug and trace write a lot.
       </span>
     </label>

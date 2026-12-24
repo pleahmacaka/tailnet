@@ -48,7 +48,7 @@ let {
     {/each}
   </ul>
 {:else}
-  <p class="text-sm text-base-content/70">No extra records.</p>
+  <p class="text-sm text-faint">No extra records.</p>
 {/if}
 {#if !disabled}
   <button

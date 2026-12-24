@@ -24,5 +24,5 @@ const isTag = (name: string) => /^tag:[^:]+$/.test(name)
     {/each}
   </ul>
 {:else}
-  <span class="text-xs text-base-content/70">{none}</span>
+  <span class="text-xs text-faint">{none}</span>
 {/if}

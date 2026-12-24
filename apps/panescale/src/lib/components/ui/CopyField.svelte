@@ -26,7 +26,7 @@ let shown = $state(untrack(() => reveal))
 
 <div class="flex min-w-0 flex-col gap-1">
   {#if label}
-    <span class="text-xs font-medium text-base-content/70">{label}</span>
+    <span class="text-xs font-medium text-soft">{label}</span>
   {/if}
   <div
     class="flex items-center tile gap-2 py-1.5 pr-1.5 pl-3"

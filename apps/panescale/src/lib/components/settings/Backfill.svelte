@@ -9,7 +9,7 @@ let { changes }: { changes: string[] | undefined } = $props()
   title="Missing addresses"
   hint="Only needed after the IPv4 or IPv6 range was added or removed in the config file."
 >
-  <p class="text-sm text-base-content/70">
+  <p class="text-sm text-soft">
     Machines keep the addresses they joined with. After a range was added, this
     gives each machine an address from it. After a range was removed, machines lose
     the address they had in it.

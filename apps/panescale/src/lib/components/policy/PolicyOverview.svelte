@@ -51,7 +51,7 @@ function expectations(test: PolicyTest): [string, string[]][] {
 {#snippet jump(span: Span, name: string)}
   <button
     type="button"
-    class="text-left text-xs font-medium break-all underline decoration-base-content/30 underline-offset-2 hover:decoration-current"
+    class="text-left text-xs font-medium break-all whitespace-pre-line underline decoration-base-content/30 underline-offset-2 hover:decoration-current"
     title="Show in the editor"
     onclick={() => onshow(span)}
   >
@@ -61,7 +61,7 @@ function expectations(test: PolicyTest): [string, string[]][] {
 
 {#snippet lists(entries: NamedList[], name: string, content: string, none = "nobody")}
   <table class="w-full table-fixed text-left align-top">
-    <thead class="text-xs text-base-content/70">
+    <thead class="text-xs text-faint">
       <tr>
         <th class="w-2/5 pb-1 font-normal" scope="col">{name}</th>
         <th class="pb-1 font-normal" scope="col">{content}</th>
@@ -82,7 +82,7 @@ function expectations(test: PolicyTest): [string, string[]][] {
 
 {#snippet rules(entries: PolicyRule[])}
   <table class="w-full table-fixed text-left">
-    <thead class="text-xs text-base-content/70">
+    <thead class="text-xs text-faint">
       <tr>
         <th class="w-16 pb-1 font-normal" scope="col">Rule</th>
         <th class="pb-1 font-normal" scope="col">From</th>
@@ -99,8 +99,8 @@ function expectations(test: PolicyTest): [string, string[]][] {
           <td class="py-1">
             <Names names={rule.destinations} none="nothing" />
             {#if rule.details.length}
-              <p class="mt-1 text-xs break-words text-base-content/70">
-                {rule.details.join("; ")}
+              <p class="mt-1 text-xs break-words whitespace-pre-line text-faint">
+                {rule.details.join("\n")}
               </p>
             {/if}
           </td>
@@ -187,7 +187,7 @@ function expectations(test: PolicyTest): [string, string[]][] {
     count={overview.tests.length}
   >
     <table class="w-full table-fixed text-left">
-      <thead class="text-xs text-base-content/70">
+      <thead class="text-xs text-faint">
         <tr>
           <th class="w-2/5 pb-1 font-normal" scope="col">From</th>
           <th class="pb-1 font-normal" scope="col">Expected</th>
@@ -198,15 +198,14 @@ function expectations(test: PolicyTest): [string, string[]][] {
           <tr class="align-top">
             <th class="py-1 pr-3 font-normal" scope="row">
               {@render jump(test, test.source)}
-              <span class="block text-xs text-base-content/70">
-                {test.kind === "ssh" ? "SSH" : ""}
-                {test.details.join("; ")}
-              </span>
+              <span class="block text-xs whitespace-pre-line text-faint"
+                >{[test.kind === "ssh" && "SSH", ...test.details].filter(Boolean).join("\n")}</span
+              >
             </th>
             <td class="py-1 text-xs">
               {#each expectations(test) as [word, names] (word)}
                   <div class="mb-1 flex flex-wrap items-center gap-1">
-                    <span class="text-base-content/70">{word}</span>
+                    <span class="text-faint">{word}</span>
                     <Names {names} />
                   </div>
               {/each}

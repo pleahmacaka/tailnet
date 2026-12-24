@@ -10,6 +10,7 @@ import PrefSwitch from "#lib/components/local/PrefSwitch.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import ConfirmButton from "#lib/components/ui/ConfirmButton.svelte"
 import CopyField from "#lib/components/ui/CopyField.svelte"
+import Meta from "#lib/components/ui/Meta.svelte"
 import Status from "#lib/components/ui/Status.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
@@ -44,21 +45,21 @@ let choice = $state<string | null>(null)
 <div class="flex flex-col gap-2.5">
   <PageHeader
     title="This machine"
-    count="The Tailscale daemon next to PaneScale, asked directly"
+    hint="The Tailscale daemon next to PaneScale, asked directly"
   />
 
   {#if !data.reachable}
     <section class="flex items-start gap-3 panel p-5">
-      <Unplug class="mt-0.5 size-5 shrink-0 text-base-content/70" />
+      <Unplug class="mt-0.5 size-5 shrink-0 text-soft" />
       <div class="flex min-w-0 flex-col gap-3 text-sm">
         <h2 class="font-semibold">No Tailscale daemon here</h2>
-        <p class="text-base-content/70">
+        <p class="text-soft">
           This page shows the machine PaneScale runs on, if that machine is on a
           tailnet itself. The rest of PaneScale works without it.
         </p>
         <p class="break-words">{data.reason}</p>
-        <p class="text-base-content/70">To use this page:</p>
-        <ul class="ml-4 flex list-disc flex-col gap-1 text-base-content/70">
+        <p class="text-soft">To use this page:</p>
+        <ul class="ml-4 flex list-disc flex-col gap-1 text-soft">
           <li>
             Install Tailscale and start its service, usually with
             <code class="text-base-content">sudo systemctl start tailscaled</code>.
@@ -82,7 +83,7 @@ let choice = $state<string | null>(null)
         <div class="min-w-0">
           <h2 class="truncate text-base font-semibold">{data.self.name || "Not on a tailnet"}</h2>
           {#if data.self.dnsName}
-            <p class="truncate text-sm text-base-content/70">{data.self.dnsName}</p>
+            <p class="truncate text-sm text-faint">{data.self.dnsName}</p>
           {/if}
           {#if data.self.tags.length}
             <p class="mt-2 flex flex-wrap gap-1">
@@ -93,7 +94,7 @@ let choice = $state<string | null>(null)
 
         <dl class="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:flex sm:flex-wrap">
           <div>
-            <dt class="text-xs text-base-content/70">State</dt>
+            <dt class="text-xs text-faint">State</dt>
             <dd class="flex items-center gap-2 font-medium">
               <span class={["size-2 rounded-full bg-current", state?.tone]}></span>
               {state?.label ?? data.backend.state}
@@ -101,24 +102,24 @@ let choice = $state<string | null>(null)
           </div>
           {#if data.backend.tailnet}
             <div>
-              <dt class="text-xs text-base-content/70">Tailnet</dt>
+              <dt class="text-xs text-faint">Tailnet</dt>
               <dd>{data.backend.tailnet}</dd>
             </div>
           {/if}
           {#if data.backend.magicDnsSuffix}
             <div>
-              <dt class="text-xs text-base-content/70">MagicDNS suffix</dt>
+              <dt class="text-xs text-faint">MagicDNS suffix</dt>
               <dd>{data.backend.magicDnsSuffix}</dd>
             </div>
           {/if}
           {#if data.self.relay}
             <div>
-              <dt class="text-xs text-base-content/70">Nearest relay</dt>
+              <dt class="text-xs text-faint">Nearest relay</dt>
               <dd>{data.self.relay}</dd>
             </div>
           {/if}
           <div>
-            <dt class="text-xs text-base-content/70">Tailscale</dt>
+            <dt class="text-xs text-faint">Tailscale</dt>
             <dd>{data.backend.version}</dd>
           </div>
         </dl>
@@ -139,9 +140,9 @@ let choice = $state<string | null>(null)
         <div class="min-w-0 flex-1 basis-60">
           <p class="break-words">
             <span class="font-medium">{data.control.label}</span>
-            <span class="text-base-content/70">{data.control.url}</span>
+            <span class="text-faint">{data.control.url}</span>
           </p>
-          <p class="text-base-content/70">
+          <p class="text-soft">
             {#if data.control.membership === "member"}
               Managed by the {data.control.label} in this dashboard.
             {:else if data.control.membership === "stranger"}
@@ -167,7 +168,7 @@ let choice = $state<string | null>(null)
         <Lock class="mt-0.5 size-5 shrink-0 text-warning" />
         <div class="flex min-w-0 flex-1 flex-col gap-2 text-sm">
           <h2 class="font-semibold">Read only</h2>
-          <p class="text-base-content/70">
+          <p class="text-soft">
             The daemon takes changes only from root and from one other account, its
             operator. PaneScale runs as {data.operator.account}.
             {#if data.operator.command}
@@ -211,7 +212,7 @@ let choice = $state<string | null>(null)
         {:else}
           <form method="POST" action="?/login" class="w-full" {@attach loggingIn.attach}>
             <label for="control-url" class="text-sm font-medium">Control server</label>
-            <p id="control-url-hint" class="text-sm text-base-content/70">
+            <p id="control-url-hint" class="text-sm text-faint">
               The address this machine can reach, a Headscale server or
               {TAILSCALE_CONTROL_URL}
             </p>
@@ -324,7 +325,7 @@ let choice = $state<string | null>(null)
               disabled={!editable}
             />
           {:else}
-            <p class="text-sm text-base-content/70">
+            <p class="text-sm text-soft">
               No machine on this tailnet is an approved exit node.
             </p>
           {/if}
@@ -386,7 +387,7 @@ let choice = $state<string | null>(null)
                 {/each}
               </ul>
             {:else}
-              <p class="text-sm text-base-content/70">This machine routes no subnets.</p>
+              <p class="text-sm text-faint">This machine routes no subnets.</p>
             {/if}
             {#if editable}
               <form
@@ -431,8 +432,8 @@ let choice = $state<string | null>(null)
             <li class="tile flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium">{profile.name || "Not logged in"}</p>
-                <p class="truncate text-xs text-base-content/70">
-                  {[profile.tailnet, profile.controlUrl].filter(Boolean).join(", ")}
+                <p class="truncate text-xs text-soft">
+                  <Meta items={[profile.tailnet, profile.controlUrl]} />
                 </p>
               </div>
               {#if profile.current}

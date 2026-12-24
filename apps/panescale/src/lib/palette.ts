@@ -9,8 +9,8 @@ export interface PaletteEntry {
   id: string
   group: EntryGroup
   label: string
-  detail: string
-  /** What else finds it, apart from the label and the detail. */
+  details: string[]
+  /** What else finds it, apart from the label and the details. */
   words?: string[]
   plane: ControlPlaneKind | null
   icon?: Component<{ class?: string }>
@@ -45,7 +45,7 @@ export function toEntries({ machines, people }: SearchIndex): PaletteEntry[] {
       id: `${machine.plane} machine ${machine.id}`,
       group: "Machines" as const,
       label: machine.name,
-      detail: [machine.address, machine.owner].filter(Boolean).join(", "),
+      details: [machine.address, machine.owner],
       words: machine.words,
       plane: machine.plane,
       online: machine.online,
@@ -55,7 +55,7 @@ export function toEntries({ machines, people }: SearchIndex): PaletteEntry[] {
       id: `${plane} person ${person.name}`,
       group: "People" as const,
       label: person.label,
-      detail: person.label === person.name ? email : person.name,
+      details: [person.label === person.name ? email : person.name],
       words: [email],
       plane,
       person
@@ -66,7 +66,7 @@ export function toEntries({ machines, people }: SearchIndex): PaletteEntry[] {
 /** 0 for a label that starts with the search, 3 for no match at all. */
 function rank(entry: PaletteEntry, search: string): number {
   const label = entry.label.toLowerCase()
-  const everything = [label, entry.detail, ...(entry.words ?? [])]
+  const everything = [label, ...entry.details, ...(entry.words ?? [])]
     .join("\n")
     .toLowerCase()
   // the server narrows a search down, but only by the start of its name, or

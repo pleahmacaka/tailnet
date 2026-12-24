@@ -85,7 +85,7 @@ const creating = new Submission({
           </select>
         </label>
       {:else}
-        <p class="text-sm text-base-content/70">
+        <p class="text-sm text-soft">
           There are no users yet. <a class="link" href="/{kind}/users">Create one</a> first.
         </p>
       {/if}
@@ -123,7 +123,7 @@ const creating = new Submission({
       <input type="checkbox" name="reusable" class="checkbox checkbox-sm mt-0.5" />
       <span>
         Reusable
-        <span class="block text-base-content/70">
+        <span class="block text-faint">
           Any number of machines can join with it until it expires.
         </span>
       </span>
@@ -132,7 +132,7 @@ const creating = new Submission({
       <input type="checkbox" name="ephemeral" class="checkbox checkbox-sm mt-0.5" />
       <span>
         Ephemeral
-        <span class="block text-base-content/70">
+        <span class="block text-faint">
           Its machines are removed soon after they go offline. Meant for CI jobs
           and containers.
         </span>

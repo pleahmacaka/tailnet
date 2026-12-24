@@ -42,7 +42,7 @@ const shown = $derived(saving.busy ? !checked : checked)
 
   <div class="min-w-0">
     <p id="{id}-label" class="text-sm font-medium">{label}</p>
-    <p id="{id}-hint" class="text-sm text-base-content/70">{hint}</p>
+    <p id="{id}-hint" class="text-sm text-faint">{hint}</p>
     {#if saving.reason}
       <p class="mt-1 text-sm text-error" role="alert">{saving.reason}</p>
     {/if}
@@ -50,7 +50,7 @@ const shown = $derived(saving.busy ? !checked : checked)
 
   <div class="flex shrink-0 items-center gap-2">
     {#if saving.busy}
-      <span class="text-xs text-base-content/70">Saving</span>
+      <span class="text-xs text-faint">Saving</span>
     {/if}
     <button
       type={confirm ? "button" : "submit"}

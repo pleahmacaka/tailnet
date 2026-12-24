@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { personLabel, toPerson } from "../../src/lib/tailnet/people.ts"
-import { initials, toUserViews } from "../../src/lib/tailnet/users.ts"
+import { toUserViews } from "../../src/lib/tailnet/users.ts"
 import { isHeadscaleBefore } from "../../src/lib/tailnet/version.ts"
 import { headscaleNode, user } from "./fixtures.ts"
 
@@ -25,13 +25,6 @@ test("machines are counted by owner, tagged ones belong to nobody", () => {
     ["alice", 2, "oidc"],
     ["bob", 0, ""]
   ])
-})
-
-test("initials stand in for a missing picture", () => {
-  expect(initials("alice")).toBe("AL")
-  expect(initials("Alice Example")).toBe("AE")
-  expect(initials("a.jones")).toBe("AJ")
-  expect(initials("")).toBe("")
 })
 
 describe("what to call someone", () => {

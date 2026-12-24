@@ -13,7 +13,7 @@ let {
   <CopyField label="Run this on the machine" value={issued.command} wrap />
   <CopyField label="Auth key" value={issued.secret} wrap />
   {#if join.kind === "headscale" && isLocalAddress(join.loginServer)}
-    <p class="text-sm text-base-content/70">
+    <p class="text-sm text-soft">
       Other machines may not be able to reach {join.loginServer}. If this one uses
       another address, put that one in the command.
     </p>

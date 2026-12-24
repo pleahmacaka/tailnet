@@ -21,7 +21,7 @@ let {
   <div>
     <p class="text-sm font-medium">{title}</p>
     {#if hint}
-      <p class="mx-auto mt-1 max-w-md text-sm text-base-content/70">{hint}</p>
+      <p class="mx-auto mt-1 max-w-md text-sm text-soft">{hint}</p>
     {/if}
   </div>
   {#if action}

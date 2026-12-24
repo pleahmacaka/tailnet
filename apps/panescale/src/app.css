@@ -79,6 +79,15 @@
   --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
   /* What the panels lie on. base-100 is a panel, base-200 a tile on it. */
   --color-canvas: light-dark(oklch(96% 0.006 255), oklch(15.5% 0.012 264));
+  /*
+   * How much a text matters. base-content is what a row or page is about: a
+   * name, a number that counts. Soft is what is read next: an address, an owner,
+   * a state, a sentence. Faint is only context: a time, a version, a label, a
+   * unit. What is offline, over or zero goes one step down. Faint is as light as
+   * text can be on a tile, so on anything darker use soft.
+   */
+  --color-soft: light-dark(oklch(39% 0.022 262), oklch(80% 0.014 260));
+  --color-faint: light-dark(oklch(52% 0.018 262), oklch(66% 0.018 262));
 }
 
 /*

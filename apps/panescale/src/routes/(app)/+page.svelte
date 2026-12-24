@@ -21,7 +21,7 @@ const setups = [
 <div class="flex flex-col gap-2.5">
   <header class="panel px-5 py-4">
     <h1 class="text-xl font-semibold tracking-tight">Connect a control plane</h1>
-    <p class="mt-1 text-sm text-base-content/70">
+    <p class="mt-1 text-sm text-soft">
       Set the variables for one or both, then restart PaneScale. With both set,
       each gets its own section.
     </p>
@@ -37,16 +37,16 @@ const setups = [
           <PlaneMark kind={setup.kind} class="size-7 text-accent" />
           <div>
             <h2 class="text-sm font-semibold">{PLANE_LABELS[setup.kind]}</h2>
-            <p class="text-xs text-base-content/70">{PLANE_SUMMARIES[setup.kind]}</p>
+            <p class="text-xs text-faint">{PLANE_SUMMARIES[setup.kind]}</p>
           </div>
         </div>
         <pre class="tile overflow-x-auto p-3 text-xs leading-5">{setup.env}</pre>
-        <p class="text-sm text-base-content/70">{setup.hint}</p>
+        <p class="text-sm text-soft">{setup.hint}</p>
       </section>
     {/each}
   </div>
 
-  <p class="panel px-5 py-4 text-sm text-base-content/70">
+  <p class="panel px-5 py-4 text-sm text-soft">
     <a class="link link-accent" href="/local">This machine</a> needs neither. It
     talks to the Tailscale daemon next to PaneScale.
   </p>

@@ -29,7 +29,7 @@ const setups = [
 >
   <header class="flex flex-col gap-1.5">
     <h1 class="text-base font-semibold">Sign-in is not set up yet</h1>
-    <p class="text-sm text-base-content/70">
+    <p class="text-sm text-soft">
       {REASONS[refusal]} Without sign-in, PaneScale only answers the computer it
       runs on, because anyone who can open it controls the whole tailnet.
     </p>
@@ -44,7 +44,7 @@ const setups = [
     </div>
   {/each}
 
-  <p class="text-sm text-base-content/70">
+  <p class="text-sm text-soft">
     On the computer itself, open PaneScale through localhost and it works
     without signing in.
   </p>

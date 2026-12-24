@@ -95,11 +95,15 @@ const owner = $derived(
           "shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors",
           query.filter === filter.key
             ? "bg-accent/14 font-medium text-base-content"
-            : "bg-base-200 text-base-content/70 hover:text-base-content"
+            : "bg-base-200 text-soft hover:text-base-content"
         ]}
       >
         {filter.label}
-        <span class="ml-1 opacity-75">{filter.count}</span>
+        <span
+          class={["ml-1", query.filter === filter.key ? "text-soft" : "text-faint"]}
+        >
+          {filter.count}
+        </span>
       </button>
     {/each}
   </div>

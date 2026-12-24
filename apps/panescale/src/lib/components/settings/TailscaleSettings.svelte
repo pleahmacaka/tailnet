@@ -49,7 +49,7 @@ const disabled = $derived(!canWrite)
 </script>
 
 {#if hidden.length}
-  <p class="panel px-5 py-4 text-sm text-base-content/70">
+  <p class="panel px-5 py-4 text-sm text-soft">
     Tailscale did not return {new Intl.ListFormat("en").format(hidden)}. The plan
     may not include them, or the credential may not be allowed to see them.
   </p>
@@ -160,7 +160,7 @@ const disabled = $derived(!canWrite)
     {#if policyElsewhere !== null}
       <p class="text-sm">
         <span class="block font-medium">Access control policy</span>
-        <span class="text-base-content/70">
+        <span class="text-faint">
           {policyElsewhere
             ? "Managed somewhere else, such as a Git repository. The access control page has the link."
             : "Managed in Tailscale and here."}

@@ -61,17 +61,24 @@ const consequence = $derived(
 )
 </script>
 
+{#snippet when(word: string, date: string)}
+  <span class="flex flex-wrap gap-x-3">
+    <span>{word} <RelativeTime timestamp={date} /></span>
+    <span class="text-faint">{dateTime(date)}</span>
+  </span>
+{/snippet}
+
 <div class="tile flex items-center justify-between gap-4 px-4 py-3">
   <div class="min-w-0 text-sm">
     <p class="font-medium">Key expiry</p>
     {#if isExpired && machine.expires}
       <Status tone="error">
-        Expired <RelativeTime timestamp={machine.expires} />, {dateTime(machine.expires)}
+        {@render when("Expired", machine.expires)}
       </Status>
     {:else}
-      <p class="text-base-content/70">
+      <p class="text-soft">
         {#if machine.expires}
-          Expires <RelativeTime timestamp={machine.expires} />, {dateTime(machine.expires)}
+          {@render when("Expires", machine.expires)}
         {:else}
           Off. The key never expires.
         {/if}
@@ -103,13 +110,13 @@ const consequence = $derived(
 {/if}
 
 {#if editable && machine.expires && !canTurnOff}
-  <p class="text-sm text-base-content/70">
+  <p class="text-sm text-soft">
     Turning expiry off needs Headscale 0.29 or newer. A date far ahead comes close.
   </p>
 {/if}
 
 {#if editable && !machine.expires}
-  <p class="text-sm text-base-content/70">
+  <p class="text-sm text-soft">
     {#if kind === "headscale"}
       Turning it on gives the key 180 days from now.
     {:else if details.storedExpiry && storedHasPassed}

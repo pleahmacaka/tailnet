@@ -22,11 +22,11 @@ let {
       <h3 class="text-sm font-semibold">
         {title}
         {#if count}
-          <span class="font-normal text-base-content/70">{count}</span>
+          <span class="font-normal text-faint">{count}</span>
         {/if}
       </h3>
       {#if hint}
-        <p class="text-xs text-base-content/70">{hint}</p>
+        <p class="text-xs text-faint">{hint}</p>
       {/if}
     </div>
     {@render action?.()}
@@ -35,7 +35,7 @@ let {
     {#if count}
       {@render children()}
     {:else}
-      <p class="text-xs text-base-content/70">None</p>
+      <p class="text-xs text-faint">None</p>
     {/if}
   </div>
 </section>

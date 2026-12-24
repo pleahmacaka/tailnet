@@ -59,7 +59,7 @@ function close() {
       <li class="tile flex items-center gap-4 px-4 py-3">
         <div class="min-w-0 flex-1">
           <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-            <span class="break-all">{key.prefix}</span>
+            <span class={["break-all", key.expired && "text-soft"]}>{key.prefix}</span>
             {#if key.own}
               <span
                 class="rounded-full bg-accent/14 px-2 text-xs leading-5 font-normal"
@@ -68,11 +68,14 @@ function close() {
               </span>
             {/if}
           </p>
-          <p class="text-sm text-base-content/70">
-            <span class={key.expired ? "" : "text-base-content"}>
+          <p class="flex flex-wrap gap-x-3 text-sm text-faint">
+            <span class={key.expired ? "" : "text-soft"}>
               {key.expired ? "Expired" : "Expires"}
-              <RelativeTime timestamp={key.expires} /></span
-            >, created <RelativeTime timestamp={key.createdAt} fallback="at some point" />
+              <RelativeTime timestamp={key.expires} />
+            </span>
+            <span>
+              Created <RelativeTime timestamp={key.createdAt} fallback="at some point" />
+            </span>
           </p>
           {#if key.own && endsSoon(key)}
             <p class="text-sm text-warning">
@@ -169,6 +172,6 @@ function close() {
         : "Delete key"}
     fields={{ prefix: task.key.prefix }}
   >
-    <p class="text-sm break-all text-base-content/70">{task.key.prefix}</p>
+    <p class="text-sm break-all text-soft">{task.key.prefix}</p>
   </ConfirmDialog>
 {/if}

@@ -64,7 +64,7 @@ function finish(done: UserTask) {
 {#snippet fact(label: string, value: string)}
   {#if value}
     <div class="min-w-0">
-      <dt class="text-xs text-base-content/70">{label}</dt>
+      <dt class="text-xs text-faint">{label}</dt>
       <dd class="text-sm break-words">{value}</dd>
     </div>
   {/if}
@@ -89,7 +89,7 @@ function finish(done: UserTask) {
       <button type="button" class="btn btn-sm self-start" onclick={load}>Try again</button>
     {:else if !card}
       <div class="flex h-40 items-center justify-center" role="status">
-        <span class="loading loading-sm loading-spinner text-base-content/50"></span>
+        <span class="loading loading-sm loading-spinner text-faint"></span>
         <span class="sr-only">Loading</span>
       </div>
     {:else}
@@ -98,7 +98,7 @@ function finish(done: UserTask) {
           {#if kind === "tailscale"}
             {@render fact("Role", user.shared ? "Shared with only" : (ROLES[user.role] ?? user.role))}
             <div>
-              <dt class="text-xs text-base-content/70">Status</dt>
+              <dt class="text-xs text-faint">Status</dt>
               <dd>
                 <Status
                   tone={user.status === "active"
@@ -114,21 +114,21 @@ function finish(done: UserTask) {
           {:else}
             {@render fact(
               "Signs in",
-              user.provider ? `With ${user.provider.toUpperCase()}` : "Created here, without a provider"
+              user.provider ? `With ${user.provider.toUpperCase()}` : "Created here"
             )}
           {/if}
           {#if user.email !== person.name}
             {@render fact("Email", user.email)}
           {/if}
           <div>
-            <dt class="text-xs text-base-content/70">Added</dt>
+            <dt class="text-xs text-faint">Added</dt>
             <dd class="text-sm">
               <RelativeTime timestamp={user.createdAt} fallback="Unknown" />
             </dd>
           </div>
           {#if kind === "tailscale"}
             <div>
-              <dt class="text-xs text-base-content/70">Last seen</dt>
+              <dt class="text-xs text-faint">Last seen</dt>
               <dd class="text-sm">
                 {#if user.connected}
                   Connected now
@@ -140,7 +140,7 @@ function finish(done: UserTask) {
           {/if}
         </dl>
       {:else}
-        <p class="text-sm text-base-content/70">
+        <p class="text-sm text-soft">
           {card.isReadable
             ? "Not a member here. A machine of theirs is shared in from another tailnet."
             : "The key PaneScale uses may not read users, so this is all there is to show."}
@@ -168,8 +168,12 @@ function finish(done: UserTask) {
                       machine.online ? "bg-success" : "bg-base-content/30"
                     ]}
                   ></span>
-                  <span class="min-w-0 flex-1 truncate font-medium">{machine.name}</span>
-                  <span class="text-xs text-base-content/70">
+                  <span
+                    class={["min-w-0 flex-1 truncate font-medium", !machine.online && "text-soft"]}
+                  >
+                    {machine.name}
+                  </span>
+                  <span class="text-xs text-faint">
                     {#if machine.online}
                       Connected
                     {:else}

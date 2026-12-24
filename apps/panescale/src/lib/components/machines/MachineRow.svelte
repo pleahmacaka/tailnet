@@ -1,7 +1,9 @@
 <script lang="ts">
 import type { ControlPlaneKind } from "@tailnet/core"
+import Badge from "#lib/components/ui/Badge.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
+import SystemIcon from "#lib/components/ui/SystemIcon.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
 import PersonButton from "#lib/components/users/PersonButton.svelte"
 import { osName, shortVersion } from "#lib/tailnet/format.ts"
@@ -38,11 +40,8 @@ let {
 
 const editable = $derived(canWrite && !machine.external)
 
-const system = $derived(
-  [osName(machine.os), shortVersion(machine.clientVersion)]
-    .filter(Boolean)
-    .join(" ")
-)
+/** What is offline steps back, down to its address and owner. */
+const shade = $derived(machine.online ? "text-soft" : "text-faint")
 
 const badges = $derived(
   [
@@ -109,22 +108,21 @@ const tasks = $derived<
       <!-- the link covers the row, so anywhere that is not a control opens it -->
       <a
         {href}
-        class="min-w-0 truncate text-sm font-medium after:absolute after:inset-0"
+        class={[
+          "min-w-0 truncate text-sm font-medium after:absolute after:inset-0",
+          !machine.online && "text-soft"
+        ]}
         title={machine.name}
       >
         {machine.name}
       </a>
       {#each badges.slice(0, SHOWN_BADGES) as badge (badge)}
-        <span
-          class="min-w-0 shrink-20 truncate rounded-full bg-base-300/70 px-2 text-xs leading-5 text-base-content/70"
-        >
-          {badge}
-        </span>
+        <Badge label={badge} />
       {/each}
       {#if badges.length > SHOWN_BADGES}
         <span
-          class="relative z-1 shrink-0 text-xs text-base-content/70"
-          title={badges.slice(SHOWN_BADGES).join(", ")}
+          class="relative z-1 shrink-0 text-xs text-faint"
+          title={badges.slice(SHOWN_BADGES).join("\n")}
         >
           +{badges.length - SHOWN_BADGES}
         </span>
@@ -133,13 +131,20 @@ const tasks = $derived<
     <AttentionList attention={machine.attention} compact />
   </div>
 
-  <div class="address relative z-1 min-w-0 justify-self-start">
+  <div
+    class={["address relative z-1 min-w-0 justify-self-start", shade]}
+  >
     {#if machine.addresses[0]}
       <Address address={machine.addresses[0]} />
     {/if}
   </div>
 
-  <div class="identity relative z-1 flex max-w-full min-w-0 items-center gap-1.5 justify-self-start">
+  <div
+    class={[
+      "identity relative z-1 flex max-w-full min-w-0 items-center gap-1.5 justify-self-start",
+      shade
+    ]}
+  >
     {#if machine.owner}
       <PersonButton person={machine.owner} {kind} />
     {:else}
@@ -147,7 +152,7 @@ const tasks = $derived<
         <Tag {tag} />
       {/each}
       {#if machine.tags.length > SHOWN_TAGS}
-        <span class="shrink-0 text-xs text-base-content/70" title={machine.tags.join(", ")}>
+        <span class="shrink-0 text-xs text-faint" title={machine.tags.join("\n")}>
           +{machine.tags.length - SHOWN_TAGS}
         </span>
       {/if}
@@ -155,12 +160,19 @@ const tasks = $derived<
   </div>
 
   {#if showSystem}
-    <div class="system truncate text-sm text-base-content/70" title={machine.clientVersion}>
-      {system}
+    <div
+      class="system flex min-w-0 items-center gap-1.5 text-sm text-faint"
+      title={machine.clientVersion}
+    >
+      <SystemIcon os={machine.os} />
+      <span class="truncate">
+        <span class={shade}>{osName(machine.os)}</span>
+        {shortVersion(machine.clientVersion)}
+      </span>
     </div>
   {/if}
 
-  <div class="seen text-sm text-base-content/70">
+  <div class={["seen text-sm", shade]}>
     {#if machine.online}
       Connected
     {:else}
@@ -232,7 +244,10 @@ const tasks = $derived<
   grid-area: seen;
 }
 
-.system,
+.system {
+  justify-self: end;
+}
+
 .seen {
   text-align: right;
 }
@@ -262,7 +277,7 @@ const tasks = $derived<
   .in-list.with-system {
     grid-template:
       "pick name address identity system seen menu" auto /
-      auto minmax(0, 1fr) 8rem 10rem 8rem 6.5rem 2rem;
+      auto minmax(0, 1fr) 8rem 10rem 9.5rem 6.5rem 2rem;
   }
 
   .in-list .pick,
@@ -271,7 +286,10 @@ const tasks = $derived<
     align-self: center;
   }
 
-  .in-list .system,
+  .in-list .system {
+    justify-self: start;
+  }
+
   .in-list .seen {
     text-align: left;
   }

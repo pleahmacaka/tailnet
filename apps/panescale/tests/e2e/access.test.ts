@@ -25,7 +25,7 @@ suite("access", () => {
       await password.fill(PASSWORDS.admin)
       await password.press("Enter")
       await page.waitForURL("**/headscale/dns")
-      await page.getByText("Full access").waitFor()
+      await page.getByRole("button", { name: "Sign out" }).waitFor()
     },
     SIGNED_OUT
   )

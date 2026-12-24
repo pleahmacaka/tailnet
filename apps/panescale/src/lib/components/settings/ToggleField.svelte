@@ -16,7 +16,7 @@ let {
   <span class="min-w-0">
     <span class="block text-sm font-medium">{label}</span>
     {#if hint}
-      <span class="block text-sm text-base-content/70">{hint}</span>
+      <span class="block text-sm text-faint">{hint}</span>
     {/if}
   </span>
   <input
