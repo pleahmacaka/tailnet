@@ -1,11 +1,11 @@
 <script lang="ts">
 import Eye from "@lucide/svelte/icons/eye"
 import LogOut from "@lucide/svelte/icons/log-out"
-import PanelsTopLeft from "@lucide/svelte/icons/panels-top-left"
 import Search from "@lucide/svelte/icons/search"
 import HealthDot from "#lib/components/plane/HealthDot.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Badge from "#lib/components/ui/Badge.svelte"
+import Logo from "#lib/components/ui/Logo.svelte"
 import Shortcut from "#lib/components/ui/Shortcut.svelte"
 import type { PlaneView } from "#lib/planes.ts"
 import PlaneSwitch from "./PlaneSwitch.svelte"
@@ -28,7 +28,7 @@ let {
 
 <header class="sticky top-0 z-20 flex h-13 items-center gap-3 bg-canvas px-2 [view-transition-name:bar] max-sm:gap-2">
   <a href="/" class="flex items-center gap-2.5" aria-label="PaneScale">
-    <PanelsTopLeft class="size-5 text-soft" />
+    <Logo />
     <span class="text-[0.9375rem] font-semibold tracking-tight max-sm:hidden">PaneScale</span>
   </a>
 

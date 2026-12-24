@@ -1,6 +1,6 @@
 <script lang="ts">
-import PanelsTopLeft from "@lucide/svelte/icons/panels-top-left"
 import type { Snippet } from "svelte"
+import Logo from "./Logo.svelte"
 
 /** A page without the menu, such as the sign-in. */
 let { children }: { children: Snippet } = $props()
@@ -11,7 +11,7 @@ let { children }: { children: Snippet } = $props()
 >
   <div class="flex w-full max-w-md flex-col gap-5">
     <div class="flex items-center gap-3">
-      <PanelsTopLeft class="size-9 text-accent" />
+      <Logo class="size-8 text-accent" />
       <p class="text-lg font-semibold tracking-tight">PaneScale</p>
     </div>
 
