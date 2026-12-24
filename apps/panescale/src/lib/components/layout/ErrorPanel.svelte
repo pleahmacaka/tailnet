@@ -10,6 +10,10 @@ const HINTS: Record<NonNullable<App.Error["kind"]>, string> = {
   server: "The server answered with an error.",
   internal: "The server log has the details."
 }
+
+// asking again does not bring back what is gone, but the list it was in is there
+const isGone = $derived(page.error?.kind === "missing")
+const parent = $derived(page.url.pathname.replace(/\/[^/]*$/, "") || "/")
 </script>
 
 <svelte:head><title>{page.error?.status} | PaneScale</title></svelte:head>
@@ -21,6 +25,8 @@ const HINTS: Record<NonNullable<App.Error["kind"]>, string> = {
       {#if page.error?.kind}
         <p class="text-sm text-soft">{HINTS[page.error.kind]}</p>
       {/if}
-      <a class="btn btn-sm mt-2 self-start" href={page.url.pathname}>Try again</a>
+      <a class="btn btn-sm mt-2 self-start" href={isGone ? parent : page.url.pathname}>
+        {isGone ? "Back" : "Try again"}
+      </a>
     </div>
   </section>

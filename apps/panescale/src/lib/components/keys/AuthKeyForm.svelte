@@ -30,6 +30,8 @@ let owner = $state<"user" | "tags">(
   untrack(() => (join.needsTags ? "tags" : "user"))
 )
 let chosenTags = $state<string[]>([])
+// on Tailscale the key belongs to whoever owns the API token
+const needsUser = $derived(kind === "headscale" && owner === "user")
 let issued = $state<{ secret: string; command: string } | null>(null)
 
 const creating = new Submission({
@@ -58,7 +60,7 @@ const creating = new Submission({
         An OAuth client can only create keys for tagged machines.
       </p>
     {:else}
-      <fieldset class="flex flex-col gap-2">
+      <fieldset class="flex flex-wrap gap-x-6 gap-y-2">
         <legend class="mb-2 text-sm font-medium">Owner</legend>
         <label class="flex items-center gap-2 text-sm">
           <input type="radio" name="owner" value="user" class="radio radio-sm" bind:group={owner} />
@@ -73,8 +75,15 @@ const creating = new Submission({
 
     {#if owner === "tags"}
       <TagPicker {kind} known={tags} bind:value={chosenTags} allowNew={kind === "headscale"} />
-    {:else if kind === "headscale"}
-      {#if owners.length}
+    {:else if needsUser && !owners.length}
+      <p class="text-sm text-soft">
+        <a class="link" href="/{kind}/users">Add a user</a> first.
+      </p>
+    {/if}
+
+    <!-- one field alone takes the whole line -->
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-4">
+      {#if needsUser && owners.length}
         <label class="flex flex-col gap-1 text-sm">
           <span class="font-medium">User</span>
           <select name="userId" class="select select-sm w-full" required>
@@ -83,14 +92,7 @@ const creating = new Submission({
             {/each}
           </select>
         </label>
-      {:else}
-        <p class="text-sm text-soft">
-          <a class="link" href="/{kind}/users">Add a user</a> first.
-        </p>
       {/if}
-    {/if}
-
-    <div class="grid gap-4 sm:grid-cols-2">
       <label class="flex flex-col gap-1 text-sm">
         <span class="font-medium">Valid days</span>
         <input
@@ -132,10 +134,10 @@ const creating = new Submission({
     </label>
 
     <button
-      class="btn btn-primary btn-sm self-start"
+      class="btn btn-primary btn-sm self-end"
       disabled={creating.busy ||
         (owner === "tags" && !chosenTags.length) ||
-        (kind === "headscale" && owner === "user" && !owners.length)}
+        (needsUser && !owners.length)}
     >
       Create key
     </button>
