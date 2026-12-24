@@ -41,6 +41,33 @@ suite("navigation", () => {
     })
   }
 
+  flow(
+    "clicks faster than the animation end on the last one",
+    async context => {
+      const { page } = context
+      await page.goto("/headscale")
+      const menu = page.getByRole("navigation", { name: "Main" })
+      for (const section of ["Users", "DNS", "Machines", "Settings", "Keys"]) {
+        await menu.getByRole("link", { name: section, exact: true }).click()
+      }
+
+      await page.waitForURL("**/headscale/keys")
+      await page
+        .getByRole("heading", { name: /^Auth keys/, level: 1 })
+        .waitFor()
+      const chosen = menu.locator("a[aria-current=page]")
+      expect(await chosen.innerText()).toBe("Keys")
+
+      // the fill has slid to the chosen entry and stopped there
+      const top = (await chosen.boundingBox())?.y ?? Number.NaN
+      await page.waitForFunction(expected => {
+        const marker = document.querySelector(".page-marker")
+
+        return Math.abs((marker?.getBoundingClientRect().y ?? 0) - expected) < 1
+      }, top)
+    }
+  )
+
   flow("the menu works with the keyboard", async ({ page }) => {
     await page.goto("/headscale/machines")
     await page.getByRole("link", { name: "Users", exact: true }).focus()

@@ -43,6 +43,27 @@ export function pageGroups({ hasUptime }: Pick<PlaneView, "hasUptime">) {
   )
 }
 
+/** Everything in the menu, from top to bottom. */
+const MENU_ORDER = [
+  "headscale",
+  "tailscale",
+  "local",
+  ...pageGroups({ hasUptime: true }).flatMap(({ pages }) =>
+    pages.map(({ path }) => path)
+  )
+]
+
+/** Whether going from one address to the other is a step down the menu. */
+export function goesDown(from: string, to: string): boolean {
+  const [, kind = "", path = "", ...rest] = from.split("/")
+  const [, nextKind = "", nextPath = "", ...nextRest] = to.split("/")
+  const step =
+    MENU_ORDER.indexOf(nextKind) - MENU_ORDER.indexOf(kind) ||
+    MENU_ORDER.indexOf(nextPath) - MENU_ORDER.indexOf(path)
+
+  return step ? step > 0 : nextRest.length >= rest.length
+}
+
 export function pageHref(kind: ControlPlaneKind, path: string): string {
   return path ? `/${kind}/${path}` : `/${kind}`
 }

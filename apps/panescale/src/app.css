@@ -222,6 +222,62 @@
   }
 }
 
+/*
+ * From one page to the next, set off by pageTransition.ts. Only the page takes
+ * part. The menu stays live and can be used meanwhile, and the bar and the toasts
+ * are named so that the page passes below them.
+ */
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*),
+::view-transition-new(*) {
+  animation: none;
+}
+
+::view-transition-old(*) {
+  display: none;
+}
+
+::view-transition-old(page),
+::view-transition-new(page) {
+  display: block;
+}
+
+::view-transition-old(page) {
+  /* what had been scrolled out of sight must not cover the menu above */
+  clip-path: inset(max(0px, -1 * var(--page-shift)) 0 0);
+  animation: page-out 110ms ease-out both;
+}
+
+::view-transition-new(page) {
+  /* starts late, or the text of both pages would be read through each other */
+  animation: page-in 260ms 50ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes page-out {
+  from {
+    translate: 0 var(--page-shift);
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 calc(var(--page-shift) - var(--page-step));
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--page-step);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

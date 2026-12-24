@@ -5,6 +5,7 @@ import Rail from "#lib/components/layout/Rail.svelte"
 import TopBar from "#lib/components/layout/TopBar.svelte"
 import PersonDialog from "#lib/components/users/PersonDialog.svelte"
 import { pageHref } from "#lib/pages.ts"
+import { animatePages } from "#lib/pageTransition.ts"
 import { personCard } from "#lib/personCard.svelte.ts"
 import { isShortcut } from "#lib/shortcuts.ts"
 import { setViewChoice, ViewChoice } from "#lib/view.svelte.ts"
@@ -18,6 +19,9 @@ const REFRESH_EVERY = 15_000
 setViewChoice(new ViewChoice(untrack(() => data.view)))
 
 let searching = $state(false)
+let main = $state<HTMLElement>()
+
+animatePages(() => main)
 
 const plane = $derived(
   data.planes.find(({ kind }) => kind === page.params.plane)
@@ -79,7 +83,7 @@ function onkeydown(event: KeyboardEvent) {
   <div class="flex items-start gap-2.5 max-md:flex-col max-md:items-stretch">
     <Rail planes={data.planes} />
 
-    <main class="flex min-w-0 flex-1 flex-col gap-2.5">
+    <main bind:this={main} class="flex min-w-0 flex-1 flex-col gap-2.5 [view-transition-name:page]">
       {@render children()}
     </main>
   </div>

@@ -19,7 +19,7 @@ $effect(() => {
   popover="manual"
   role="status"
   aria-live="polite"
-  class="fixed inset-auto right-4 bottom-4 m-0 w-80 max-w-[calc(100vw-2rem)] bg-transparent p-0"
+  class="fixed inset-auto right-4 bottom-4 m-0 w-80 max-w-[calc(100vw-2rem)] bg-transparent p-0 [view-transition-name:toasts]"
 >
   <ul class="flex flex-col gap-2">
     {#each toasts as toast (toast.id)}
