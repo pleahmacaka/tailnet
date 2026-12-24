@@ -52,17 +52,6 @@ function toggleInactive() {
 
 {#if data.keys.length}
   <div class="panel p-2">
-    {#if inactive}
-      <label class="flex items-center gap-2.5 self-start px-4 pt-2 pb-3.5 text-sm text-soft">
-        <input
-          type="checkbox"
-          class="checkbox checkbox-sm"
-          checked={showAll}
-          onchange={toggleInactive}
-        />
-        Show {inactive} inactive
-      </label>
-    {/if}
     {#if shown.length}
       <ul class="entries">
         {#each shown as key (key.id)}
@@ -76,6 +65,16 @@ function toggleInactive() {
       </ul>
     {:else}
       {@render empty()}
+    {/if}
+    {#if inactive}
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm mt-1.5 ml-1 text-soft"
+        aria-expanded={showAll}
+        onclick={toggleInactive}
+      >
+        {showAll ? "Hide" : "Show"} {inactive} inactive
+      </button>
     {/if}
   </div>
 {:else}

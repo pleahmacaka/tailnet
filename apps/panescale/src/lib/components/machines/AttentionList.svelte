@@ -36,7 +36,7 @@ const TONES: Record<Attention["kind"], string> = {
 </script>
 
 {#if attention.length}
-  <ul class={["flex gap-x-3 gap-y-0.5", !compact && "flex-wrap"]}>
+  <ul class={["flex gap-x-3 gap-y-0.5", compact ? "min-w-0" : "flex-wrap"]}>
     {#each attention as reason, index (reason.kind)}
       {const iconOnly = $derived(compact && index > 0)}
       {const Icon = $derived(ICONS[reason.kind])}
@@ -48,7 +48,10 @@ const TONES: Record<Attention["kind"], string> = {
         title={compact ? reason.label : undefined}
       >
         <Icon class={["size-3.5 shrink-0", TONES[reason.kind]]} />
-        <span class={iconOnly ? "sr-only" : "truncate"}>{reason.label}</span>
+        <!-- after a name there may be room for the icon alone -->
+        <span class={iconOnly ? "sr-only" : "truncate @max-[8rem]/extras:sr-only"}>
+          {reason.label}
+        </span>
       </li>
     {/each}
   </ul>

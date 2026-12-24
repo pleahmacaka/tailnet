@@ -1,5 +1,6 @@
 <script lang="ts">
 import Plus from "@lucide/svelte/icons/plus"
+import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
 import Section from "#lib/components/layout/Section.svelte"
 import ConfirmDialog from "#lib/components/ui/ConfirmDialog.svelte"
 import CopyField from "#lib/components/ui/CopyField.svelte"
@@ -54,55 +55,66 @@ function close() {
     {/if}
   {/snippet}
 
-  <ul class="flex flex-col gap-1.5">
+  <!-- as close to the edge of the panel as the list of auth keys above -->
+  <ul class="entries -mx-3 -mb-3">
     {#each keys as key (key.id)}
-      <li class="tile flex items-center gap-4 px-4 py-3">
-        <div class="min-w-0 flex-1">
-          <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-            <span class={["break-all", key.expired && "text-soft"]}>{key.prefix}</span>
-            {#if key.own}
-              <span
-                class="rounded-full bg-accent/14 px-2 text-xs leading-5 font-normal"
-              >
-                In use here
-              </span>
-            {/if}
+      <li
+        class="api-key entry tile"
+        style:--columns="7rem 9.5rem 7.5rem"
+        style:--columns-roomy="minmax(12rem, 0.9fr) minmax(10rem, 0.7fr) minmax(8rem, 0.5fr)"
+      >
+        <div class="entry-name">
+          <p
+            class={["truncate text-sm font-medium", key.expired && "text-soft"]}
+            title={key.prefix}
+          >
+            {key.prefix}
           </p>
-          <p class="flex flex-wrap gap-x-3 text-sm text-faint">
-            <span class={key.expired ? "" : "text-soft"}>
-              {key.expired ? "Expired" : "Expires"}
-              <RelativeTime timestamp={key.expires} />
+          {#if key.own}
+            <span class="shrink-0 rounded-full bg-accent/14 px-2 text-xs leading-5">
+              In use here
             </span>
+          {/if}
+        </div>
+
+        <div class="entry-parts text-sm">
+          <p class={["state shrink-0", key.expired ? "text-faint" : "text-soft"]}>
+            {key.expired ? "Expired" : "Expires"}
+            <RelativeTime timestamp={key.expires} />
           </p>
           {#if key.own && endsSoon(key)}
-            <p class="text-sm text-warning">
-              Replace it in HEADSCALE_API_KEY before then.
+            <p class="advice flex min-w-0 items-center gap-1 text-xs text-soft">
+              <TriangleAlert class="size-3.5 shrink-0 text-warning" />
+              <span class="truncate">Replace HEADSCALE_API_KEY</span>
             </p>
           {/if}
         </div>
+
         {#if canWrite}
-          <RowMenu label="Actions for {key.prefix}">
-            {#if !key.expired}
+          <div class="entry-menu w-8 pointer-coarse:w-11">
+            <RowMenu label="Actions for {key.prefix}">
+              {#if !key.expired}
+                <li>
+                  <button
+                    type="button"
+                    class="text-error"
+                    onclick={() => (task = { name: "expire", key })}
+                  >
+                    Expire
+                  </button>
+                </li>
+              {/if}
               <li>
                 <button
                   type="button"
                   class="text-error"
-                  onclick={() => (task = { name: "expire", key })}
+                  onclick={() => (task = { name: "delete", key })}
                 >
-                  Expire
+                  Delete
                 </button>
               </li>
-            {/if}
-            <li>
-              <button
-                type="button"
-                class="text-error"
-                onclick={() => (task = { name: "delete", key })}
-              >
-                Delete
-              </button>
-            </li>
-          </RowMenu>
+            </RowMenu>
+          </div>
         {/if}
       </li>
     {/each}
@@ -170,3 +182,24 @@ function close() {
     <p class="text-sm break-all text-soft">{task.key.prefix}</p>
   </ConfirmDialog>
 {/if}
+
+<style>
+/* when it ends stands where it does for the auth keys, whatever comes before */
+@container entries (width >= 44rem) {
+  .api-key .entry-name {
+    grid-area: 1 / 1;
+  }
+
+  .advice {
+    grid-area: 1 / 2 / auto / span 2;
+  }
+
+  .state {
+    grid-area: 1 / 4;
+  }
+
+  .api-key .entry-menu {
+    grid-area: 1 / 5;
+  }
+}
+</style>

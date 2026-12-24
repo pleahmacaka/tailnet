@@ -50,7 +50,6 @@ const waiting = $derived(
       <UserRow
         {user}
         {kind}
-        view={view.current}
         canWrite={data.canWrite}
         ontask={(name, target) => (task = { name, user: target })}
       />

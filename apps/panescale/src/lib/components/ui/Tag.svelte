@@ -8,7 +8,7 @@ const hue = $derived(tagHue(tag))
 
 <span
   class={[
-    "rounded-selector px-1.5 py-0.5 text-xs leading-4 whitespace-nowrap",
+    "min-w-0 truncate rounded-selector px-1.5 py-0.5 text-xs leading-4",
     invalid ? "bg-error text-error-content" : "tag"
   ]}
   style:--hue={hue}

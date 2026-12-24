@@ -4,39 +4,37 @@ import Badge from "#lib/components/ui/Badge.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
 import SystemIcon from "#lib/components/ui/SystemIcon.svelte"
-import Tag from "#lib/components/ui/Tag.svelte"
+import TagList from "#lib/components/ui/TagList.svelte"
 import PersonButton from "#lib/components/users/PersonButton.svelte"
 import { osName, shortVersion } from "#lib/tailnet/format.ts"
 import type { Attention, MachineView } from "#lib/tailnet/machines.ts"
-import type { ListView } from "#lib/view.svelte.ts"
 import Address from "./Address.svelte"
 import AttentionList from "./AttentionList.svelte"
 import type { MachineTask } from "./tasks.ts"
 
-/** More of either would need a second line. */
-const SHOWN_TAGS = 1
-const SHOWN_BADGES = 2
-
 let {
   machine,
   kind,
-  view,
   href,
   canWrite,
   showSystem,
+  selecting,
   selected = $bindable(false),
   ontask
 }: {
   machine: MachineView
   kind: ControlPlaneKind
-  view: ListView
   href: string
   canWrite: boolean
   /** Off when nothing on this control plane reports a system. */
   showSystem: boolean
+  /** The row is there to be ticked instead of opened. */
+  selecting: boolean
   selected?: boolean
   ontask: (task: MachineTask, machine: MachineView) => void
 } = $props()
+
+const id = $props.id()
 
 const editable = $derived(canWrite && !machine.external)
 
@@ -76,219 +74,180 @@ const tasks = $derived<
 
 <li
   class={[
-    "machine tile relative grid items-center gap-x-4 gap-y-1 px-4 py-2 transition-colors hover:bg-base-300/70",
-    view === "grid" ? "in-grid py-3" : "in-list",
-    selected && "bg-accent/14",
-    showSystem && "with-system"
+    "entry tile transition-colors",
+    selected ? "bg-accent/14" : (!selecting || editable) && "hover:bg-base-300/70"
   ]}
+  style:--lead={selecting ? "2.75rem" : "1rem"}
+  style:--columns={showSystem ? "8rem 9rem 6.5rem" : "8rem 9rem 5rem"}
+  style:--columns-roomy="minmax(8.5rem, 0.7fr) minmax(11rem, 0.9fr) {showSystem
+    ? "minmax(6.5rem, 0.5fr)"
+    : ""} 5rem"
 >
-  <div class="pick relative z-1 flex">
-    {#if canWrite}
+  <div class="entry-name">
+    {#if selecting}
       <input
+        {id}
         type="checkbox"
-        class="checkbox checkbox-sm"
+        class="checkbox checkbox-sm shrink-0 scroll-mb-32"
         bind:checked={selected}
         disabled={!editable}
         aria-label="Select {machine.name}"
         title={editable ? undefined : "Only its own tailnet can change it"}
       />
     {/if}
-  </div>
-
-  <div class="name min-w-0">
-    <div class="flex min-w-0 items-center gap-x-2">
-      <span
-        class={[
-          "size-2 shrink-0 rounded-full",
-          machine.online ? "bg-success" : "bg-base-content/30"
-        ]}
-        role="img"
-        aria-label={machine.online ? "Connected" : "Offline"}
-      ></span>
-      <!-- the link covers the row, so anywhere that is not a control opens it -->
-      <a
-        {href}
-        class={[
-          "min-w-0 truncate text-sm font-medium after:absolute after:inset-0",
-          !machine.online && "text-soft"
-        ]}
+    <span
+      class={[
+        "size-2 shrink-0 rounded-full",
+        machine.online ? "bg-success" : "bg-base-content/30"
+      ]}
+      role="img"
+      aria-label={machine.online ? "Connected" : "Offline"}
+    ></span>
+    <!-- either covers the row, so anywhere that is not a control works -->
+    {#if selecting}
+      <label
+        for={id}
+        class={["name", !(machine.online && editable) && "text-soft"]}
         title={machine.name}
       >
         {machine.name}
+      </label>
+    {:else}
+      <a {href} class={["name", !machine.online && "text-soft"]} title={machine.name}>
+        {machine.name}
       </a>
-      {#each badges.slice(0, SHOWN_BADGES) as badge (badge)}
-        <Badge label={badge} />
-      {/each}
-      {#if badges.length > SHOWN_BADGES}
-        <span
-          class="relative z-1 shrink-0 text-xs text-faint"
-          title={badges.slice(SHOWN_BADGES).join("\n")}
-        >
-          +{badges.length - SHOWN_BADGES}
-        </span>
+    {/if}
+    {#if machine.attention.length || badges.length}
+      <div class="entry-extras">
+        <AttentionList attention={machine.attention} compact />
+        <div class="badges">
+          {#each badges as badge (badge)}<Badge label={badge} />{/each}
+        </div>
+      </div>
+    {/if}
+  </div>
+
+  <!-- a press on any of it ticks the row while selecting -->
+  <div class={["entry-parts text-sm", selecting && "pointer-events-none"]}>
+    <div class={["relative z-1 flex min-w-0 shrink-0 justify-self-start", shade]}>
+      {#if machine.addresses[0]}
+        <Address address={machine.addresses[0]} />
       {/if}
     </div>
-    <AttentionList attention={machine.attention} compact />
-  </div>
 
-  <div
-    class={["address relative z-1 min-w-0 justify-self-start", shade]}
-  >
-    {#if machine.addresses[0]}
-      <Address address={machine.addresses[0]} />
-    {/if}
-  </div>
-
-  <div
-    class={[
-      "identity relative z-1 flex max-w-full min-w-0 items-center gap-1.5 justify-self-start",
-      shade
-    ]}
-  >
-    {#if machine.owner}
-      <PersonButton person={machine.owner} {kind} />
-    {:else}
-      {#each machine.tags.slice(0, SHOWN_TAGS) as tag (tag)}
-        <Tag {tag} />
-      {/each}
-      {#if machine.tags.length > SHOWN_TAGS}
-        <span class="shrink-0 text-xs text-faint" title={machine.tags.join("\n")}>
-          +{machine.tags.length - SHOWN_TAGS}
-        </span>
-      {/if}
-    {/if}
-  </div>
-
-  {#if showSystem}
     <div
-      class="system flex min-w-0 items-center gap-1.5 text-sm text-faint"
-      title={[osName(machine.os), machine.clientVersion].join(" ").trim()}
+      class={[
+        "relative z-1 flex max-w-full min-w-0 items-center gap-1 justify-self-start",
+        shade
+      ]}
     >
-      <span class={shade}><SystemIcon os={machine.os} label /></span>
-      <span class="truncate">
-        {shortVersion(machine.clientVersion) || osName(machine.os)}
-      </span>
+      {#if machine.owner}
+        <PersonButton person={machine.owner} {kind} />
+      {:else}
+        <TagList tags={machine.tags} />
+      {/if}
+    </div>
+
+    <!-- with little room, when it was last there matters more than its version -->
+    {#if showSystem}
+      <div
+        class="entry-end flex min-w-0 items-center gap-1.5 text-faint"
+        title={[osName(machine.os), machine.clientVersion].join(" ").trim()}
+      >
+        <span class={shade}><SystemIcon os={machine.os} label /></span>
+        <span class={["truncate", !machine.online && "roomy"]}>
+          {shortVersion(machine.clientVersion) || osName(machine.os)}
+        </span>
+        {#if !machine.online}
+          <span class="tight">{@render seen()}</span>
+        {/if}
+      </div>
+    {/if}
+    <div class={["entry-end justify-self-end text-faint", showSystem && "roomy"]}>
+      {#if !machine.online}{@render seen()}{/if}
+    </div>
+  </div>
+
+  {#if canWrite}
+    <div class="entry-menu relative z-1 w-8 pointer-coarse:w-11">
+      {#if editable && !selecting}
+        <RowMenu label="Actions for {machine.name}">
+          {#each tasks as task (task.name)}
+            <li>
+              <button
+                type="button"
+                class={task.isBreaking ? "text-error" : ""}
+                onclick={() => ontask(task.name, machine)}
+              >
+                {task.label}
+              </button>
+            </li>
+          {/each}
+        </RowMenu>
+      {/if}
     </div>
   {/if}
-
-  <div class={["seen min-h-5 text-sm", shade]}>
-    {#if !machine.online}
-      <RelativeTime timestamp={machine.lastSeen} fallback="Never seen" />
-    {/if}
-  </div>
-
-  <div class="menu-cell relative z-1 justify-self-end">
-    {#if editable}
-      <RowMenu label="Actions for {machine.name}">
-        {#each tasks as task (task.name)}
-          <li>
-            <button
-              type="button"
-              class={task.isBreaking ? "text-error" : ""}
-              onclick={() => ontask(task.name, machine)}
-            >
-              {task.label}
-            </button>
-          </li>
-        {/each}
-      </RowMenu>
-    {/if}
-  </div>
 </li>
 
+{#snippet seen()}
+  <RelativeTime timestamp={machine.lastSeen} fallback="Never seen" />
+{/snippet}
+
 <style>
+.name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+}
+
 /*
- * Narrow screens stack a row, wide ones line the same parts up in columns. In
- * a stack the name takes what is left, so the lines below it match across rows.
+ * A badge there is no room for goes to a second line, which is cut off. The empty
+ * first item lets even the first badge do so.
  */
-.in-list {
-  grid-template:
-    "pick name name menu" 1fr
-    ". address system system" auto
-    ". identity seen seen" auto
-    / auto minmax(0, 1fr) auto auto;
+.badges {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  column-gap: 0.375rem;
+  height: 1.25rem;
+  overflow: hidden;
+
+  &::before {
+    height: 1.25rem;
+    margin-right: -0.375rem;
+    content: "";
+  }
 }
 
-.in-grid {
-  grid-template:
-    "pick name name menu" 1fr
-    "address address system system" auto
-    "identity identity seen seen" auto
-    / auto minmax(0, 1fr) auto auto;
+.roomy {
+  display: none;
 }
 
-.pick {
-  grid-area: pick;
-}
-
-.name {
-  grid-area: name;
-}
-
-.address {
-  grid-area: address;
-}
-
-.identity {
-  grid-area: identity;
-}
-
-.system {
-  grid-area: system;
-}
-
-.seen {
-  grid-area: seen;
-}
-
-.system {
-  justify-self: end;
-}
-
-.seen {
-  text-align: right;
-}
-
-.menu-cell {
-  grid-area: menu;
-  align-self: start;
-  margin-block: -0.375rem;
-}
-
-.pick,
-.name {
-  align-self: start;
-}
-
-.in-grid .name {
-  min-height: 2.5rem;
-}
-
-@media (width >= 80rem) {
-  .in-list {
-    grid-template:
-      "pick name address identity seen menu" auto /
-      auto minmax(0, 1fr) 8rem 11rem 7rem 2rem;
+@container entries (width >= 60rem) {
+  .roomy {
+    display: block;
   }
 
-  .in-list.with-system {
-    grid-template:
-      "pick name address identity system seen menu" auto /
-      auto minmax(0, 1fr) 8rem 10rem 9.5rem 6.5rem 2rem;
+  .tight {
+    display: none;
+  }
+}
+
+@container cards (width > 0) {
+  .roomy {
+    display: block;
   }
 
-  .in-list .pick,
-  .in-list .name,
-  .in-list .menu-cell {
-    align-self: center;
-  }
-
-  .in-list .system {
-    justify-self: start;
-  }
-
-  .in-list .seen {
-    text-align: left;
+  .tight {
+    display: none;
   }
 }
 </style>

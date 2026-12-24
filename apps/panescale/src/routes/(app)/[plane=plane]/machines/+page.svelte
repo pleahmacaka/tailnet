@@ -9,6 +9,7 @@ import AddMachine from "#lib/components/machines/AddMachine.svelte"
 import MachineRow from "#lib/components/machines/MachineRow.svelte"
 import MachineTaskDialog from "#lib/components/machines/MachineTaskDialog.svelte"
 import MachineToolbar from "#lib/components/machines/MachineToolbar.svelte"
+import SelectionBar from "#lib/components/machines/SelectionBar.svelte"
 import type { MachineTask } from "#lib/components/machines/tasks.ts"
 import EmptyState from "#lib/components/ui/EmptyState.svelte"
 import {
@@ -34,6 +35,9 @@ let query = $state(untrack(() => readMachineQuery(page.url.searchParams)))
 let adding = $state(false)
 let task = $state<{ name: MachineTask; machines: MachineView[] } | null>(null)
 
+let selecting = $state(false)
+let selectButton = $state<HTMLButtonElement>()
+
 const selection = new SvelteSet<string>()
 
 const shown = $derived(selectMachines(data.machines, query))
@@ -42,6 +46,10 @@ const selected = $derived(shown.filter(machine => selection.has(machine.id)))
 const selectable = $derived(shown.filter(machine => !machine.external))
 const allSelected = $derived(
   selectable.length > 0 && selected.length === selectable.length
+)
+
+const canSelect = $derived(
+  data.canWrite && data.machines.some(machine => !machine.external)
 )
 
 const connected = $derived(
@@ -62,6 +70,7 @@ afterNavigate(({ type }) => {
   if (type === "goto") return
 
   query = readMachineQuery(page.url.searchParams)
+  selecting = false
   selection.clear()
 })
 
@@ -80,7 +89,25 @@ function change(update: Partial<MachineQuery>) {
   )
 }
 
+function leaveSelection() {
+  selecting = false
+  selection.clear()
+  selectButton?.focus()
+}
+
+function onkeydown(event: KeyboardEvent) {
+  if (event.key !== "Escape" || !selecting) return
+  // it closes a dialog or a menu first, and empties the search
+  if (document.querySelector("dialog[open], [popover='']:popover-open")) return
+  if (event.target instanceof HTMLInputElement && event.target.value) {
+    if (event.target.type === "search") return
+  }
+
+  leaveSelection()
+}
+
 function finish(result: Record<string, unknown>) {
+  selecting = false
   selection.clear()
 
   const problems = result.problems as string[] | undefined
@@ -101,6 +128,8 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
   { name: "delete", label: "Delete" }
 ])
 </script>
+
+<svelte:window {onkeydown} />
 
 <svelte:head><title>Machines | {data.plane.label} | PaneScale</title></svelte:head>
 
@@ -123,53 +152,35 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
 
 {#if data.machines.length}
 <div class="panel p-2">
-  <MachineToolbar machines={data.machines} {query} onchange={change} />
+  <MachineToolbar
+    machines={data.machines}
+    {query}
+    {selecting}
+    bind:selectButton
+    onchange={change}
+    onselect={canSelect
+      ? () => (selecting ? leaveSelection() : (selecting = true))
+      : undefined}
+  />
 
   {#if shown.length}
-      {#if data.canWrite && selectable.length}
-        <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1">
-          <label class="flex items-center gap-4 text-sm text-soft">
-            <input
-              type="checkbox"
-              class="checkbox checkbox-sm"
-              checked={allSelected}
-              indeterminate={selected.length > 0 && !allSelected}
-              onchange={toggleAll}
-            />
-            {selected.length ? `${selected.length} selected` : "Select all"}
-          </label>
-          {#if selected.length}
-            <div class="flex flex-wrap gap-1.5">
-              {#each bulkTasks as bulk (bulk.name)}
-                <button
-                  type="button"
-                  class={["btn btn-xs", bulk.name === "delete" && "text-error"]}
-                  onclick={() => (task = { name: bulk.name, machines: selected })}
-                >
-                  {bulk.label}
-                </button>
-              {/each}
-            </div>
-          {/if}
-        </div>
-      {/if}
-      <ul class={["entries", view.current === "grid" && "entries-grid"]}>
-        {#each shown as machine (machine.id)}
-          <MachineRow
-            {machine}
-            {kind}
-            view={view.current}
-            href="/{kind}/machines/{machine.id}"
-            canWrite={data.canWrite}
-            {showSystem}
-            bind:selected={
-              () => selection.has(machine.id),
-              value => (value ? selection.add(machine.id) : selection.delete(machine.id))
-            }
-            ontask={(name, target) => (task = { name, machines: [target] })}
-          />
-        {/each}
-      </ul>
+    <ul class={["entries", view.current === "grid" && "entries-grid"]}>
+      {#each shown as machine (machine.id)}
+        <MachineRow
+          {machine}
+          {kind}
+          href="/{kind}/machines/{machine.id}"
+          canWrite={data.canWrite}
+          {showSystem}
+          {selecting}
+          bind:selected={
+            () => selection.has(machine.id),
+            value => (value ? selection.add(machine.id) : selection.delete(machine.id))
+          }
+          ontask={(name, target) => (task = { name, machines: [target] })}
+        />
+      {/each}
+    </ul>
   {:else}
     <EmptyState
       icon={SearchX}
@@ -185,6 +196,17 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
         </button>
       {/snippet}
     </EmptyState>
+  {/if}
+
+  {#if selecting}
+    <SelectionBar
+      count={selected.length}
+      total={selectable.length}
+      tasks={bulkTasks}
+      ontask={name => (task = { name, machines: selected })}
+      onall={toggleAll}
+      ondone={leaveSelection}
+    />
   {/if}
 </div>
 {:else}
