@@ -14,11 +14,7 @@ import Meta from "#lib/components/ui/Meta.svelte"
 import Status from "#lib/components/ui/Status.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
-import {
-  LAN_SWITCH,
-  PREF_SWITCHES,
-  TAILSCALE_CONTROL_URL
-} from "#lib/tailnet/prefs.ts"
+import { LAN_SWITCH, PREF_SWITCHES } from "#lib/tailnet/prefs.ts"
 
 let { data } = $props()
 
@@ -43,32 +39,25 @@ let choice = $state<string | null>(null)
 <svelte:head><title>This machine | PaneScale</title></svelte:head>
 
 <div class="flex flex-col gap-2.5">
-  <PageHeader
-    title="This machine"
-    hint="The Tailscale daemon next to PaneScale, asked directly"
-  />
+  <PageHeader title="This machine" />
 
   {#if !data.reachable}
     <section class="flex items-start gap-3 panel p-5">
       <Unplug class="mt-0.5 size-5 shrink-0 text-soft" />
       <div class="flex min-w-0 flex-col gap-3 text-sm">
         <h2 class="font-semibold">No Tailscale daemon here</h2>
-        <p class="text-soft">
-          This page shows the machine PaneScale runs on, if that machine is on a
-          tailnet itself. The rest of PaneScale works without it.
-        </p>
         <p class="break-words">{data.reason}</p>
-        <p class="text-soft">To use this page:</p>
+        <p class="text-soft">Only this page needs one. To use it:</p>
         <ul class="ml-4 flex list-disc flex-col gap-1 text-soft">
           <li>
-            Install Tailscale and start its service, usually with
-            <code class="text-base-content">sudo systemctl start tailscaled</code>.
+            Start it with
+            <code class="text-base-content">sudo systemctl start tailscaled</code>
           </li>
           <li>
-            If the socket is somewhere else, set
-            <code class="break-all text-base-content">TAILSCALE_LOCALAPI_SOCKET</code> to its path.
+            Set <code class="break-all text-base-content">TAILSCALE_LOCALAPI_SOCKET</code>
+            if its socket is elsewhere
           </li>
-          <li>In a container, mount the host's socket at that path.</li>
+          <li>In a container, mount the host's socket</li>
         </ul>
       </div>
     </section>
@@ -106,15 +95,9 @@ let choice = $state<string | null>(null)
               <dd>{data.backend.tailnet}</dd>
             </div>
           {/if}
-          {#if data.backend.magicDnsSuffix}
-            <div>
-              <dt class="text-xs text-faint">MagicDNS suffix</dt>
-              <dd>{data.backend.magicDnsSuffix}</dd>
-            </div>
-          {/if}
           {#if data.self.relay}
             <div>
-              <dt class="text-xs text-faint">Nearest relay</dt>
+              <dt class="text-xs text-faint">Relay</dt>
               <dd>{data.self.relay}</dd>
             </div>
           {/if}
@@ -142,19 +125,17 @@ let choice = $state<string | null>(null)
             <span class="font-medium">{data.control.label}</span>
             <span class="text-faint">{data.control.url}</span>
           </p>
-          <p class="text-soft">
-            {#if data.control.membership === "member"}
-              Managed by the {data.control.label} in this dashboard.
-            {:else if data.control.membership === "stranger"}
-              Not one of the machines on the {data.control.label} in this dashboard,
-              {data.control.target}.
-            {:else if data.control.membership === "unknown"}
-              The {data.control.label} in this dashboard is not answering, so it is
-              unclear whether this machine belongs to it.
-            {:else}
-              PaneScale has no key for {data.control.label}, so only this machine shows.
-            {/if}
-          </p>
+          {#if data.control.membership !== "member"}
+            <p class="text-soft">
+              {#if data.control.membership === "stranger"}
+                Not on {data.control.target}
+              {:else if data.control.membership === "unknown"}
+                {data.control.label} is not answering
+              {:else}
+                PaneScale has no key for it
+              {/if}
+            </p>
+          {/if}
         </div>
         {#if data.self.href}
           <a href={data.self.href} class="btn btn-sm">Open in {data.control.label}</a>
@@ -169,13 +150,11 @@ let choice = $state<string | null>(null)
         <div class="flex min-w-0 flex-1 flex-col gap-2 text-sm">
           <h2 class="font-semibold">Read only</h2>
           <p class="text-soft">
-            The daemon takes changes only from root and from one other account, its
-            operator. PaneScale runs as {data.operator.account}.
             {#if data.operator.command}
-              To allow it, run this on the machine:
+              To let {data.operator.account} make changes, run this:
             {:else}
-              To allow it, give that id a name on the machine and pass the name to
-              <code class="text-base-content">sudo tailscale set --operator</code>.
+              To allow changes, give {data.operator.account} a name on the machine and
+              pass it to <code class="text-base-content">sudo tailscale set --operator</code>.
             {/if}
           </p>
           {#if data.operator.command}<CopyField value={data.operator.command} />{/if}
@@ -190,7 +169,7 @@ let choice = $state<string | null>(null)
         class="flex flex-wrap items-center justify-between gap-3 panel p-5"
         {@attach connecting.attach}
       >
-        <p class="text-sm">This machine is logged in but not connected.</p>
+        <p class="text-sm">Not connected</p>
         <button class="btn btn-primary btn-sm" disabled={connecting.busy}>Connect</button>
       </form>
     {/if}
@@ -201,7 +180,7 @@ let choice = $state<string | null>(null)
       >
         {#if data.backend.authUrl}
           <p class="min-w-0 text-sm">
-            Open the link and approve this machine. The page follows on its own.
+            Open the link and approve this machine.
           </p>
           <a
             href={data.backend.authUrl}
@@ -212,10 +191,6 @@ let choice = $state<string | null>(null)
         {:else}
           <form method="POST" action="?/login" class="w-full" {@attach loggingIn.attach}>
             <label for="control-url" class="text-sm font-medium">Control server</label>
-            <p id="control-url-hint" class="text-sm text-faint">
-              The address this machine can reach, a Headscale server or
-              {TAILSCALE_CONTROL_URL}
-            </p>
             <div class="mt-2 flex flex-wrap gap-2">
               <input
                 id="control-url"
@@ -223,7 +198,6 @@ let choice = $state<string | null>(null)
                 type="url"
                 required
                 class="input input-sm min-w-0 flex-1 basis-60"
-                aria-describedby="control-url-hint"
                 value={data.loginUrl}
               />
               <button class="btn btn-primary btn-sm" disabled={loggingIn.busy}>
@@ -239,7 +213,7 @@ let choice = $state<string | null>(null)
     {/if}
 
     {#if data.backend.health.length || data.backend.update}
-      <Section title="Health" hint="Problems the daemon reports about itself.">
+      <Section title="Health">
         <ul class="flex flex-col gap-2 text-sm">
           {#each data.backend.health as warning (warning)}
             <li class="flex gap-2">
@@ -258,14 +232,13 @@ let choice = $state<string | null>(null)
     {/if}
 
     <div class="grid items-start gap-2.5 lg:grid-cols-2">
-      <Section title="Preferences" hint="Each switch takes effect right away.">
+      <Section title="Preferences">
         <div class="flex flex-col gap-1.5">
         {#each PREF_SWITCHES as entry (entry.field)}
           <PrefSwitch
             action="?/setSwitch"
             field={entry.field}
             label={entry.label}
-            hint={entry.hint}
             checked={data.switches[entry.field]}
             confirm={entry.breaks && !data.switches[entry.field]
               ? {
@@ -281,12 +254,12 @@ let choice = $state<string | null>(null)
       </Section>
 
       <div class="flex flex-col gap-2.5">
-        <Section title="Exit node" hint="Send this machine's internet traffic through another one.">
+        <Section title="Exit node">
           {#if exitNodes.length}
             {#if exitNode && !exitNode.online}
               <p class="flex gap-2 text-sm" role="status">
                 <TriangleAlert class="mt-0.5 size-4 shrink-0 text-warning" />
-                {exitNode.name} is offline, so this machine has no internet access.
+                {exitNode.name} is offline, so there is no internet here.
               </p>
             {/if}
             <form
@@ -302,7 +275,7 @@ let choice = $state<string | null>(null)
                 disabled={!editable}
                 bind:value={() => choice ?? data.exitNodeId, picked => (choice = picked)}
               >
-                <option value="">None, connect directly</option>
+                <option value="">None</option>
                 {#each exitNodes as peer (peer.id)}
                   <option value={peer.id}>{peer.name}{peer.online ? "" : " (offline)"}</option>
                 {/each}
@@ -320,25 +293,19 @@ let choice = $state<string | null>(null)
               action="?/setSwitch"
               field={LAN_SWITCH.field}
               label={LAN_SWITCH.label}
-              hint={LAN_SWITCH.hint}
               checked={data.switches.exitNodeAllowLanAccess}
               disabled={!editable}
             />
           {:else}
-            <p class="text-sm text-soft">
-              No machine on this tailnet is an approved exit node.
-            </p>
+            <p class="text-sm text-faint">None available</p>
           {/if}
         </Section>
 
-        <Section
-          title="Shared from here"
-          hint="Offers need approval on the control plane before anyone can use them."
-        >
+        <Section title="Shared from here">
           {#if data.self.href && (data.offer.routes.some(({ granted }) => !granted) || (data.offer.exitNode && !data.offer.exitNodeGranted))}
             <p class="flex flex-wrap items-center justify-between gap-2 text-sm">
-              Something here is waiting for approval.
-              <a href={data.self.href} class="link link-accent">Review it in {data.control.label}</a>
+              Needs approval
+              <a href={data.self.href} class="link link-accent">Review</a>
             </p>
           {/if}
 
@@ -347,14 +314,14 @@ let choice = $state<string | null>(null)
             label="Exit node"
             hint={data.offer.exitNode
               ? data.offer.exitNodeGranted
-                ? "Approved, others can send their traffic through here"
+                ? "Approved"
                 : "Waiting for approval"
-              : "Let others send their internet traffic through this machine"}
+              : ""}
             checked={data.offer.exitNode}
             confirm={data.offer.exitNodeGranted
               ? {
                   title: "Stop being an exit node",
-                  consequence: "Machines that send their internet traffic through this one lose their connection until they pick another exit node.",
+                  consequence: "Machines using it lose internet access until they pick another.",
                   confirmLabel: "Stop offering it"
                 }
               : null}
@@ -378,7 +345,7 @@ let choice = $state<string | null>(null)
                           action="?/removeRoute"
                           label="Stop"
                           confirmLabel="Stop advertising"
-                          consequence="Machines that reach {route} through this one lose that connection."
+                          consequence="{route} can no longer be reached through this machine."
                           fields={{ route }}
                         />
                       {/if}
@@ -387,7 +354,7 @@ let choice = $state<string | null>(null)
                 {/each}
               </ul>
             {:else}
-              <p class="text-sm text-faint">This machine routes no subnets.</p>
+              <p class="text-sm text-faint">None</p>
             {/if}
             {#if editable}
               <form
@@ -416,17 +383,13 @@ let choice = $state<string | null>(null)
     </div>
 
     {#if data.peers.length}
-      <Section
-        title="Peers"
-        hint="{data.peers.filter(peer => peer.online)
-          .length} of {data.peers.length} online. Direct connections are fastest, relayed ones go through a DERP server."
-      >
+      <Section title="Peers">
         <PeerList peers={data.peers} canPing={data.canWrite} />
       </Section>
     {/if}
 
     {#if data.profiles.length}
-      <Section title="Profiles" hint="Logins saved on this machine. One is active at a time.">
+      <Section title="Profiles">
         <ul class="flex flex-col gap-1.5">
           {#each data.profiles as profile (profile.id)}
             <li class="tile flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -444,7 +407,7 @@ let choice = $state<string | null>(null)
                   action="?/switchProfile"
                   label="Switch"
                   confirmLabel="Switch profile"
-                  consequence="This machine leaves {data.backend.tailnet || 'its current tailnet'} and joins the tailnet of {profile.name}. Connections over the current one drop."
+                  consequence="Connections over {data.backend.tailnet || 'the current tailnet'} drop."
                   fields={{ id: profile.id, name: profile.name }}
                 />
               {/if}
@@ -458,7 +421,7 @@ let choice = $state<string | null>(null)
       <Section
         tone="breaking"
         title="Danger zone"
-        hint="If you reach this machine over the tailnet, each of these locks you out."
+        hint="Locks you out if you came in over the tailnet"
       >
         <div class="flex flex-wrap gap-3">
           {#if data.backend.state === "Running"}
@@ -467,7 +430,7 @@ let choice = $state<string | null>(null)
               action="?/disconnect"
               label="Disconnect"
               confirmLabel="Disconnect"
-              consequence="{data.self.name} goes offline until someone connects it again here or with tailscale up. It stays logged in."
+              consequence="{data.self.name} is offline until someone connects it again."
             />
           {/if}
           {#if data.backend.state !== "NeedsLogin"}
@@ -476,15 +439,15 @@ let choice = $state<string | null>(null)
               action="?/logout"
               label="Log out"
               confirmLabel="Log out"
-              consequence="{data.self.name} leaves {data.backend.tailnet || 'the tailnet'} and its key stops working. Someone has to log in on it again before it can reach any peer."
+              consequence="{data.self.name} leaves {data.backend.tailnet || 'the tailnet'} until someone logs in on it again."
             />
           {/if}
           <ConfirmButton
             variant="button"
             action="?/reset"
-            label="Remove every profile"
-            confirmLabel="Remove every profile"
-            consequence="This machine is logged out everywhere: all {data.profiles.length} saved logins are deleted and every preference on this page returns to its default."
+            label="Remove all profiles"
+            confirmLabel="Remove all profiles"
+            consequence="All {data.profiles.length} logins are deleted and every preference goes back to its default."
           />
         </div>
       </Section>

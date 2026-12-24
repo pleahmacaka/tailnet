@@ -114,7 +114,7 @@ export const actions = {
       await dns.setConfiguration(toApi(wanted, current))
 
       return {
-        message: "DNS settings saved. Machines pick them up right away."
+        message: "DNS settings saved"
       }
     }),
 

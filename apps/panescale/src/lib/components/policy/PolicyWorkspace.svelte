@@ -4,6 +4,7 @@ import CircleX from "@lucide/svelte/icons/circle-x"
 import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
 import type { PolicyCheck } from "@tailnet/core"
 import { onMount, untrack } from "svelte"
+import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import type { TextChange } from "#lib/policy/edits.ts"
 import { type LocatedMessage, locateMessages } from "#lib/policy/locate.ts"
 import { readPolicy, type Span } from "#lib/policy/overview.ts"
@@ -51,7 +52,6 @@ let panel = $state<HTMLElement>()
 
 const dirty = $derived(draft !== (base.policy ?? ""))
 const overview = $derived(readPolicy(overviewText))
-const savedAt = $derived(updatedAt ? new Date(updatedAt).toLocaleString() : "")
 
 // reading the policy on every keystroke would make a long one lag
 $effect(() => {
@@ -173,8 +173,7 @@ onMount(() => () => {
             : "Someone else changed the policy while you were editing"}
         </h2>
         <p class="mt-1 text-sm text-soft">
-          Nothing was saved and your text is still here. This is what changed on
-          the server since you opened it.
+          Your text is still here. This changed on the server.
         </p>
       </div>
     </div>
@@ -226,11 +225,11 @@ onMount(() => () => {
             {#if readOnly}
               Read-only
             {:else if base.policy === null}
-              New policy, not on the server yet
+              New policy
             {:else if dirty}
               Unsaved changes
-            {:else if savedAt}
-              Saved {savedAt}
+            {:else if updatedAt}
+              Saved <RelativeTime timestamp={updatedAt} />
             {:else}
               No changes
             {/if}
@@ -312,24 +311,20 @@ onMount(() => () => {
         role="status"
       >
         <CircleCheck class="size-4 shrink-0 text-success" />
-        The server accepts this text. It is not saved yet.
+        The server accepts this text
       </p>
     {/if}
 
     {#if stage === "review"}
       <div class="px-5 pb-3 text-sm">
         <p>
-          {accepted
-            ? "The server accepts this policy."
-            : "This server is too old to check a policy before it is saved."}
-          Saving replaces the firewall rules of the whole tailnet right away, for
-          every machine.
+          {#if !accepted}This server is too old to check it first.{/if}
+          Saving applies to every machine right away.
         </p>
         {#if overview.open}
           <p class="mt-2 flex items-start gap-2 text-error">
             <TriangleAlert class="mt-0.5 size-4 shrink-0" />
-            It has neither acls nor grants, so every machine will be able to reach
-            every other one.
+            Without acls or grants, every machine can reach every other one.
           </p>
         {/if}
       </div>
@@ -360,11 +355,9 @@ onMount(() => () => {
     >
       <header class="px-5 pt-4 pb-3">
         <h2 class="text-sm font-semibold">At a glance</h2>
-        <p class="text-xs text-faint">
-          {overview.problems.length
-            ? "Parts are missing because the text has a syntax error."
-            : "Read from the text. Select an entry to find it there."}
-        </p>
+        {#if overview.problems.length}
+          <p class="text-xs text-warning">Incomplete, the text has a syntax error</p>
+        {/if}
       </header>
       <div class="flex flex-col gap-1.5 px-2 pb-2">
         <PolicyOverview

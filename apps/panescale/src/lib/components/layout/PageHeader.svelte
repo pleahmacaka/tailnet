@@ -10,11 +10,14 @@ interface HeaderFact {
 
 let {
   title,
+  count,
   facts = [],
   hint = "",
   action
 }: {
   title: string
+  /** How many of them there are. */
+  count?: number
   facts?: HeaderFact[]
   hint?: string
   action?: Snippet
@@ -23,7 +26,12 @@ let {
 
 <header class="panel flex min-h-18 flex-wrap items-center justify-between gap-3 px-5 py-3.5">
   <div class="min-w-0">
-    <h1 class="text-xl font-semibold tracking-tight">{title}</h1>
+    <h1 class="text-xl font-semibold tracking-tight">
+      {title}
+      {#if count !== undefined}
+        <span class="ml-1 font-normal text-faint">{count}</span>
+      {/if}
+    </h1>
     {#if facts.length}
       <ul class="mt-0.5 flex flex-wrap gap-x-4 text-sm text-faint">
         {#each facts as { count, text, tone } (text)}

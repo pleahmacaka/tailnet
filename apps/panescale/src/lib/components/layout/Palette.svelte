@@ -130,7 +130,7 @@ function move(event: KeyboardEvent) {
       <!-- svelte-ignore a11y_autofocus -->
       <input
         class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-faint"
-        placeholder="Jump to a page, machine or person"
+        placeholder="Search"
         role="combobox"
         aria-label="Search pages, machines and people"
         aria-expanded="true"

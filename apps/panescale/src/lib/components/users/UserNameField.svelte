@@ -15,8 +15,4 @@ let { value = "" }: { value?: string } = $props()
     spellcheck="false"
     class="input w-full"
   />
-  <span class="text-faint">
-    Letters, digits, dots, dashes and underscores. Access rules write it with an
-    @ at the end, like alice@.
-  </span>
 </label>

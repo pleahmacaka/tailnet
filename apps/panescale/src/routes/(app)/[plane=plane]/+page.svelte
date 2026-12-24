@@ -11,7 +11,6 @@ import Section from "#lib/components/layout/Section.svelte"
 import AttentionList from "#lib/components/machines/AttentionList.svelte"
 import Gauge from "#lib/components/ui/Gauge.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
-import { PLANE_SUMMARIES } from "#lib/planes.ts"
 import { plural } from "#lib/tailnet/format.ts"
 import {
   type Activity,
@@ -61,7 +60,7 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
 {/snippet}
 
 {#snippet unreadable()}
-  {@render note("The key PaneScale uses may not read this")}
+  {@render note("No permission")}
 {/snippet}
 
 {#snippet machines()}
@@ -91,9 +90,9 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
     {@render number(overview.keys.active)}
     <p class="mt-1 text-center text-xs text-faint">
       {#if overview.keys.nextExpiry}
-        Next one expires <RelativeTime timestamp={overview.keys.nextExpiry} />
-      {:else}
-        {overview.keys.active ? "None of them expires" : "None can be used to join"}
+        next expires <RelativeTime timestamp={overview.keys.nextExpiry} />
+      {:else if overview.keys.active}
+        none expires
       {/if}
     </p>
   {:else}
@@ -103,22 +102,24 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
 
 {#snippet networks()}
   {@render number(routes.approved)}
-  {@render note(routes.exitNodes ? plural(routes.exitNodes, "exit node") : "No exit node")}
+  {#if routes.exitNodes}
+    {@render note(plural(routes.exitNodes, "exit node"))}
+  {/if}
   {#if routes.waiting}
     <p class="mt-0.5 text-center text-xs text-soft">
       <span class="mr-0.5 inline-block size-1.5 rounded-full bg-warning align-middle"></span>
-      {routes.waiting} waiting for approval
+      {routes.waiting} waiting
     </p>
   {/if}
 {/snippet}
 
-<PageHeader title="Overview" facts={[{ text: PLANE_SUMMARIES[kind] }, { text: data.plane.target }]} />
+<PageHeader title="Overview" facts={[{ text: data.plane.target }]} />
 
 <div class="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
   {@render figure("Machines", `/${kind}/machines${CONNECTED_MACHINES}`, machines)}
   {@render figure("People", `/${kind}/users`, people)}
-  {@render figure("Active auth keys", `/${kind}/keys`, keys)}
-  {@render figure("Routed networks", `/${kind}/machines?filter=routers`, networks)}
+  {@render figure("Auth keys", `/${kind}/keys`, keys)}
+  {@render figure("Routes", `/${kind}/machines?filter=routers`, networks)}
 </div>
 
 <div class="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
@@ -148,15 +149,12 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
     {:else}
       <p class="flex items-center gap-2 text-sm text-soft">
         <CircleCheck class="size-4 shrink-0 text-success" />
-        Nothing to approve, renew or fix.
+        All good
       </p>
     {/if}
   </Section>
 
-  <Section
-    title="Recent activity"
-    hint="From the dates the server keeps. A rename or a deletion leaves none."
-  >
+  <Section title="Recent activity">
     {#if overview.activity.length}
       <ul class="flex flex-col">
         {#each overview.activity as item (item.id)}
@@ -179,7 +177,7 @@ const ICONS: Record<Activity["kind"], typeof LogIn> = {
         {/each}
       </ul>
     {:else}
-      <p class="text-sm text-faint">Nothing has happened here yet.</p>
+      <p class="text-sm text-faint">Nothing yet</p>
     {/if}
   </Section>
 </div>

@@ -86,7 +86,7 @@ suite("this machine", () => {
     await toast(page, "now leaves through the exit node")
     expect((await daemon.prefs.fetch()).exitNodeId).toBe(router.id)
 
-    await picker.selectOption({ label: "None, connect directly" })
+    await picker.selectOption({ label: "None" })
     await page.getByRole("button", { name: "Save", exact: true }).click()
     await toast(page, "leaves directly again")
     expect((await daemon.prefs.fetch()).exitNodeId).toBe("")

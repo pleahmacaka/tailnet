@@ -61,10 +61,12 @@ function expectations(test: PolicyTest): [string, string[]][] {
 
 {#snippet lists(entries: NamedList[], name: string, content: string, none = "nobody")}
   <table class="w-full table-fixed text-left align-top">
-    <thead class="text-xs text-faint">
+    <!-- the title above says as much to those who can see it -->
+    <colgroup><col class="w-2/5" /><col /></colgroup>
+    <thead class="sr-only">
       <tr>
-        <th class="w-2/5 pb-1 font-normal" scope="col">{name}</th>
-        <th class="pb-1 font-normal" scope="col">{content}</th>
+        <th scope="col">{name}</th>
+        <th scope="col">{content}</th>
       </tr>
     </thead>
     <tbody>
@@ -114,7 +116,7 @@ function expectations(test: PolicyTest): [string, string[]][] {
   title="Rules"
   hint={overview.open
     ? "Without acls or grants, every machine can reach every other one."
-    : "Whatever no rule accepts is blocked."}
+    : undefined}
   count={overview.rules.length}
 >
   {#snippet action()}{@render add("rule", "Rule")}{/snippet}
@@ -128,7 +130,6 @@ function expectations(test: PolicyTest): [string, string[]][] {
 
 <OverviewSection
   title="Tag owners"
-  hint="Who may put a tag on a machine."
   count={overview.tagOwners.length}
 >
   {#snippet action()}{@render add("tag", "Owner")}{/snippet}
@@ -143,7 +144,6 @@ function expectations(test: PolicyTest): [string, string[]][] {
 {#if overview.hosts.length}
   <OverviewSection
     title="Hosts"
-    hint="Names for addresses, for use in rules."
     count={overview.hosts.length}
   >
     {@render lists(
@@ -157,7 +157,6 @@ function expectations(test: PolicyTest): [string, string[]][] {
 {#if overview.ssh.length}
   <OverviewSection
     title="SSH"
-    hint="Who may open a Tailscale SSH session."
     count={overview.ssh.length}
   >
     {@render rules(overview.ssh)}
@@ -167,7 +166,6 @@ function expectations(test: PolicyTest): [string, string[]][] {
 {#if overview.approvers.length}
   <OverviewSection
     title="Automatic approval"
-    hint="Routes these machines offer need no approval."
     count={overview.approvers.length}
   >
     {@render lists(overview.approvers, "Route", "Approved for")}
@@ -183,7 +181,6 @@ function expectations(test: PolicyTest): [string, string[]][] {
 {#if overview.tests.length}
   <OverviewSection
     title="Tests"
-    hint="The server refuses a policy that fails one of these."
     count={overview.tests.length}
   >
     <table class="w-full table-fixed text-left">
@@ -220,7 +217,6 @@ function expectations(test: PolicyTest): [string, string[]][] {
 {#if overview.others.length}
   <OverviewSection
     title="Other settings"
-    hint="Only shown in the text."
     count={overview.others.length}
   >
     <Names names={overview.others} />

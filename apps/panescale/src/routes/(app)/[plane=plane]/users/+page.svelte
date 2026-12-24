@@ -8,7 +8,6 @@ import CreateUser from "#lib/components/users/CreateUser.svelte"
 import type { UserTask } from "#lib/components/users/tasks.ts"
 import UserRow from "#lib/components/users/UserRow.svelte"
 import UserTaskDialog from "#lib/components/users/UserTaskDialog.svelte"
-import { nounFor } from "#lib/tailnet/format.ts"
 import type { UserView } from "#lib/tailnet/users.ts"
 import { getViewChoice } from "#lib/view.svelte.ts"
 
@@ -31,15 +30,8 @@ const waiting = $derived(
 
 <PageHeader
   title="Users"
-  facts={[
-    { count: data.users.length, text: nounFor(data.users.length, "user") },
-    ...(waiting
-      ? [{ count: waiting, text: "waiting for approval", tone: "warning" as const }]
-      : [])
-  ]}
-  hint={kind === "tailscale"
-    ? "People join through your identity provider or an invitation from Tailscale's own console. Here you decide what they may do."
-    : ""}
+  count={data.users.length}
+  facts={waiting ? [{ count: waiting, text: "waiting", tone: "warning" }] : []}
 >
   {#snippet action()}
     <ViewToggle />
@@ -68,7 +60,6 @@ const waiting = $derived(
   <EmptyState
     icon={Users}
     title="No users yet"
-    hint="A user owns machines and can be named in access rules."
   >
     {#snippet action()}
       {#if canCreate}

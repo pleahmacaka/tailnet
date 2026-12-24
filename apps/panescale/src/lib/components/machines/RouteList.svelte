@@ -26,17 +26,17 @@ const TONES = {
 function describe(route: RouteView): string {
   switch (route.state) {
     case "serving":
-      return route.isExit ? "Available as an exit node" : "Serving traffic"
+      return "Serving"
     case "approved":
       return "Approved"
     case "waiting":
-      return "Waiting for approval"
+      return "Waiting"
     case "withdrawn":
-      return "Approved, but the machine no longer advertises it"
+      return "Approved, not advertised"
     case "standby":
-      if (!machine.online) return "Approved, not serving while offline"
+      if (!machine.online) return "Approved, offline"
 
-      return "On standby"
+      return "Standby"
   }
 }
 
@@ -47,12 +47,13 @@ function askBefore({ approved, isExit, key }: RouteView) {
   return isExit
     ? {
         title: `Stop ${machine.name} as an exit node`,
-        consequence: `Machines that send their internet traffic through ${machine.name} lose their connection until they pick another exit node.`,
+        consequence:
+          "Machines using it lose internet access until they pick another.",
         confirmLabel: "Stop using it"
       }
     : {
         title: `Withdraw ${key}`,
-        consequence: `Machines that reach ${key} through ${machine.name} lose that connection.`,
+        consequence: `${key} can no longer be reached through ${machine.name}.`,
         confirmLabel: "Withdraw route"
       }
 }
@@ -66,19 +67,12 @@ function askBefore({ approved, isExit, key }: RouteView) {
           <p class="text-sm font-medium break-all">
             {route.isExit ? "Exit node" : route.key}
           </p>
-          {#if route.isExit}
-            <p class="text-sm text-faint">
-              Lets others send all their internet traffic through it ({route.prefixes.join(
-                " and "
-              )})
-            </p>
-          {/if}
           <Status tone={TONES[route.state]}>
             <span class="flex flex-wrap gap-x-3">
               {describe(route)}
               {#if route.servedBy}
                 <span>
-                  Served by
+                  by
                   <a class="link" href="{base}/{route.servedBy.id}">{route.servedBy.name}</a>
                 </span>
               {/if}
@@ -98,9 +92,5 @@ function askBefore({ approved, isExit, key }: RouteView) {
     {/each}
   </ul>
 {:else}
-  <p class="text-sm text-soft">
-    It advertises none. That is set on the machine, for example with
-    <code class="text-base-content">tailscale set --advertise-routes=192.168.1.0/24</code>
-    or <code class="text-base-content">--advertise-exit-node</code>.
-  </p>
+  <p class="text-sm text-faint">None advertised</p>
 {/if}

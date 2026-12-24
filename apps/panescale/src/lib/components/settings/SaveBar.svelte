@@ -20,24 +20,23 @@ let {
 } = $props()
 </script>
 
+<!-- only there once something changed, and then within sight on a long page -->
+{#if dirty || reason}
 <div
   class={[
     "flex flex-wrap items-center justify-end gap-3",
-    standalone && "panel px-5 py-3.5"
+    standalone && "panel sticky bottom-2.5 z-10 px-5 py-3.5 shadow-lg ring ring-base-300"
   ]}
 >
   <p class="min-w-0 flex-1 basis-56 text-sm">
     {#if stale}
       <span class="text-warning">
-        These settings were changed on the server while you were editing. Discard
-        your changes to see the current ones.
+        These settings changed on the server. Discard yours to see them.
       </span>
     {:else if reason}
       <span class="break-words whitespace-pre-line text-error" role="alert">{reason}</span>
     {:else if dirty}
       <span class="text-soft">Unsaved changes</span>
-    {:else if standalone}
-      <span class="text-faint">No changes</span>
     {/if}
   </p>
   {#if dirty}
@@ -49,3 +48,4 @@ let {
     {label}
   </button>
 </div>
+{/if}

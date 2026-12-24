@@ -7,7 +7,7 @@ let {
   action,
   checked,
   label,
-  hint,
+  hint = "",
   field = "",
   confirm = null,
   disabled = false
@@ -15,7 +15,7 @@ let {
   action: string
   checked: boolean
   label: string
-  hint: string
+  hint?: string
   field?: string
   /** Asks first, for a change that cuts somebody off. */
   confirm?: Confirmation | null
@@ -42,7 +42,9 @@ const shown = $derived(saving.busy ? !checked : checked)
 
   <div class="min-w-0">
     <p id="{id}-label" class="text-sm font-medium">{label}</p>
-    <p id="{id}-hint" class="text-sm text-faint">{hint}</p>
+    {#if hint}
+      <p id="{id}-hint" class="text-sm text-faint">{hint}</p>
+    {/if}
     {#if saving.reason}
       <p class="mt-1 text-sm text-error" role="alert">{saving.reason}</p>
     {/if}
@@ -57,7 +59,7 @@ const shown = $derived(saving.busy ? !checked : checked)
       role="switch"
       aria-checked={shown}
       aria-labelledby="{id}-label"
-      aria-describedby="{id}-hint"
+      aria-describedby={hint ? `${id}-hint` : undefined}
       aria-busy={saving.busy}
       class="toggle toggle-accent"
       {disabled}

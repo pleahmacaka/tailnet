@@ -38,11 +38,7 @@ const signin = new Draft(() => config.signin)
 const relays = new Draft(() => config.relays)
 const logs = new Draft(() => config.logs)
 
-const locked = $derived(
-  canWrite
-    ? config.locked
-    : "Your account can look at these settings but not change them."
-)
+const locked = $derived(canWrite ? config.locked : "View only")
 const disabled = $derived(locked !== null)
 const levels = $derived(
   LEVELS.includes(config.logs.level) ? LEVELS : [config.logs.level, ...LEVELS]
@@ -52,20 +48,16 @@ const levels = $derived(
 <RestartNotice restart={config.restart} path={config.path} {canWrite} />
 
 <p class="panel px-5 py-4 text-sm text-soft">
-  Read from <code class="break-all">{config.path}</code>.
-  {locked ?? "Settings without a field have to be changed in that file."}
-  Environment variables on the server that start with <code>HEADSCALE_</code> win
-  over the file, and PaneScale cannot see them.
+  <code class="block break-all text-base-content">{config.path}</code>
+  {#if canWrite}{locked}{/if}
+  <code>HEADSCALE_</code> variables on the server override it.
 </p>
 
-<Section title="Addresses" hint="How the server is reached.">
+<Section title="Addresses">
   <Facts facts={config.facts.addresses} />
 </Section>
 
-<Section
-  title="Machines"
-  hint="Which addresses they get, and how long they stay."
->
+<Section title="Machines">
   <Facts facts={config.facts.machines} />
   <ConfigForm
     section="machines"
@@ -76,31 +68,25 @@ const levels = $derived(
     <TextField
       bind:value={machines.value.nodeExpiry}
       label="Sign in again after"
-      hint="Such as 180d or 26w. 0 means never. Counts from when a machine signs in, and does not apply to tagged machines."
+      hint="Such as 180d, or 0 for never"
       {disabled}
     />
     <TextField
       bind:value={machines.value.ephemeralTimeout}
-      label="Remove ephemeral machines after"
-      hint="How long a machine that joined with an ephemeral key may be offline, such as 30m. More than 65 seconds."
+      label="Remove offline ephemeral machines after"
+      hint="More than 65s"
       {disabled}
     />
     {#each config.ignored as { key, use } (key)}
       <p class="text-sm text-warning">
-        The file also sets <code class="break-all">{key}</code>, which this version
-        of Headscale does not use. Only
-        <code class="break-all">{use}</code> counts, and that is what is shown here.
+        <code class="break-all">{key}</code> in the file is ignored. Use
+        <code class="break-all">{use}</code>.
       </p>
     {/each}
   </ConfigForm>
 </Section>
 
-<Section
-  title="Sign-in"
-  hint={config.facts.signIn.length
-    ? "Who may join by signing in with the identity provider. An empty list does not restrict anything."
-    : "Headscale has no identity provider (OIDC), so machines join with an auth key or after an administrator approves them."}
->
+<Section title="Sign-in">
   {#if config.facts.signIn.length}
     <Facts facts={config.facts.signIn} />
       <ConfigForm
@@ -128,43 +114,34 @@ const levels = $derived(
       <ListField
         bind:values={signin.value.allowedGroups}
         label="Allowed groups"
-        hint="As the provider names them in its groups claim."
         none="Any group"
         entry="group"
         placeholder="/headscale"
         {disabled}
       />
       <p class="text-sm text-soft">
-        Someone has to pass every list that is not empty. This applies the next time
-        they sign in and does not remove machines that already joined.
+        People have to pass every list. Machines that joined stay.
       </p>
     </ConfigForm>
   {:else}
-    <p class="text-sm text-soft">
-      To use one, add an <code>oidc</code> section to the config file.
-    </p>
+    <p class="text-sm text-soft">No <code>oidc</code> in the config file</p>
   {/if}
 </Section>
 
-<Section
-  title="Relays (DERP)"
-  hint="Carry traffic between machines that cannot connect directly."
->
+<Section title="Relays (DERP)">
   <Facts facts={config.facts.relays} />
   <ConfigForm section="relays" draft={relays} {locked} restart={config.restart}>
     <ListField
       bind:values={relays.value.urls}
       label="Relay lists"
-      hint="Addresses of relay maps. Tailscale's own is https://controlplane.tailscale.com/derpmap/default."
-      none="None. Only the relays above are used."
+      none="None"
       entry="address"
       placeholder="https://controlplane.tailscale.com/derpmap/default"
       {disabled}
     />
     <ToggleField
       bind:checked={relays.value.autoUpdate}
-      label="Keep the lists up to date"
-      hint="Loads them again now and then instead of only when the server starts."
+      label="Update lists automatically"
       {disabled}
     />
   </ConfigForm>
@@ -173,7 +150,7 @@ const levels = $derived(
 <Section title="Server log">
   <ConfigForm section="logs" draft={logs} {locked} restart={config.restart}>
     <label class="flex flex-col gap-1">
-      <span class="text-sm font-medium">Detail</span>
+      <span class="text-sm font-medium">Level</span>
       <select
         bind:value={logs.value.level}
         {disabled}
@@ -183,9 +160,6 @@ const levels = $derived(
           <option value={level}>{level}</option>
         {/each}
       </select>
-      <span class="text-sm text-faint">
-        Info is right for normal use. Debug and trace write a lot.
-      </span>
     </label>
   </ConfigForm>
 </Section>

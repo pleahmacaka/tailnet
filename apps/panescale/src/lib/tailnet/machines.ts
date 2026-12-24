@@ -86,7 +86,7 @@ function describeWaiting(routes: RouteView[]): string {
     subnets > 0 && plural(subnets, "route")
   ].filter(Boolean)
 
-  return parts.length ? `${parts.join(" and ")} waiting for approval` : ""
+  return parts.length ? `${parts.join(" and ")} waiting` : ""
 }
 
 function toAttention(
@@ -99,7 +99,7 @@ function toAttention(
 
   const reasons: Attention[] = []
   if (!machine.authorized) {
-    reasons.push({ kind: "approval", label: "Waiting for device approval" })
+    reasons.push({ kind: "approval", label: "Needs approval" })
   }
 
   if (machine.expires) {
@@ -117,11 +117,11 @@ function toAttention(
   if (waiting) reasons.push({ kind: "routes", label: waiting })
 
   if (device?.multipleConnections) {
-    reasons.push({ kind: "copied", label: "Two machines share this node key" })
+    reasons.push({ kind: "copied", label: "Shared node key" })
   }
 
   if (device?.updateAvailable) {
-    reasons.push({ kind: "update", label: "Client update available" })
+    reasons.push({ kind: "update", label: "Update available" })
   }
 
   return reasons
@@ -217,13 +217,8 @@ export function toMachineDetails(
 
 /** What someone about to expire keys has to know, for one machine or several. */
 export function expiryConsequence(kind: ControlPlaneKind, one = true): string {
-  const [cut, back, on] = one
-    ? ["It is cut off right away", "It comes back", "it"]
-    : ["They are cut off right away", "They come back", "each of them"]
-  const signIn = `someone signs in on ${on} again`
+  const cut = `Cut off until someone signs in on ${one ? "it" : "each"} again`
 
   // Headscale lets an expired machine back in as soon as its date moves
-  return kind === "headscale"
-    ? `${cut}. ${back} when ${signIn}, or when you set a later expiry date.`
-    : `${cut}. ${back} only when ${signIn}.`
+  return kind === "headscale" ? `${cut} or you set a later date.` : `${cut}.`
 }

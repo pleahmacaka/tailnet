@@ -133,7 +133,7 @@ describe("what needs attention", () => {
         ]
       }).attention.map(({ reasons }) => reasons[0]?.label)
 
-    expect(titles(5)).toEqual(["Expires in 5 days"])
+    expect(titles(5)).toEqual(["Expires in 5d"])
     expect(titles(50)).toEqual([])
   })
 })
@@ -163,7 +163,7 @@ describe("recent activity", () => {
       [
         "laptop went offline",
         "Access policy changed",
-        "Auth key created for Alice",
+        "Auth key for Alice",
         "laptop joined",
         "Alice was added"
       ]

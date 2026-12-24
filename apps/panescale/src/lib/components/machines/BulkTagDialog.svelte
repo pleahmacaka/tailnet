@@ -69,8 +69,8 @@ const saving = new Submission({
   {#if removing}
     {#if stripped.length}
       <p class="text-sm text-warning">
-        Headscale does not let a tagged machine lose its last tag, so
-        {stripped.map(machine => machine.name).join(", ")} would stay as before.
+        The last tag has to stay on
+        {stripped.map(machine => machine.name).join(", ")}.
       </p>
     {/if}
   {:else}

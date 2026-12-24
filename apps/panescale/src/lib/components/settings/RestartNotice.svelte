@@ -21,8 +21,8 @@ const submission = new Submission()
       <h2 class="text-sm font-semibold">Headscale has to be restarted</h2>
       <p class="mt-1 text-sm break-words text-soft">
         {restart.certain
-          ? `${path} changed after the server started, so it still runs with older settings than the ones below.`
-          : `Settings were saved to ${path}. The server reads that file only when it starts.`}
+          ? `${path} changed after it started.`
+          : `Settings were saved to ${path}.`}
       </p>
     </div>
     {#if canWrite && (restart.command || !restart.certain)}

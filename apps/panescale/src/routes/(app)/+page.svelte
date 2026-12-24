@@ -1,17 +1,17 @@
 <script lang="ts">
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
-import { PLANE_LABELS, PLANE_SUMMARIES } from "#lib/planes.ts"
+import { PLANE_LABELS } from "#lib/planes.ts"
 
 const setups = [
   {
     kind: "headscale" as const,
     env: "HEADSCALE_URL=https://headscale.example.com\nHEADSCALE_API_KEY=hskey-api-...",
-    hint: "Create the key on the server with headscale apikeys create."
+    hint: "headscale apikeys create"
   },
   {
     kind: "tailscale" as const,
     env: "TAILSCALE_API_KEY=tskey-api-...",
-    hint: "Create the key in the Tailscale admin console under Settings, Keys. It expires. An OAuth client does not: set TAILSCALE_OAUTH_CLIENT_ID and TAILSCALE_OAUTH_CLIENT_SECRET instead to use one."
+    hint: "Tailscale admin console, Settings, Keys"
   }
 ]
 </script>
@@ -22,8 +22,7 @@ const setups = [
   <header class="panel px-5 py-4">
     <h1 class="text-xl font-semibold tracking-tight">Connect a control plane</h1>
     <p class="mt-1 text-sm text-soft">
-      Set the variables for one or both, then restart PaneScale. With both set,
-      each gets its own section.
+      Set the variables for one or both, then restart PaneScale.
     </p>
   </header>
 
@@ -35,10 +34,7 @@ const setups = [
       >
         <div class="flex items-center gap-3">
           <PlaneMark kind={setup.kind} class="size-7 text-accent" />
-          <div>
-            <h2 class="text-sm font-semibold">{PLANE_LABELS[setup.kind]}</h2>
-            <p class="text-xs text-faint">{PLANE_SUMMARIES[setup.kind]}</p>
-          </div>
+          <h2 class="text-sm font-semibold">{PLANE_LABELS[setup.kind]}</h2>
         </div>
         <pre class="tile overflow-x-auto p-3 text-xs leading-5">{setup.env}</pre>
         <p class="text-sm text-soft">{setup.hint}</p>
@@ -46,8 +42,4 @@ const setups = [
     {/each}
   </div>
 
-  <p class="panel px-5 py-4 text-sm text-soft">
-    <a class="link link-accent" href="/local">This machine</a> needs neither. It
-    talks to the Tailscale daemon next to PaneScale.
-  </p>
 </div>

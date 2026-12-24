@@ -30,14 +30,8 @@ const saving = new Submission({ onsuccess: () => onclose() })
         spellcheck="false"
         class="input w-full"
       />
-      <span class="text-faint">
-        Lowercase letters, digits and dashes.
-      </span>
     </label>
-    <p class="text-sm">
-      Its MagicDNS name changes with it, so anything that reaches the machine as
-      {machine.name} stops finding it.
-    </p>
+    <p class="text-sm">The old MagicDNS name stops working.</p>
   </form>
 
   {#snippet footer()}

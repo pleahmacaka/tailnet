@@ -20,8 +20,7 @@ const HEADER = `{
 export const TEMPLATES: PolicyTemplate[] = [
   {
     title: "Everything open",
-    summary:
-      "Every machine reaches every other one. This is what happens without a policy, so nothing changes until you edit it.",
+    summary: "Every machine reaches every other one, as it is now.",
     policy: `${HEADER}
   // Whatever no rule accepts is blocked.
   "acls": [
@@ -32,8 +31,7 @@ export const TEMPLATES: PolicyTemplate[] = [
   },
   {
     title: "Own machines only",
-    summary:
-      "People reach their own machines and nothing else. Tagged machines are cut off until you add a rule for them.",
+    summary: "People reach only their own machines. Tagged ones need a rule.",
     policy: `${HEADER}
   // Whatever no rule accepts is blocked.
   "acls": [

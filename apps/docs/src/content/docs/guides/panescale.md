@@ -89,6 +89,17 @@ A few things to know:
   and says so where it matters.
 - **A Headscale machine cannot change its user.** Headscale 0.28 removed that.
   It also refuses to take the last tag off a machine.
+- **Routes and exit nodes start on the machine**, with
+  `tailscale set --advertise-routes=192.168.1.0/24` or
+  `tailscale set --advertise-exit-node`. After that they wait on its page for
+  approval.
+- **Tags replace the user** as the owner of a machine, so rules for that user no
+  longer apply to it. On Headscale only the machine itself can undo this, with
+  `tailscale up --advertise-tags= --force-reauth`.
+- **Override local DNS** makes machines use only the nameservers listed. Without
+  it they keep their own and use the listed ones when they have none.
+- **Headscale's settings** are read from its config file. Variables on the server
+  that start with `HEADSCALE_` win over the file, and PaneScale cannot see them.
 - **The operating system and client version** of Headscale's machines come from
   the Tailscale daemon next to PaneScale, because Headscale's API does not report
   them. They are missing when that daemon is not on the same tailnet.

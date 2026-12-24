@@ -5,7 +5,6 @@ import EmptyState from "#lib/components/ui/EmptyState.svelte"
 import RangeTabs from "#lib/components/uptime/RangeTabs.svelte"
 import UptimeLegend from "#lib/components/uptime/UptimeLegend.svelte"
 import UptimeRow from "#lib/components/uptime/UptimeRow.svelte"
-import { nounFor } from "#lib/tailnet/format.ts"
 
 let { data } = $props()
 
@@ -18,10 +17,8 @@ const offline = $derived(data.machines.filter(({ online }) => !online).length)
 
 <PageHeader
   title="Uptime"
-  facts={[
-    { count: data.machines.length, text: nounFor(data.machines.length, "machine") },
-    ...(offline ? [{ count: offline, text: "offline", tone: "warning" as const }] : [])
-  ]}
+  count={data.machines.length}
+  facts={offline ? [{ count: offline, text: "offline", tone: "warning" }] : []}
 />
 
 {#if data.machines.length}
@@ -44,6 +41,5 @@ const offline = $derived(data.machines.filter(({ online }) => !online).length)
   <EmptyState
     icon={Activity}
     title="No machines yet"
-    hint="Once one has joined, this shows when it was online."
   />
 {/if}

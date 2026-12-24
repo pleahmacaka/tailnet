@@ -57,8 +57,8 @@ export const STATUSES: Record<string, string> = {
   active: "Active",
   idle: "Idle",
   suspended: "Suspended",
-  "needs-approval": "Waiting for approval",
-  "over-billing-limit": "Over the billing limit"
+  "needs-approval": "Needs approval",
+  "over-billing-limit": "Over billing limit"
 }
 
 function countMachines(nodes: TailnetNode[]): Map<string, number> {

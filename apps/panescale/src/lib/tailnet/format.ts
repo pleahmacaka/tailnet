@@ -1,4 +1,4 @@
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" })
+const relative = new Intl.RelativeTimeFormat("en", { style: "narrow" })
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 31_536_000_000],
@@ -81,7 +81,7 @@ export function osName(os: string) {
 }
 
 /** The word alone, for where the number looks different. */
-export const nounFor = (count: number, noun: string) =>
+const nounFor = (count: number, noun: string) =>
   count === 1 ? noun : `${noun}s`
 
 export function plural(count: number, noun: string) {

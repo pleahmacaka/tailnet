@@ -237,9 +237,9 @@ export function applySection(change: SectionChange): Promise<string> {
       isUp: () => isHealthy(HEADSCALE_URL)
     })
     savedWithoutRestart = !live
-    if (live) return "Saved. Headscale restarted and is using it."
+    if (live) return "Saved and restarted"
 
-    return `Saved to ${basename(path)}. Headscale still runs with the old settings until it is restarted.`
+    return `Saved to ${basename(path)}. Restart Headscale to use it.`
   })
 }
 
@@ -269,7 +269,7 @@ export function restartServer(): Promise<string> {
     }
     savedWithoutRestart = false
 
-    return "Headscale restarted and is using the config file as it is now."
+    return "Headscale restarted"
   })
 }
 
@@ -277,7 +277,7 @@ export function restartServer(): Promise<string> {
 export function confirmRestarted(): string {
   savedWithoutRestart = false
 
-  return "Good. The notice comes back with the next change."
+  return "Marked as restarted"
 }
 
 export interface RecordsView {
@@ -347,6 +347,6 @@ export function saveRecordsFile(
     await keepBackup(file, source)
     await writeTextFile(file, next, source)
 
-    return "Records saved. Headscale picks them up within a few seconds, without a restart."
+    return "Records saved"
   })
 }

@@ -39,7 +39,7 @@ let {
     >
       <Search class="size-4 shrink-0" />
       <span class="min-w-0 flex-1 truncate max-sm:hidden">
-        Jump to a page, machine or person
+        Search
       </span>
       <Shortcut key="k" class="max-sm:hidden" />
     </button>
@@ -48,13 +48,10 @@ let {
   {#if plane}
     <p
       class="flex min-w-0 items-center gap-2 rounded-full bg-accent/14 px-3 py-1.5 text-xs"
-      title={plane.target}
+      title={[plane.target, plane.health.version].filter(Boolean).join("\n")}
     >
       <PlaneMark kind={plane.kind} class="size-4 text-accent" />
       <span class="font-semibold">{plane.label}</span>
-      {#if plane.health.version}
-        <span class="text-soft max-sm:hidden">{plane.health.version}</span>
-      {/if}
       <HealthDot health={plane.health} />
     </p>
   {/if}

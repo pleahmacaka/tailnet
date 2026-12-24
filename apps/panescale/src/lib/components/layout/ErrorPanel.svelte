@@ -3,12 +3,12 @@ import Unplug from "@lucide/svelte/icons/unplug"
 import { page } from "$app/state"
 
 const HINTS: Record<NonNullable<App.Error["kind"]>, string> = {
-  unauthorized: "The key was refused. It may have expired or been revoked.",
-  unreachable: "Nothing answered. Check the address and that the server is up.",
-  missing: "It may have been removed since this page was opened.",
+  unauthorized: "The key may have expired or been revoked.",
+  unreachable: "Check the address and that the server is up.",
+  missing: "It may have been removed.",
   invalid: "The server refused the request.",
   server: "The server answered with an error.",
-  internal: "This is a bug in PaneScale. The server log has the details."
+  internal: "The server log has the details."
 }
 </script>
 

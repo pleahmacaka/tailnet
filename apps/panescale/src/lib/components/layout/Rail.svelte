@@ -28,10 +28,6 @@ function sameSection(plane: PlaneView) {
 }
 </script>
 
-{#snippet heading(title: string)}
-  <h2 class="px-2.5 pb-1.5 text-xs font-medium text-faint max-md:hidden">{title}</h2>
-{/snippet}
-
 <!-- small screens have room for one of the two, and "always" keeps the icon -->
 {#snippet link(href: string, label: string, Icon: typeof MonitorDot, always = false)}
   <a
@@ -63,50 +59,39 @@ function sameSection(plane: PlaneView) {
   aria-label="Main"
 >
   {#if planes.length}
-    <div>
-      {@render heading("Servers")}
-      <ul class="flex gap-1 md:flex-col">
+      <ul class="flex gap-1 md:flex-col" aria-label="Servers">
         {#each planes as plane (plane.kind)}
           {const open = $derived(page.params.plane === plane.kind)}
           <li data-plane={plane.kind} class="min-w-0 max-md:flex-1">
             <a
               href={sameSection(plane)}
+              title={plane.target}
               class={[
                 "flex items-center gap-2.5 rounded-field px-2.5 py-2 transition-colors max-md:min-h-11",
                 open ? "bg-accent/14" : "hover:bg-base-200/60"
               ]}
             >
               <PlaneMark kind={plane.kind} class="size-5 text-accent" />
-              <span class="min-w-0 flex-1">
-                <span class={["block text-sm font-medium", !open && "text-soft"]}>{plane.label}</span>
-                <span
-                  class={["block truncate text-xs max-md:hidden", open ? "text-soft" : "text-faint"]}
-                  title={plane.target}
-                >
-                  {plane.target}
-                </span>
+              <span class={["min-w-0 flex-1 text-sm font-medium", !open && "text-soft"]}>
+                {plane.label}
               </span>
               <HealthDot health={plane.health} />
             </a>
           </li>
         {/each}
       </ul>
-    </div>
   {/if}
 
   {#if current}
     <div class="flex flex-col gap-1 max-md:order-last max-md:col-span-2 md:gap-5">
       {#each pageGroups(current) as group (group.title)}
-        <div>
-          {@render heading(group.title)}
-          <ul class="flex gap-0.5 md:flex-col">
+          <ul class="flex gap-0.5 md:flex-col" aria-label={group.title}>
             {#each group.pages as item (item.path)}
               <li class="max-md:flex-auto">
                 {@render link(pageHref(current.kind, item.path), item.label, item.icon)}
               </li>
             {/each}
           </ul>
-        </div>
       {/each}
     </div>
   {/if}

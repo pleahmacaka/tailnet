@@ -11,7 +11,6 @@ import MachineTaskDialog from "#lib/components/machines/MachineTaskDialog.svelte
 import MachineToolbar from "#lib/components/machines/MachineToolbar.svelte"
 import type { MachineTask } from "#lib/components/machines/tasks.ts"
 import EmptyState from "#lib/components/ui/EmptyState.svelte"
-import { nounFor } from "#lib/tailnet/format.ts"
 import {
   type MachineQuery,
   readMachineQuery,
@@ -107,8 +106,8 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
 
 <PageHeader
   title="Machines"
+  count={data.machines.length}
   facts={[
-    { count: data.machines.length, text: nounFor(data.machines.length, "machine") },
     { count: connected, text: "connected", tone: connected ? "success" : undefined }
   ]}
 >
@@ -175,7 +174,6 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
     <EmptyState
       icon={SearchX}
       title="Nothing matches"
-      hint="No machine fits this search and filter together."
     >
       {#snippet action()}
         <button
@@ -193,7 +191,6 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
   <EmptyState
     icon={ServerOff}
     title="No machines yet"
-    hint="Machines show up here once they join this tailnet."
   >
     {#snippet action()}
       {#if data.canWrite}

@@ -7,7 +7,6 @@ export type SwitchField =
 export interface PrefSwitch {
   field: SwitchField
   label: string
-  hint: string
   /** What turning it on breaks, for one that has to be asked about first. */
   breaks?: string
 }
@@ -15,33 +14,28 @@ export interface PrefSwitch {
 export const PREF_SWITCHES: PrefSwitch[] = [
   {
     field: "corpDns",
-    label: "Use the tailnet's DNS",
-    hint: "Resolve machine names and the tailnet's nameservers on this machine"
+    label: "Use the tailnet's DNS"
   },
   {
     field: "routeAll",
-    label: "Accept routes",
-    hint: "Reach the subnets that other machines route"
+    label: "Accept routes"
   },
   {
     field: "shieldsUp",
     label: "Block incoming connections",
-    hint: "Nobody on the tailnet can connect to this machine, whatever the policy says",
     breaks:
-      "Open connections to this machine drop. If you reach PaneScale over the tailnet, you lose this page too, and only someone at the machine can undo it."
+      "Open connections drop. If you came in over the tailnet, you lose this page and only someone at the machine can undo it."
   },
   {
     field: "runSsh",
-    label: "Tailscale SSH",
-    hint: "Let the people your policy names open a shell on this machine"
+    label: "Tailscale SSH"
   }
 ]
 
 /** Sits with the exit node, because it does nothing without one. */
 export const LAN_SWITCH: PrefSwitch = {
   field: "exitNodeAllowLanAccess",
-  label: "Keep the local network reachable",
-  hint: "Otherwise printers and other machines nearby go through the exit node too"
+  label: "Keep the local network reachable"
 }
 
 export function isSwitchField(value: string): value is SwitchField {

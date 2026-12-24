@@ -17,14 +17,14 @@ const changes = $derived(form && "changes" in form ? form.changes : undefined)
 </svelte:head>
 
 {#if data.kind === "tailscale"}
-  <PageHeader title="Settings" hint="Applies to the whole tailnet" />
+  <PageHeader title="Settings" />
   <TailscaleSettings
     settings={data.settings}
     policyElsewhere={data.policyElsewhere}
     canWrite={data.canWrite}
   />
 {:else}
-  <PageHeader title="Settings" hint="The Headscale server behind this tailnet" />
+  <PageHeader title="Settings" />
   <ServerStatus server={data.server} />
 
   {#if data.config.status === "ready"}
@@ -32,7 +32,7 @@ const changes = $derived(form && "changes" in form ? form.changes : undefined)
   {:else}
     <ConfigMissing
       config={data.config}
-      unlocks="show this server's settings and change sign-in rules, key expiry, relays and logging"
+      unlocks="show and change these settings"
     />
   {/if}
 

@@ -11,19 +11,14 @@ let { data } = $props()
   <title>DNS | {data.plane.label} | PaneScale</title>
 </svelte:head>
 
-<PageHeader
-  title="DNS"
-  hint={data.source === "api"
-    ? "Applies to every machine that accepts DNS settings"
-    : "From Headscale's config file. Applies to every machine that accepts DNS settings"}
-/>
+<PageHeader title="DNS" />
 
 {#if data.source === "api"}
   <TailscaleDns dns={data.dns} canWrite={data.canWrite} />
 {:else if data.source === "missing"}
   <ConfigMissing
     config={data.config}
-    unlocks="show and change nameservers, split DNS, MagicDNS and extra records"
+    unlocks="show and change DNS"
   />
 {:else}
   <HeadscaleDns

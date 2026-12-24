@@ -29,7 +29,7 @@ const filters = $derived.by(() => {
   return FILTERS.map(filter => ({
     ...filter,
     count: found.filter(machine => matchesFilter(machine, filter.key)).length
-  }))
+  })).filter(({ key, count }) => count || key === "all" || key === query.filter)
 })
 
 const owner = $derived(
@@ -46,14 +46,14 @@ const owner = $derived(
         value={query.q}
         oninput={event => onchange({ q: event.currentTarget.value })}
         type="search"
-        placeholder="Name, address, owner, tag or OS"
+        placeholder="Search"
         aria-label="Search machines"
       />
     </label>
 
     <label class="select select-sm w-auto rounded-full">
-      <span class="label">Sort</span>
       <select
+        aria-label="Sort by"
         value={query.sort}
         onchange={event =>
           onchange({ sort: event.currentTarget.value as MachineQuery["sort"] })}
@@ -72,7 +72,7 @@ const owner = $derived(
         aria-label="Show machines of every owner, not only {owner}"
         title={query.owner}
       >
-        Owner {owner}
+        {owner}
         <X class="size-3.5 opacity-70" />
       </button>
     {/if}

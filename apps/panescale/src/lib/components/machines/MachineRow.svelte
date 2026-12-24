@@ -162,20 +162,17 @@ const tasks = $derived<
   {#if showSystem}
     <div
       class="system flex min-w-0 items-center gap-1.5 text-sm text-faint"
-      title={machine.clientVersion}
+      title={[osName(machine.os), machine.clientVersion].join(" ").trim()}
     >
-      <SystemIcon os={machine.os} />
+      <span class={shade}><SystemIcon os={machine.os} label /></span>
       <span class="truncate">
-        <span class={shade}>{osName(machine.os)}</span>
-        {shortVersion(machine.clientVersion)}
+        {shortVersion(machine.clientVersion) || osName(machine.os)}
       </span>
     </div>
   {/if}
 
-  <div class={["seen text-sm", shade]}>
-    {#if machine.online}
-      Connected
-    {:else}
+  <div class={["seen min-h-5 text-sm", shade]}>
+    {#if !machine.online}
       <RelativeTime timestamp={machine.lastSeen} fallback="Never seen" />
     {/if}
   </div>

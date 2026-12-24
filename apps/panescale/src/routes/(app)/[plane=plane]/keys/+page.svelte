@@ -38,8 +38,7 @@ function toggleInactive() {
 
 <PageHeader
   title="Auth keys"
-  facts={[{ count: active.length, text: "active", tone: active.length ? "success" : undefined }]}
-  hint="Machines join with one of these without anyone signing in."
+  count={active.length}
 >
   {#snippet action()}
     {#if data.canWrite}
@@ -61,7 +60,7 @@ function toggleInactive() {
           checked={showAll}
           onchange={toggleInactive}
         />
-        Show {inactive} used, expired or revoked
+        Show {inactive} inactive
       </label>
     {/if}
     {#if shown.length}
@@ -87,7 +86,6 @@ function toggleInactive() {
   <EmptyState
     icon={KeyRound}
     title="No active auth keys"
-    hint="Create one to add a machine without signing in on it."
   />
 {/snippet}
 
@@ -118,9 +116,7 @@ function toggleInactive() {
     onclose={() => (task = null)}
     action="?/{task.name}"
     title={task.name === "revoke" ? "Revoke auth key" : "Delete auth key"}
-    consequence={task.name === "revoke"
-      ? "No machine can join with it anymore. Machines that already did stay."
-      : "The key stops working and disappears from this list. Machines that joined with it stay."}
+    consequence="It stops working. Machines that joined with it stay."
     confirmLabel={task.name === "revoke" ? "Revoke key" : "Delete key"}
     fields={{ id: task.key.id }}
   >

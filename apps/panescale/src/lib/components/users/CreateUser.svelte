@@ -18,7 +18,6 @@ const extras = [
   {open}
   {onclose}
   title="Add user"
-  description="A user owns machines and can be named in access rules."
 >
   <form
     id="add-user"
@@ -30,15 +29,17 @@ const extras = [
     <UserNameField />
     {#each extras as field (field.name)}
       <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium">
-          {field.label}
-          <span class="font-normal text-faint">(optional)</span>
-        </span>
-        <input name={field.name} type={field.type} class="input w-full" />
+        <span class="font-medium">{field.label}</span>
+        <input
+          name={field.name}
+          type={field.type}
+          placeholder="Optional"
+          class="input w-full"
+        />
       </label>
     {/each}
     <p class="text-sm text-soft">
-      Headscale has no way to change these three later, only the name.
+      Only the name can change later.
     </p>
   </form>
 

@@ -23,11 +23,11 @@ const consequence = $derived.by(() => {
   if (!task) return ""
 
   if (task.key.own && !task.key.expired) {
-    return `This is the key PaneScale itself uses. The moment it is ${task.name === "delete" ? "deleted" : "expired"}, PaneScale loses Headscale, and gets it back only with a new key in HEADSCALE_API_KEY and a restart. Create the new key first.`
+    return "PaneScale uses this key and stops working without it. Put a new one in HEADSCALE_API_KEY first."
   }
-  if (task.key.expired) return "It no longer works, so nothing depends on it."
+  if (task.key.expired) return "It no longer works."
 
-  return "Whatever uses this key loses access to Headscale at once."
+  return "Whatever uses it loses access at once."
 })
 
 function endsSoon({ expires, expired }: ApiKeyView) {
@@ -44,7 +44,7 @@ function close() {
 }
 </script>
 
-<Section title="API keys" hint="Each one is full administrative access to Headscale">
+<Section title="API keys">
   {#snippet action()}
     {#if canWrite}
       <button type="button" class="btn btn-sm gap-1.5" onclick={() => (creating = true)}>
@@ -64,7 +64,7 @@ function close() {
               <span
                 class="rounded-full bg-accent/14 px-2 text-xs leading-5 font-normal"
               >
-                Used by PaneScale
+                In use here
               </span>
             {/if}
           </p>
@@ -73,14 +73,10 @@ function close() {
               {key.expired ? "Expired" : "Expires"}
               <RelativeTime timestamp={key.expires} />
             </span>
-            <span>
-              Created <RelativeTime timestamp={key.createdAt} fallback="at some point" />
-            </span>
           </p>
           {#if key.own && endsSoon(key)}
             <p class="text-sm text-warning">
-              PaneScale loses Headscale then. Create a new key, put it in
-              HEADSCALE_API_KEY and restart.
+              Replace it in HEADSCALE_API_KEY before then.
             </p>
           {/if}
         </div>
@@ -118,10 +114,9 @@ function close() {
     open={creating}
     onclose={close}
     title="Create API key"
-    description="For PaneScale, scripts and anything else that manages Headscale."
   >
     {#if secret}
-      <p class="text-sm">Copy the key now. It is not shown again.</p>
+      <p class="text-sm">This key is shown only once.</p>
       <CopyField label="API key" value={secret} wrap />
     {:else}
       <form
@@ -131,7 +126,7 @@ function close() {
         {@attach saving.attach}
       >
         <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium">Works for (days)</span>
+          <span class="font-medium">Valid days</span>
           <input
             name="days"
             type="number"

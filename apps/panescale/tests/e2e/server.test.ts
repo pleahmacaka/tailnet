@@ -118,7 +118,7 @@ suite("Headscale's config file", () => {
         expect(await readFile(network.configPath, "utf8")).toBe(original)
 
         await dialog.getByRole("button", { name: "Save and restart" }).click()
-        await toast(page, "Headscale restarted and is using it")
+        await toast(page, "Saved and restarted")
       })
 
       const saved = await readFile(network.configPath, "utf8")

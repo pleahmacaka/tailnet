@@ -99,7 +99,7 @@ function toAttentionItems(sources: OverviewSources, now: number) {
       items.push({
         id: `user ${user.id}`,
         title: labelOf(user),
-        reasons: [{ kind: "approval", label: "Waiting to be let in" }],
+        reasons: [{ kind: "approval", label: "Needs approval" }],
         href: `/${kind}/users`
       })
     }
@@ -110,7 +110,7 @@ function toAttentionItems(sources: OverviewSources, now: number) {
   if (expires && Date.parse(expires) - now <= EXPIRY_WARNING_DAYS * DAY) {
     items.push({
       id: "api key",
-      title: "The API key PaneScale uses",
+      title: "API key of PaneScale",
       reasons: [
         { kind: "expiring", label: `Expires ${timeAgo(expires, now)}` }
       ],
@@ -166,7 +166,7 @@ function toActivity(sources: OverviewSources, now: number): Activity[] {
       id: `key ${key.id}`,
       kind: "key",
       subject: "Auth key",
-      event: holder ? `created for ${holder}` : "created",
+      event: holder ? `for ${holder}` : "created",
       at: key.createdAt,
       href: `/${kind}/keys${key.state === "active" ? "" : "?show=all"}`
     })

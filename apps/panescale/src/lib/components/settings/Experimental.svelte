@@ -13,16 +13,12 @@ let {
 } = $props()
 </script>
 
-<Section
-  title="Experimental"
-  hint="Parts of PaneScale that are new and may still change. The server is left alone."
->
+<Section title="Experimental">
   <div class="tile flex items-center justify-between gap-4 px-4 py-3">
     <div class="min-w-0">
       <p class="text-sm font-medium">Uptime history</p>
       <p class="text-sm text-faint">
-        Checks every minute which machines are online, and keeps when each one
-        came and went for {KEPT_DAYS} days. Adds the page Uptime.
+        When machines were online, for {KEPT_DAYS} days
       </p>
     </div>
     <Switch
@@ -36,17 +32,15 @@ let {
 
   {#if uptime.hasHistory && canWrite}
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm text-soft">
-        {uptime.on
-          ? "What was recorded so far can be removed."
-          : "Nothing new is recorded. What there is stays until you delete it."}
+      <p class="text-sm text-faint">
+        {#if !uptime.on}Nothing new is recorded{/if}
       </p>
       <ConfirmButton
         variant="button"
         action="?/forgetUptime"
         label="Delete history"
         confirmLabel="Delete history"
-        consequence="Every start and end recorded for this server is gone. The machines themselves are not touched."
+        consequence="Everything recorded for this server is gone."
       />
     </div>
   {/if}

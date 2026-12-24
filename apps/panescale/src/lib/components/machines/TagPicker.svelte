@@ -95,16 +95,15 @@ function add() {
     </div>
   {:else if !known.length}
     <p class="text-sm text-faint">
-      The policy defines no tags yet. Add them under tagOwners in
-      <a class="link" href="/{kind}/access">access control</a> first.
+      No tags in the <a class="link" href="/{kind}/access">policy</a> yet.
     </p>
   {/if}
 
   {#if !value.every(isKnown)}
     <p class="text-sm text-warning">
       {allowNew
-        ? "The policy does not define every tag here, so no rule matches those yet."
-        : "The policy no longer defines every tag here. Saving needs those removed."}
+        ? "Not every tag is in the policy yet."
+        : "Remove the tags that left the policy."}
     </p>
   {/if}
 </div>

@@ -22,16 +22,14 @@ const owners = $derived([
     <TriangleAlert class="mt-0.5 size-4 shrink-0 text-warning" />
     <div class="flex flex-col gap-1">
       <p>
-        Tags replace {owners.join(" and ")} as the owner of
-        {owned.map(machine => machine.name).join(", ")}, so rules for
-        {owners.length === 1 ? "that user" : "those users"} stop applying there.
+        Tags replace {owners.join(" and ")} as owner,
+        and rules for users stop applying.
       </p>
       {#if kind === "headscale"}
         <p>
-          Headscale cannot undo this from here. To give a machine back, someone has
-          to run
+          To undo, run
           <code class="font-medium">tailscale up --advertise-tags= --force-reauth</code>
-          on it and sign in as the user who had it.
+          on it.
         </p>
       {/if}
     </div>

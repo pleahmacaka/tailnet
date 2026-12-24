@@ -49,16 +49,11 @@ function finish() {
       spellcheck="false"
       bind:value={pasted}
     />
-    <span class="text-faint">
-      {canAnswer
-        ? "The URL of an SSH check works here too, and so does the id alone."
-        : "The id at the end of it is enough too."}
-    </span>
   </label>
 
   {#if pasted.trim() && !login}
     <p class="text-sm text-error" role="alert">
-      There is no login id in that. Paste the whole URL.
+      No login id in that. Paste the whole URL.
     </p>
   {/if}
 
@@ -67,11 +62,11 @@ function finish() {
       <legend class="mb-2 font-medium">What is waiting?</legend>
       <label class="flex items-center gap-2">
         <input type="radio" class="radio radio-sm" value="machine" bind:group={chosen} />
-        A machine that wants to join
+        A machine
       </label>
       <label class="flex items-center gap-2">
         <input type="radio" class="radio radio-sm" value="ssh" bind:group={chosen} />
-        An SSH session that needs a check
+        An SSH session
       </label>
     </fieldset>
   {/if}
@@ -87,8 +82,7 @@ function finish() {
     </label>
   {:else if kind === "ssh"}
     <p class="text-sm">
-      Someone is waiting to open an SSH session that the policy wants checked.
-      Approve it only if you know who it is.
+      Approve only if you know who is waiting.
     </p>
   {/if}
 
@@ -123,8 +117,8 @@ function finish() {
     action={actionFor("reject")}
     title={kind === "ssh" ? "Turn down the SSH session" : "Turn down the machine"}
     consequence={kind === "ssh"
-      ? "The session is refused. Whoever is waiting has to connect again to ask once more."
-      : "The machine does not join. To ask once more, someone has to run tailscale up on it again."}
+      ? "They have to connect again to retry."
+      : "It has to run tailscale up again to retry."}
     confirmLabel="Turn down"
     fields={{ login: pasted }}
   />

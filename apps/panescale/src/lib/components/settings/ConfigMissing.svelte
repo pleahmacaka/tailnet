@@ -21,27 +21,23 @@ let {
       <h2 class="font-semibold">PaneScale cannot read Headscale's config file</h2>
       <p class="break-words text-soft">{config.reason}</p>
     {:else}
-      <h2 class="font-semibold">PaneScale does not know Headscale's config file</h2>
+      <h2 class="font-semibold">Headscale's config file is not set up</h2>
       <p class="text-soft">
-        Headscale has no API for these settings, only its config file. With two
-        environment variables, PaneScale can {unlocks}:
+        Set these variables to {unlocks}.
       </p>
       <dl class="flex flex-col gap-2">
         <div>
           <dt class="font-medium break-all">HEADSCALE_CONFIG_PATH</dt>
           <dd class="text-soft">
-            The path of <code>config.yaml</code>, as this process sees it. Shows the
-            settings, and lets you change them when the file is writable.
+            Path of <code>config.yaml</code>
           </dd>
         </div>
         <div>
           <dt class="font-medium break-all">HEADSCALE_RESTART</dt>
           <dd class="text-soft">
-            How to restart the server, which is when it reads the file:
             <code class="break-all">docker:headscale</code>,
             <code class="break-all">systemd:headscale</code> or
-            <code class="break-all">command:...</code>. Optional. Without it, you
-            restart Headscale yourself.
+            <code class="break-all">command:...</code> (optional)
           </dd>
         </div>
       </dl>

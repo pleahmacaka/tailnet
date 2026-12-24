@@ -50,8 +50,8 @@ const disabled = $derived(!canWrite)
 
 {#if hidden.length}
   <p class="panel px-5 py-4 text-sm text-soft">
-    Tailscale did not return {new Intl.ListFormat("en").format(hidden)}. The plan
-    may not include them, or the credential may not be allowed to see them.
+    Not in the plan, or not readable with this key:
+    {new Intl.ListFormat("en").format(hidden)}.
   </p>
 {/if}
 
@@ -69,15 +69,13 @@ const disabled = $derived(!canWrite)
       <ToggleField
         bind:checked={draft.value.devicesApprovalOn}
         label="Approve new machines"
-        hint="A new machine waits for an administrator before it can reach anything."
         {disabled}
       />
     {/if}
     {#if draft.value.devicesAutoUpdatesOn !== null}
       <ToggleField
         bind:checked={draft.value.devicesAutoUpdatesOn}
-        label="Update clients automatically"
-        hint="For machines that support it and have not decided for themselves."
+        label="Automatic updates"
         {disabled}
       />
     {/if}
@@ -89,7 +87,6 @@ const disabled = $derived(!canWrite)
         max={KEY_DAYS.max}
         label="Sign in again after"
         suffix="days"
-        hint="How long a machine's key lasts, from 1 to 180 days."
         {disabled}
       />
     {/if}
@@ -97,7 +94,6 @@ const disabled = $derived(!canWrite)
       <ToggleField
         bind:checked={draft.value.postureIdentityCollectionOn}
         label="Collect device identity"
-        hint="Serial numbers and similar, for posture rules."
         {disabled}
       />
     {/if}
@@ -108,13 +104,12 @@ const disabled = $derived(!canWrite)
       <ToggleField
         bind:checked={draft.value.usersApprovalOn}
         label="Approve new users"
-        hint="Someone who signs in for the first time waits for an administrator."
         {disabled}
       />
     {/if}
     {#if draft.value.usersRoleAllowedToJoinExternalTailnets !== null}
       <label class="flex flex-col gap-1">
-        <span class="text-sm font-medium">Who may join other tailnets</span>
+        <span class="text-sm font-medium">May join other tailnets</span>
         <select
           bind:value={draft.value.usersRoleAllowedToJoinExternalTailnets}
           {disabled}
@@ -132,9 +127,9 @@ const disabled = $derived(!canWrite)
         type="number"
         min={SESSION_MINUTES.min}
         max={SESSION_MINUTES.max}
-        label="Sign out of Tailscale's console after"
+        label="Console sign-out after"
         suffix="minutes"
-        hint="0 never signs anyone out. This is not about PaneScale."
+        hint="0 is never"
         {disabled}
       />
     {/if}
@@ -145,7 +140,7 @@ const disabled = $derived(!canWrite)
       <ToggleField
         bind:checked={draft.value.httpsEnabled}
         label="HTTPS certificates"
-        hint="Machines can get a certificate for their name. The names then appear in public certificate logs."
+        hint="Machine names become public"
         {disabled}
       />
     {/if}
@@ -153,19 +148,11 @@ const disabled = $derived(!canWrite)
       <ToggleField
         bind:checked={draft.value.networkFlowLoggingOn}
         label="Network flow logs"
-        hint="Keeps a record of which machines talked to each other."
         {disabled}
       />
     {/if}
-    {#if policyElsewhere !== null}
-      <p class="text-sm">
-        <span class="block font-medium">Access control policy</span>
-        <span class="text-faint">
-          {policyElsewhere
-            ? "Managed somewhere else, such as a Git repository. The access control page has the link."
-            : "Managed in Tailscale and here."}
-        </span>
-      </p>
+    {#if policyElsewhere}
+      <p class="text-sm text-soft">The access policy is managed elsewhere.</p>
     {/if}
   </Section>
 

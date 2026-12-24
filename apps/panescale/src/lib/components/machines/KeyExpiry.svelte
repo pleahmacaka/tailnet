@@ -33,10 +33,16 @@ const PRESETS = [
   { days: 365, label: "1 year" }
 ]
 
-const saving = new Submission({ onsuccess: () => (picked = "") })
+const saving = new Submission({
+  onsuccess() {
+    picked = ""
+    picking = false
+  }
+})
 
 // what a datetime-local input holds: local time without a zone
 let picked = $state("")
+let picking = $state(false)
 
 const isExpired = $derived(
   machine.expires !== null && Date.parse(machine.expires) <= Date.now()
@@ -54,9 +60,7 @@ function pick(days: number) {
 
 const consequence = $derived(
   `${expiryConsequence(kind)}${
-    machine.isSelf
-      ? " PaneScale runs on this machine, so if you reach it over this tailnet you lose this page too."
-      : ""
+    machine.isSelf ? " PaneScale runs here, so you may lose this page." : ""
   }`
 )
 </script>
@@ -80,7 +84,7 @@ const consequence = $derived(
         {#if machine.expires}
           {@render when("Expires", machine.expires)}
         {:else}
-          Off. The key never expires.
+          Never expires
         {/if}
       </p>
     {/if}
@@ -94,7 +98,7 @@ const consequence = $derived(
       confirm={!machine.expires && storedHasPassed && kind === "tailscale"
         ? {
             title: `Turn on key expiry for ${machine.name}`,
-            consequence: "The date its key had before has passed, so this cuts the machine off until someone signs in on it.",
+            consequence: "Its old date has passed, so it is cut off until someone signs in on it.",
             confirmLabel: "Turn on and cut off"
           }
         : null}
@@ -103,44 +107,23 @@ const consequence = $derived(
 </div>
 
 {#if editable && isExpired && kind === "headscale"}
-  <p class="text-sm">
-    Set a later date{canTurnOff ? " or turn expiry off" : ""} to let it back in
-    without anyone signing in on it.
-  </p>
+  <p class="text-sm">A later date lets it back in.</p>
 {/if}
 
 {#if editable && machine.expires && !canTurnOff}
-  <p class="text-sm text-soft">
-    Turning expiry off needs Headscale 0.29 or newer. A date far ahead comes close.
-  </p>
+  <p class="text-sm text-soft">Turning it off needs Headscale 0.29.</p>
 {/if}
 
-{#if editable && !machine.expires}
-  <p class="text-sm text-soft">
-    {#if kind === "headscale"}
-      Turning it on gives the key 180 days from now.
-    {:else if details.storedExpiry && storedHasPassed}
-      Tailscale brings back the date the key had before, which was
-      {dateTime(details.storedExpiry)}. That has passed, so turning it on cuts the
-      machine off until someone signs in on it.
-    {:else if details.storedExpiry}
-      Turning it on brings back the date the key had before,
-      {dateTime(details.storedExpiry)}.
-    {/if}
-  </p>
-{/if}
-
-{#if editable && kind === "headscale"}
+{#if editable && kind === "headscale" && picking}
   <form
     method="POST"
     action="?/expireAt"
     class="flex flex-col gap-2"
     {@attach saving.attach}
   >
-    <label class="text-sm font-medium" for="expires-at">Expire on a set date</label>
     <div class="flex flex-wrap items-center gap-2">
       <input
-        id="expires-at"
+        aria-label="Expires"
         type="datetime-local"
         class="input input-sm w-56"
         required
@@ -163,14 +146,22 @@ const consequence = $derived(
   </form>
 {/if}
 
-{#if editable && !isExpired}
-  <div>
-    <ConfirmButton
-      variant="button"
-      action="?/expire"
-      label="Expire key now"
-      confirmLabel="Expire key"
-      {consequence}
-    />
+{#if editable && (kind === "headscale" || !isExpired)}
+  <div class="flex flex-wrap gap-2">
+    {#if kind === "headscale"}
+      <!-- stays in place, or the button beside it would slide under the pointer -->
+      <button type="button" class="btn btn-sm" onclick={() => (picking = !picking)}>
+        {picking ? "Cancel" : "Pick a date"}
+      </button>
+    {/if}
+    {#if !isExpired}
+      <ConfirmButton
+        variant="button"
+        action="?/expire"
+        label="Expire now"
+        confirmLabel="Expire key"
+        {consequence}
+      />
+    {/if}
   </div>
 {/if}

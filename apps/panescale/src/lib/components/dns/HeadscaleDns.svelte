@@ -29,7 +29,7 @@ let {
   canWrite: boolean
 } = $props()
 
-const VIEWER = "Your account can look at these settings but not change them."
+const VIEWER = "View only"
 
 const settings = new Draft(() => dns)
 const names = new Draft(() => records.records)
@@ -45,7 +45,7 @@ const saving = new Submission({
 
 <RestartNotice {restart} {path} {canWrite} />
 
-{#if settingsLock}
+{#if settingsLock && canWrite}
   <p class="panel px-5 py-4 text-sm text-soft">
     {settingsLock}
   </p>
@@ -64,9 +64,7 @@ const saving = new Submission({
 {#snippet recordFields()}
   <Section
     title="Extra records"
-    hint={records.file
-      ? `Names that point at any address. They live in ${records.file}, which Headscale watches, so changes apply without a restart.`
-      : "Names that point at any address, for services that are not machines on the tailnet."}
+    hint={records.file ?? ""}
   >
     {#if records.locked && canWrite && records.locked !== locked}
       <p class="text-sm break-words text-soft">{records.locked}</p>

@@ -129,7 +129,6 @@ export async function load({ parent }) {
         authUrl: status.authUrl ?? "",
         health: status.health ?? [],
         tailnet: status.currentTailnet?.name ?? "",
-        magicDnsSuffix: status.magicDnsSuffix ?? "",
         update: status.clientVersion?.latestVersion ?? ""
       },
       self: { ...self, href: hrefOf(self.nodeKey) },

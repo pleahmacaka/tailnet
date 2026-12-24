@@ -65,15 +65,16 @@ const login = $derived(
   <div class="standing min-w-0 text-sm">
     {#if kind === "headscale"}
       <p class="truncate text-soft">
-        {user.provider ? `Signs in with ${user.provider.toUpperCase()}` : "Created here"}
+        {user.provider ? user.provider.toUpperCase() : "Local"}
       </p>
     {:else}
-      <p class="truncate text-soft">
-        {user.shared ? "Shared with only" : (ROLES[user.role] ?? user.role)}
-      </p>
-      <Status tone={isHeldBack ? "warning" : user.status === "active" ? "success" : "off"}>
-        {status}
-      </Status>
+      {#if isHeldBack}
+        <Status tone="warning">{status}</Status>
+      {:else}
+        <p class="truncate text-soft">
+          {user.shared ? "Shared with only" : (ROLES[user.role] ?? user.role)}
+        </p>
+      {/if}
     {/if}
   </div>
 
@@ -85,8 +86,6 @@ const login = $derived(
       >
         {plural(user.machineCount, "machine")}
       </a>
-    {:else}
-      <span class="text-faint">No machines</span>
     {/if}
   </div>
 
@@ -96,7 +95,7 @@ const login = $derived(
     {:else if user.connected}
       Connected
     {:else}
-      Seen <RelativeTime timestamp={user.lastSeen} />
+      <RelativeTime timestamp={user.lastSeen} />
     {/if}
   </div>
 

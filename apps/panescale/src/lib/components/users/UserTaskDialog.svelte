@@ -44,25 +44,25 @@ const machinesHref = $derived(
 const confirmations = $derived({
   approve: {
     title: `Approve ${user.label}`,
-    consequence: `${user.label} can add machines and reach whatever the policy allows.`,
+    consequence: "They can add machines. The policy decides what they reach.",
     confirmLabel: "Approve"
   },
   suspend: {
     title: `Suspend ${user.label}`,
-    consequence: `The machines of ${user.label} lose access to the tailnet until you restore them.`,
+    consequence: "Their machines are cut off until you restore them.",
     confirmLabel: "Suspend"
   },
   restore: {
     title: `Restore ${user.label}`,
-    consequence: `${user.label} and their machines get their access back.`,
+    consequence: "Their machines get access back.",
     confirmLabel: "Restore"
   },
   delete: {
     title: `Delete ${user.label}`,
     consequence:
       kind === "headscale"
-        ? `${user.label} and every auth key made for them are gone. Rules that name ${user.name}@ stop matching anyone.`
-        : `${user.label} (${user.name}) is removed from the tailnet${user.machineCount ? `, together with ${plural(user.machineCount, "machine")}` : ""}.`,
+        ? `Their auth keys are gone too, and rules for ${user.name}@ stop matching.`
+        : `${user.name} is removed${user.machineCount ? `, with ${plural(user.machineCount, "machine")}` : ""}.`,
     confirmLabel: "Delete"
   }
 })
@@ -80,8 +80,8 @@ const confirmations = $derived({
       <input type="hidden" name="id" value={user.id} />
       <UserNameField value={user.name} />
       <p class="text-sm">
-        Rules that name {user.name}@ stop matching, so change the
-        <a class="link" href="/{kind}/access">policy</a> along with it.
+        Rules for {user.name}@ in the
+        <a class="link" href="/{kind}/access">policy</a> stop matching.
       </p>
     </form>
 
@@ -111,8 +111,7 @@ const confirmations = $derived({
           {/each}
         </select>
         <span class="text-faint">
-          Decides what they can change in the tailnet, not which machines they
-          reach. An admin can change everything except the owner.
+          What they can change, not what they can reach.
         </span>
       </label>
     </form>
@@ -128,15 +127,13 @@ const confirmations = $derived({
 {:else if task === "delete" && kind === "headscale" && user.machineCount}
   <Dialog open {onclose} title="{user.label} still owns machines">
     <p class="text-sm">
-      Headscale only deletes a user without machines. Delete the
-      {plural(user.machineCount, "machine")} of {user.label} first, or tag them so
-      they belong to their tags.
+      Delete or tag the {plural(user.machineCount, "machine")} first.
     </p>
 
     {#snippet footer()}
       <span class="flex-1"></span>
       <button type="button" class="btn btn-ghost btn-sm" onclick={onclose}>Close</button>
-      <a class="btn btn-primary btn-sm" href={machinesHref}>Show their machines</a>
+      <a class="btn btn-primary btn-sm" href={machinesHref}>Show machines</a>
     {/snippet}
   </Dialog>
 {:else}

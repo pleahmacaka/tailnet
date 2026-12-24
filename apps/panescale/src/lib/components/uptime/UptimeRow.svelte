@@ -42,8 +42,8 @@ const lasted = $derived(
       <span
         class={["size-1.5 rounded-full", machine.online ? "bg-success" : "bg-error"]}
       ></span>
-      {machine.online ? "Online" : "Offline"}
-      <span class="text-faint">{lasted}</span>
+      <span class={lasted && "sr-only"}>{machine.online ? "Online" : "Offline"}</span>
+      {lasted}
     </p>
   </div>
 

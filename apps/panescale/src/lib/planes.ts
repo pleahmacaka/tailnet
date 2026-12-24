@@ -16,11 +16,6 @@ export const PLANE_LABELS: Record<ControlPlaneKind, string> = {
   tailscale: "Tailscale"
 }
 
-export const PLANE_SUMMARIES: Record<ControlPlaneKind, string> = {
-  headscale: "Self-hosted control server",
-  tailscale: "Hosted by Tailscale"
-}
-
 export function isPlaneKind(value: string): value is ControlPlaneKind {
   return value in PLANE_LABELS
 }

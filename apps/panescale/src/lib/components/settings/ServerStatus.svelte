@@ -13,12 +13,12 @@ let {
 
 const DATABASE = new Map([
   [true, "Working"],
-  [false, "Headscale cannot reach it"]
+  [false, "Not reachable"]
 ])
 
 const POLICY = {
-  database: "In the database, so it can be edited here",
-  file: "In a file on the server, so it is read-only here"
+  database: "Database",
+  file: "File, read-only here"
 }
 </script>
 
@@ -37,7 +37,7 @@ const POLICY = {
       </dd>
     </div>
     <div>
-      <dt class="text-faint">Access control policy</dt>
+      <dt class="text-faint">Access policy</dt>
       <dd class="font-medium">
         {server.policyMode ? POLICY[server.policyMode] : "Unknown"}
       </dd>

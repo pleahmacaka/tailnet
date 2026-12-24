@@ -53,13 +53,11 @@ const ways = [
     {/if}
 
     {#if way === "key"}
-      <p class="text-sm text-soft">
-        A key lets a machine join without anyone signing in on it.
-        {#if kind === "tailscale"}
-          To sign in instead, run <code class="text-base-content">tailscale up</code>
-          on the machine and open the URL it prints.
-        {/if}
-      </p>
+      {#if kind === "tailscale"}
+        <p class="text-sm text-soft">
+          Or run <code class="text-base-content">tailscale up</code> on it.
+        </p>
+      {/if}
       <AuthKeyForm {kind} action={actionFor("createKey")} {owners} {tags} {join} />
     {:else}
       <LoginApproval {actionFor} {owners} {join} {canAnswer} onsuccess={onclose} />

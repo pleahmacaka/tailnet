@@ -112,14 +112,13 @@ function submit(event: SubmitEvent) {
   open={what !== null}
   {onclose}
   title={what ? COPY[what].title : ""}
-  description="This goes into the text on this page. Nothing applies until you review and save it."
 >
   <form id="{id}-form" class="flex flex-col gap-4" onsubmit={submit}>
     {#if what === "rule"}
       <ListField
         bind:values={sources}
         label="From"
-        hint="People, groups, tags, addresses or * for everyone."
+        hint="* is everyone"
         entry="source"
         placeholder="group:admin"
         suggestions={everything}
@@ -127,7 +126,6 @@ function submit(event: SubmitEvent) {
       <ListField
         bind:values={destinations}
         label="To"
-        hint="Without the ports, which are below."
         entry="destination"
         placeholder="tag:server"
         suggestions={everything}
@@ -165,9 +163,6 @@ function submit(event: SubmitEvent) {
           autocapitalize="off"
           spellcheck="false"
         />
-        <span class="text-xs text-faint">
-          A name that is not in the policy yet is added.
-        </span>
       </label>
       <label class="flex flex-col gap-1">
         <span class="text-sm font-medium">{COPY[what].who}</span>

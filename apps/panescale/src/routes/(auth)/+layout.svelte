@@ -10,12 +10,7 @@ let { children } = $props()
   <div class="flex w-full max-w-md flex-col gap-5">
     <div class="flex items-center gap-3">
       <PanelsTopLeft class="size-9 text-accent" />
-      <div>
-        <p class="text-lg leading-tight font-semibold tracking-tight">PaneScale</p>
-        <p class="text-sm text-faint">
-          Dashboard for Headscale and Tailscale
-        </p>
-      </div>
+      <p class="text-lg font-semibold tracking-tight">PaneScale</p>
     </div>
 
     {@render children()}

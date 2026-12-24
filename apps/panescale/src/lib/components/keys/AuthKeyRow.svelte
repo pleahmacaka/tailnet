@@ -30,7 +30,7 @@ const STATES: Record<KeyState, string> = {
 }
 
 const badges = $derived([
-  key.reusable ? "Reusable" : "Single use",
+  ...(key.reusable ? ["Reusable"] : []),
   ...(key.ephemeral ? ["Ephemeral"] : [])
 ])
 
@@ -67,8 +67,6 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
       {/each}
     {:else if key.owner}
       <PersonButton person={key.owner} {kind} />
-    {:else}
-      <span class="text-faint">Unknown owner</span>
     {/if}
   </div>
 
@@ -76,14 +74,11 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
     {#each badges as badge (badge)}<Badge label={badge} />{/each}
   </div>
 
-  <div class="made text-sm text-faint">
-    Created <RelativeTime timestamp={key.createdAt} fallback="at some point" />
-  </div>
-
   <div class="state text-sm">
-    <Status tone={key.state === "active" ? "success" : "off"}>{STATES[key.state]}</Status>
-    {#if key.state === "active"}
-      <p class="text-faint">
+    {#if key.state !== "active"}
+      <Status tone="off">{STATES[key.state]}</Status>
+    {:else}
+      <p class="text-soft">
         {#if key.expires}
           Expires <RelativeTime timestamp={key.expires} />
         {:else}
@@ -114,7 +109,6 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
     "which menu" auto
     "for state" auto
     "traits traits" auto
-    "made made" auto
     / minmax(0, 1fr) auto;
 }
 
@@ -130,10 +124,6 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
   grid-area: traits;
 }
 
-.made {
-  grid-area: made;
-}
-
 .state {
   grid-area: state;
 }
@@ -145,8 +135,8 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
 @media (width >= 80rem) {
   .key {
     grid-template:
-      "which for traits made state menu" auto /
-      minmax(0, 1fr) 11rem 10rem 11rem 8rem 2rem;
+      "which for traits state menu" auto /
+      minmax(0, 1fr) 14rem 11rem 9rem 2rem;
   }
 }
 </style>

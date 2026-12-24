@@ -33,14 +33,13 @@ const copy = $derived({
   authorize: {
     action: "authorize",
     title: `Approve ${subject}`,
-    consequence: `${subject} can join the tailnet and reach whatever the policy allows.`,
+    consequence: "The policy decides what can be reached.",
     confirmLabel: "Approve"
   },
   routes: {
     action: "approveRoutes",
     title: `Approve the routes of ${subject}`,
-    consequence:
-      "Traffic for these starts going through the machine that advertises them.",
+    consequence: "Others can use these right away.",
     confirmLabel: "Approve routes"
   },
   expire: {
@@ -52,7 +51,8 @@ const copy = $derived({
   delete: {
     action: "delete",
     title: `Delete ${subject}`,
-    consequence: `${one ? "It is" : "They are"} removed from the tailnet, with ${one ? "its addresses, name and approved routes" : "their addresses, names and approved routes"}. To come back, ${one ? "it has" : "they have"} to join as new.`,
+    consequence:
+      "Addresses, names and routes are gone. It takes a new join to come back.",
     confirmLabel: "Delete"
   }
 })
@@ -88,7 +88,7 @@ const copy = $derived({
           {#each machine.routes.filter(route => route.state === "waiting") as route (route.key)}
             <li>
               <span class="font-medium">{machine.name}</span>
-              {route.isExit ? "as an exit node, for all internet traffic" : route.key}
+              {route.isExit ? "Exit node" : route.key}
             </li>
           {/each}
         {/each}
@@ -103,8 +103,8 @@ const copy = $derived({
 
     {#if machines.some(machine => machine.isSelf) && task !== "routes"}
       <p class="text-sm font-medium text-error">
-        PaneScale runs on {machines.find(machine => machine.isSelf)?.name}. If you
-        reach it over this tailnet, you lose this page too.
+        PaneScale runs on {machines.find(machine => machine.isSelf)?.name}, so you
+        may lose this page.
       </p>
     {/if}
   </ConfirmDialog>

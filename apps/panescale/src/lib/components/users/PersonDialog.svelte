@@ -113,8 +113,8 @@ function finish(done: UserTask) {
             </div>
           {:else}
             {@render fact(
-              "Signs in",
-              user.provider ? `With ${user.provider.toUpperCase()}` : "Created here"
+              "Sign-in",
+              user.provider ? user.provider.toUpperCase() : "Local"
             )}
           {/if}
           {#if user.email !== person.name}
@@ -131,7 +131,7 @@ function finish(done: UserTask) {
               <dt class="text-xs text-faint">Last seen</dt>
               <dd class="text-sm">
                 {#if user.connected}
-                  Connected now
+                  Connected
                 {:else}
                   <RelativeTime timestamp={user.lastSeen} fallback="Never" />
                 {/if}
@@ -142,8 +142,8 @@ function finish(done: UserTask) {
       {:else}
         <p class="text-sm text-soft">
           {card.isReadable
-            ? "Not a member here. A machine of theirs is shared in from another tailnet."
-            : "The key PaneScale uses may not read users, so this is all there is to show."}
+            ? "From another tailnet"
+            : "No permission to read users"}
         </p>
       {/if}
 
@@ -151,7 +151,7 @@ function finish(done: UserTask) {
         <h3 class="flex items-baseline justify-between gap-3 text-sm font-semibold">
           {card.machines.length ? plural(card.machines.length, "machine") : "No machines"}
           {#if card.machines.length}
-            <a class="link text-xs font-normal" href={machinesHref}>Show in the list</a>
+            <a class="link text-xs font-normal" href={machinesHref}>Show in list</a>
           {/if}
         </h3>
         {#if card.machines.length}
@@ -175,7 +175,7 @@ function finish(done: UserTask) {
                   </span>
                   <span class="text-xs text-faint">
                     {#if machine.online}
-                      Connected
+                      <span class="sr-only">Connected</span>
                     {:else}
                       <RelativeTime timestamp={machine.lastSeen} fallback="Never seen" />
                     {/if}

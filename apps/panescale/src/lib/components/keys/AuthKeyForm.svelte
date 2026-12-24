@@ -55,19 +55,18 @@ const creating = new Submission({
     {#if join.needsTags}
       <input type="hidden" name="owner" value="tags" />
       <p class="text-sm">
-        PaneScale signs in with an OAuth client, and Tailscale lets those create
-        keys for tagged machines only.
+        An OAuth client can only create keys for tagged machines.
       </p>
     {:else}
       <fieldset class="flex flex-col gap-2">
-        <legend class="mb-2 text-sm font-medium">Machines that join with it belong to</legend>
+        <legend class="mb-2 text-sm font-medium">Owner</legend>
         <label class="flex items-center gap-2 text-sm">
           <input type="radio" name="owner" value="user" class="radio radio-sm" bind:group={owner} />
-          {kind === "headscale" ? "A user" : "Whoever owns the API token PaneScale uses"}
+          {kind === "headscale" ? "User" : "API token owner"}
         </label>
         <label class="flex items-center gap-2 text-sm">
           <input type="radio" name="owner" value="tags" class="radio radio-sm" bind:group={owner} />
-          Tags, for servers and other machines no person sits at
+          Tags
         </label>
       </fieldset>
     {/if}
@@ -86,14 +85,14 @@ const creating = new Submission({
         </label>
       {:else}
         <p class="text-sm text-soft">
-          There are no users yet. <a class="link" href="/{kind}/users">Create one</a> first.
+          <a class="link" href="/{kind}/users">Add a user</a> first.
         </p>
       {/if}
     {/if}
 
     <div class="grid gap-4 sm:grid-cols-2">
       <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium">Works for (days)</span>
+        <span class="font-medium">Valid days</span>
         <input
           name="days"
           type="number"
@@ -112,29 +111,22 @@ const creating = new Submission({
             maxlength="50"
             pattern="[A-Za-z0-9 \-]*"
             title="Letters, digits, dashes and spaces"
-            placeholder="What it is for"
             class="input input-sm w-full"
           />
         </label>
       {/if}
     </div>
 
-    <label class="flex items-start gap-2 text-sm">
-      <input type="checkbox" name="reusable" class="checkbox checkbox-sm mt-0.5" />
-      <span>
-        Reusable
-        <span class="block text-faint">
-          Any number of machines can join with it until it expires.
-        </span>
-      </span>
+    <label class="flex items-center gap-2 text-sm">
+      <input type="checkbox" name="reusable" class="checkbox checkbox-sm" />
+      Reusable
     </label>
     <label class="flex items-start gap-2 text-sm">
       <input type="checkbox" name="ephemeral" class="checkbox checkbox-sm mt-0.5" />
       <span>
         Ephemeral
         <span class="block text-faint">
-          Its machines are removed soon after they go offline. Meant for CI jobs
-          and containers.
+          Machines are removed once offline
         </span>
       </span>
     </label>

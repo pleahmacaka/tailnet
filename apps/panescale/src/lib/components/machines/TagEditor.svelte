@@ -48,7 +48,7 @@ function edit() {
 
     {#if cannotClear}
       <p class="text-sm text-warning">
-        Headscale does not let a tagged machine lose its last tag.
+        The last tag has to stay.
       </p>
     {/if}
     {#if chosen.length && machine.owner}
@@ -78,9 +78,7 @@ function edit() {
       {/each}
     </div>
   {:else}
-    <p class="text-sm text-soft">
-      None. Rules match it as a machine of {machine.owner?.name ?? "its owner"}.
-    </p>
+    <p class="text-sm text-faint">None</p>
   {/if}
   {#if editable}
     <button type="button" class="btn btn-sm self-start" onclick={edit}>

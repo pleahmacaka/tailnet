@@ -24,10 +24,10 @@ describe("why a machine needs attention", () => {
 
   test("an expired key and one about to expire", () => {
     expect(attention(headscaleNode({ expires: inDays(-3) }))).toEqual([
-      "expired: Key expired 3 days ago"
+      "expired: Key expired 3d ago"
     ])
     expect(attention(headscaleNode({ expires: inDays(6.9) }))).toEqual([
-      "expiring: Key expires in 7 days"
+      "expiring: Key expires in 7d"
     ])
     expect(attention(headscaleNode({ expires: inDays(7.1) }))).toEqual([])
   })
@@ -42,7 +42,7 @@ describe("why a machine needs attention", () => {
     const routes = ["0.0.0.0/0", "::/0", "10.0.0.0/24", "192.168.1.0/24"]
 
     expect(attention(headscaleNode({ advertisedRoutes: routes }))).toEqual([
-      "routes: Exit node and 2 routes waiting for approval"
+      "routes: Exit node and 2 routes waiting"
     ])
     expect(
       attention(
@@ -51,7 +51,7 @@ describe("why a machine needs attention", () => {
           enabledRoutes: ["0.0.0.0/0", "::/0", "10.0.0.0/24"]
         })
       )
-    ).toEqual(["routes: 1 route waiting for approval"])
+    ).toEqual(["routes: 1 route waiting"])
   })
 
   test("what only Tailscale reports", () => {
@@ -60,10 +60,7 @@ describe("why a machine needs attention", () => {
         tailscaleNode({}, { authorized: false, updateAvailable: true }),
         "tailscale"
       )
-    ).toEqual([
-      "approval: Waiting for device approval",
-      "update: Client update available"
-    ])
+    ).toEqual(["approval: Needs approval", "update: Update available"])
   })
 
   test("nothing on a shared machine, since nobody here can act on it", () => {
@@ -90,7 +87,7 @@ describe("machine details", () => {
   })
 
   test("only Headscale lets a later date bring a machine back", () => {
-    expect(expiryConsequence("headscale")).toContain("set a later expiry date")
+    expect(expiryConsequence("headscale")).toContain("set a later date")
     expect(expiryConsequence("tailscale")).not.toContain("later")
   })
 })

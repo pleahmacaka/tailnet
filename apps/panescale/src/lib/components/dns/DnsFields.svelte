@@ -11,19 +11,17 @@ let { dns = $bindable(), disabled }: { dns: DnsSettings; disabled: boolean } =
   $props()
 </script>
 
-<Section title="Machine names" hint="MagicDNS lets machines find each other by name.">
+<Section title="Machine names">
   <ToggleField
     bind:checked={dns.magicDns}
     label="MagicDNS"
-    hint="Machines answer to their name instead of only their address."
     {disabled}
   />
   {#if dns.baseDomain !== null}
     <TextField
       bind:value={dns.baseDomain}
       label="Base domain"
-      hint="A machine called laptop becomes laptop.{dns.baseDomain ||
-        'example.net'}. It cannot be the domain Headscale itself runs on. Changing it breaks every link and config that uses the old names."
+      hint="A change breaks the old names"
       placeholder="tail.example.net"
       {disabled}
     />
@@ -31,22 +29,18 @@ let { dns = $bindable(), disabled }: { dns: DnsSettings; disabled: boolean } =
   <ListField
     bind:values={dns.searchDomains}
     label="Search domains"
-    hint="Tried after the machine names when someone types a name without a domain."
     entry="search domain"
     placeholder="example.com"
     {disabled}
   />
 </Section>
 
-<Section
-  title="Global nameservers"
-  hint="Where machines look up everything outside the tailnet."
->
+<Section title="Global nameservers">
   <ListField
     bind:values={dns.nameservers}
     label="Nameservers"
     hideLabel
-    none="None. Machines keep using their own."
+    none="None"
     entry="nameserver"
     placeholder="1.1.1.1"
     {disabled}
@@ -54,19 +48,14 @@ let { dns = $bindable(), disabled }: { dns: DnsSettings; disabled: boolean } =
   <ToggleField
     bind:checked={dns.overrideLocalDns}
     label="Override local DNS"
-    hint="On, machines use only these nameservers. Off, they keep their own, and use these when they have none."
+    hint="Machines use only these"
     {disabled}
   />
 </Section>
 
-<Section
-  title="Split DNS"
-  hint="Sends lookups below a domain to nameservers of its own, such as an office resolver behind a subnet route."
->
+<Section title="Split DNS">
   {#if !dns.splitDns.length}
-    <p class="text-sm text-soft">
-      No split domains. Every lookup goes to the global nameservers.
-    </p>
+    <p class="text-sm text-faint">None</p>
   {/if}
   {#each dns.splitDns as split, index (index)}
     <fieldset
@@ -95,7 +84,7 @@ let { dns = $bindable(), disabled }: { dns: DnsSettings; disabled: boolean } =
       </div>
       <ListField
         bind:values={split.nameservers}
-        label="Nameservers for it"
+        label="Nameservers"
         entry="nameserver"
         placeholder="10.0.0.53"
         {disabled}

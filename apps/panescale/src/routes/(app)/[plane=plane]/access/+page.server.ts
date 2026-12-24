@@ -155,7 +155,7 @@ export const actions = {
         return { message: "", conflict: toConflict(latest.state) }
       }
 
-      return { message: "Policy saved. It applies to every machine now." }
+      return { message: "Policy saved" }
     })
 
     // nothing was saved, and the status is what the audit log goes by

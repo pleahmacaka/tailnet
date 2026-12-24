@@ -5,10 +5,14 @@ import { duration, isOngoing, type Span, withGaps } from "#lib/uptime.ts"
 /** When a machine came online and went offline, the latest first. */
 let { spans, now }: { spans: Span[]; now: number } = $props()
 
-const SHOWN = 30
+const SHOWN = 5
+
+let showAll = $state(false)
 
 const stretches = $derived(withGaps(spans))
-const latest = $derived(stretches.toReversed().slice(0, SHOWN))
+const latest = $derived(
+  stretches.toReversed().slice(0, showAll ? undefined : SHOWN)
+)
 
 const LOOKS = new Map([
   [true, { label: "Online", dot: "bg-success" }],
@@ -71,6 +75,12 @@ const LOOKS = new Map([
   </tbody>
 </table>
 
-{#if stretches.length > SHOWN}
-  <p class="text-xs text-faint">The latest {SHOWN} of {stretches.length} changes</p>
+{#if stretches.length > SHOWN && !showAll}
+  <button
+    type="button"
+    class="btn btn-ghost btn-xs self-start"
+    onclick={() => (showAll = true)}
+  >
+    All {stretches.length}
+  </button>
 {/if}

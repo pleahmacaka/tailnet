@@ -16,7 +16,6 @@ import SystemIcon from "#lib/components/ui/SystemIcon.svelte"
 import RangeTabs from "#lib/components/uptime/RangeTabs.svelte"
 import SpanList from "#lib/components/uptime/SpanList.svelte"
 import UptimeBars from "#lib/components/uptime/UptimeBars.svelte"
-import UptimeLegend from "#lib/components/uptime/UptimeLegend.svelte"
 import PersonButton from "#lib/components/users/PersonButton.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
 import { bytes, dateTime, osName, shortVersion } from "#lib/tailnet/format.ts"
@@ -93,7 +92,7 @@ const raw = $derived(
         {:else if machine.lastSeen}
           Offline
           <span class="ml-1 text-faint">
-            Last seen <RelativeTime timestamp={machine.lastSeen} />
+            <RelativeTime timestamp={machine.lastSeen} />
           </span>
         {:else}
           Never seen
@@ -128,8 +127,7 @@ const raw = $derived(
 
 {#if machine.external}
   <p class="panel px-5 py-4 text-sm">
-    This machine is shared in from another tailnet. Only that tailnet can rename,
-    tag, expire or remove it, so everything here is read only.
+    Shared in from another tailnet, so it is read only here.
   </p>
 {/if}
 
@@ -146,10 +144,10 @@ const raw = $derived(
       </div>
     </Section>
 
-    <Section title="Overview">
+    <Section title="Details">
       <dl class="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-1">
         <div class="flex flex-col">
-          <dt class="text-xs text-faint">Belongs to</dt>
+          <dt class="text-xs text-faint">Owner</dt>
           <dd class="text-sm break-words">
             {#if machine.owner}
               <PersonButton person={machine.owner} {kind} />
@@ -159,7 +157,7 @@ const raw = $derived(
           </dd>
         </div>
         {#if machine.hostname !== machine.name}
-          {@render fact("Name it reports", machine.hostname)}
+          {@render fact("Hostname", machine.hostname)}
         {/if}
         {#if machine.os}
           <div class="flex flex-col">
@@ -174,7 +172,7 @@ const raw = $derived(
           {@render fact("System version", data.system.osVersion)}
         {/if}
         {@render fact("Client", shortVersion(machine.clientVersion), machine.clientVersion)}
-        {@render fact("Lifetime", machine.ephemeral ? "Removed once it goes offline" : "")}
+        {@render fact("Lifetime", machine.ephemeral ? "Ephemeral" : "")}
         {@render fact("Joined", machine.createdAt ? dateTime(machine.createdAt) : "")}
         {@render fact("Joined with", data.details.registeredWith)}
         {@render fact("Auth key", data.details.authKey)}
@@ -183,17 +181,14 @@ const raw = $derived(
 
     {#if data.host}
       {const host = $derived(data.host)}
-      <Section title="Connection" hint="As the machine PaneScale runs on sees it">
+      <Section title="Connection from PaneScale">
         {#if host.isSelf}
-          <p class="text-sm">PaneScale runs on this machine.</p>
+          <p class="text-sm text-soft">PaneScale runs here</p>
         {:else}
-          {#if host.connection === "idle"}
-            <p class="text-sm text-soft">
-              No traffic between the two right now, so there is no path to show.
-            </p>
-          {/if}
           <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
-            {#if host.connection !== "idle"}
+            {#if host.connection === "idle"}
+              {@render fact("Path", "Idle")}
+            {:else}
               {@render fact("Path", PATHS[host.connection] ?? "")}
               {@render fact("Via", host.via)}
             {/if}
@@ -211,37 +206,32 @@ const raw = $derived(
       {const { uptime } = $derived(summarize(spans, window))}
       <Section
         title="Uptime"
-        hint={uptime === null ? "Nothing recorded in this period" : `Online ${percent(uptime)} of the recorded time`}
+        hint={uptime === null ? "No data" : percent(uptime)}
       >
         {#snippet action()}
           <RangeTabs {range} />
         {/snippet}
         <UptimeBars {spans} {window} />
-        <UptimeLegend />
         {#if spans.length}
           <SpanList {spans} now={window.now} />
         {/if}
       </Section>
     {/if}
 
-    <Section
-      title="Routes"
-      hint="Networks others can reach through this machine once you approve them"
-    >
+    <Section title="Routes">
       <RouteList {machine} {base} {editable} />
       {#if data.policy.autoApprovesRoutes && machine.routes.length && editable}
         <p class="text-sm text-soft">
-          The policy approves some routes on its own, so one you turn off here can
-          come back.
+          The policy may approve a route again.
         </p>
       {/if}
     </Section>
 
-    <Section title="Tags" hint="What access rules know it by, in place of a user">
+    <Section title="Tags">
       <TagEditor {machine} {kind} tags={data.policy.tags} {editable} />
     </Section>
 
-    <Section title="Key" hint="The machine has to sign in again when its key expires">
+    <Section title="Key">
       <KeyExpiry
         {machine}
         details={data.details}
@@ -253,7 +243,7 @@ const raw = $derived(
 
     <details class="group panel">
       <summary class="cursor-pointer px-5 py-4 text-sm font-semibold">
-        Keys and ids
+        IDs
       </summary>
       <div class="flex flex-col gap-3 px-5 pb-5">
         {#each raw as entry (entry.label)}
@@ -264,31 +254,24 @@ const raw = $derived(
 
     {#if editable}
       <Section title="Danger zone" tone="breaking">
-        {#if data.deviceApproval && machine.authorized}
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm">
-              Withdrawing approval cuts it off until an administrator approves it
-              again.
-            </p>
+        <div class="flex flex-wrap gap-2">
+          {#if data.deviceApproval && machine.authorized}
             <ConfirmButton
               variant="button"
               action="?/setAuthorized"
               label="Withdraw approval"
               confirmLabel="Withdraw approval"
-              consequence="{machine.name} loses access to the tailnet until someone approves it again. It keeps its addresses, name and tags."
+              consequence="{machine.name} is cut off until someone approves it again."
               fields={{ authorized: "false" }}
             />
-          </div>
-        {/if}
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <p class="text-sm">Removes the machine from the tailnet for good.</p>
+          {/if}
           <ConfirmButton
             variant="button"
             action="{base}?/delete"
             label="Delete machine"
             confirmLabel="Delete machine"
-            consequence="{machine.name} loses its addresses, name and approved routes, and has to join as new to come back.{machine.isSelf
-              ? ' PaneScale runs on this machine, so if you reach it over this tailnet you lose this page too.'
+            consequence="{machine.name} loses its addresses, name and routes, and can only join as new.{machine.isSelf
+              ? ' PaneScale runs here, so you may lose this page.'
               : ''}"
             fields={{ id: machine.id }}
           />

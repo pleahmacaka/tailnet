@@ -8,7 +8,6 @@ export interface Fact {
   key: string
   /** One value, or several that belong together. */
   value: string | string[]
-  hint?: string
 }
 
 export interface ConfigFacts {
@@ -52,12 +51,11 @@ export function configFacts(config: Config): ConfigFacts {
   const onOff = (key: string, fallback: boolean) =>
     isOn(key, fallback) ? "On" : "Off"
 
-  const fact = (
-    label: string,
-    key: string,
-    fallback: string,
-    hint?: string
-  ): Fact => ({ label, key, value: text(key, fallback), hint })
+  const fact = (label: string, key: string, fallback: string): Fact => ({
+    label,
+    key,
+    value: text(key, fallback)
+  })
 
   const certificate = (): Fact => {
     const hostname = text("tls_letsencrypt_hostname")
@@ -65,7 +63,7 @@ export function configFacts(config: Config): ConfigFacts {
       return {
         label: "HTTPS",
         key: "tls_letsencrypt_hostname",
-        value: `Let's Encrypt certificate for ${hostname}`
+        value: `Let's Encrypt for ${hostname}`
       }
     }
     const path = text("tls_cert_path")
@@ -73,8 +71,7 @@ export function configFacts(config: Config): ConfigFacts {
     return {
       label: "HTTPS",
       key: "tls_cert_path",
-      value: path ? `Certificate from ${path}` : "Not handled by Headscale",
-      hint: path ? undefined : "A reverse proxy in front of it has to do it."
+      value: path || "Off"
     }
   }
 
@@ -123,12 +120,7 @@ export function configFacts(config: Config): ConfigFacts {
 
   return {
     addresses: [
-      fact(
-        "Server address",
-        "server_url",
-        "Not set",
-        "What machines are told to connect to. They keep the address they joined with, so changing it cuts them off."
-      ),
+      fact("Server address", "server_url", "Not set"),
       fact("Listens on", "listen_addr", "Not set"),
       fact("Metrics", "metrics_listen_addr", "Off"),
       fact("gRPC", "grpc_listen_addr", ":50443"),
@@ -177,22 +169,20 @@ export function configFacts(config: Config): ConfigFacts {
       {
         label: "Taildrop",
         key: "taildrop.enabled",
-        value: onOff("taildrop.enabled", true),
-        hint: "Sending files between machines."
+        value: onOff("taildrop.enabled", true)
       },
       {
-        label: "Client logs to Tailscale",
+        label: "Client logs",
         key: "logtail.enabled",
         value: onOff("logtail.enabled", false)
       },
       {
-        label: "Automatic client updates",
+        label: "Client updates",
         key: "auto_update.enabled",
-        value: onOff("auto_update.enabled", false),
-        hint: "What machines that have not decided for themselves do."
+        value: onOff("auto_update.enabled", false)
       },
       {
-        label: "Checks for new versions",
+        label: "Version check",
         key: "disable_check_updates",
         value: isOn("disable_check_updates", false) ? "Off" : "On"
       }

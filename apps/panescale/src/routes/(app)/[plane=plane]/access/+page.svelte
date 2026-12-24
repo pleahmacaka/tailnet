@@ -16,21 +16,16 @@ let template = $state<string | null>(null)
   <title>Access control | {data.plane.label} | PaneScale</title>
 </svelte:head>
 
-<PageHeader
-  title="Access control"
-  hint="One policy decides who can reach what across the whole tailnet"
-/>
+<PageHeader title="Access control" />
 
 {#snippet switchMode(first: string)}
   <ol class="mt-3 list-decimal space-y-1 pl-5 text-sm text-soft">
     <li>{first}</li>
     <li>
-      Set <code>policy.mode</code> to <code>database</code> in Headscale's config
-      file and restart the server.
+      Set <code>policy.mode</code> to <code>database</code> and restart Headscale.
     </li>
     <li>
-      Save the policy here. Until then Headscale has none and lets every machine
-      reach every other one, so do this right after the restart.
+      Save the policy here right away. Until then everything is open.
     </li>
   </ol>
 {/snippet}
@@ -40,11 +35,10 @@ let template = $state<string | null>(null)
     <p class="flex items-start gap-3 panel px-5 py-4 text-sm">
       <FileLock2 class="mt-0.5 size-4 shrink-0 text-warning" />
       <span>
-        This tailnet is set to manage its policy somewhere else, so a change made
-        here can be overwritten.
+        Managed elsewhere, so a change made here can be overwritten.
         {#if URL.parse(data.external.link)?.protocol === "https:"}
           <a class="link" href={data.external.link} rel="noreferrer" target="_blank">
-            Open where it is managed
+            Open
           </a>
         {/if}
       </span>
@@ -62,11 +56,10 @@ let template = $state<string | null>(null)
     <FileLock2 class="mt-0.5 size-5 shrink-0 text-soft" />
     <div class="min-w-0">
       <h2 class="text-sm font-semibold">
-        Headscale reads this policy from a file, so it is read-only here
+        This policy comes from a file, so it is read-only here
       </h2>
       <p class="mt-1 text-sm text-soft">
-        Edit the file on the server and restart Headscale, or send it a HUP signal
-        to load the file again. To edit the policy here instead:
+        To edit it here:
       </p>
       {@render switchMode("Copy the policy below.")}
     </div>
@@ -82,12 +75,10 @@ let template = $state<string | null>(null)
     <ShieldOff class="mt-0.5 size-5 shrink-0 text-warning" />
     <div class="min-w-0">
       <h2 class="text-sm font-semibold">
-        There is no policy, so every machine can reach every other one
+        No policy, so every machine can reach every other one
       </h2>
       <p class="mt-1 text-sm text-soft">
-        Headscale is set to read its policy from a file, but
-        <code>policy.path</code> names none or the file is empty. To write a policy
-        here:
+        <code>policy.path</code> is not set or the file is empty. To write one here:
       </p>
       {@render switchMode("Decide what the policy should allow.")}
     </div>
@@ -105,11 +96,11 @@ let template = $state<string | null>(null)
       <ShieldOff class="mt-0.5 size-5 shrink-0 text-warning" />
       <div>
         <h2 class="text-sm font-semibold">
-          There is no policy yet, so every machine can reach every other one
+          No policy yet, so every machine can reach every other one
         </h2>
         <p class="mt-1 text-sm text-soft">
           {data.canWrite
-            ? "Start from one of these and change it before you save. Nothing applies until then."
+            ? "Pick a start. Nothing applies until you save."
             : "An administrator can add one here."}
         </p>
       </div>

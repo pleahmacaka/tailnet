@@ -51,8 +51,8 @@ function mount(parent: HTMLElement) {
   {/if}
 </div>
 {#if !readOnly}
-  <p {id} class="px-4 pt-3 pb-1 text-xs text-faint">
-    Tab indents. Press Escape and then Tab to leave the editor.
+  <p {id} class="leave px-4 pt-3 pb-1 text-xs text-faint">
+    Escape, then Tab leaves the editor
   </p>
 {/if}
 
@@ -60,6 +60,11 @@ function mount(parent: HTMLElement) {
 .policy-editor :global(.cm-editor),
 .policy-editor > pre {
   max-height: max(70vh, 20rem);
+}
+
+/* only of use to someone who is in there, but it keeps its place */
+.policy-editor:not(:focus-within) + .leave {
+  visibility: hidden;
 }
 
 /* on the content, so the line numbers reach the bottom as well */

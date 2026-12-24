@@ -30,12 +30,11 @@ const setups = [
   <header class="flex flex-col gap-1.5">
     <h1 class="text-base font-semibold">Sign-in is not set up yet</h1>
     <p class="text-sm text-soft">
-      {REASONS[refusal]} Without sign-in, PaneScale only answers the computer it
-      runs on, because anyone who can open it controls the whole tailnet.
+      {REASONS[refusal]} Without sign-in, PaneScale only answers on localhost.
     </p>
   </header>
 
-  <p class="text-sm">Set the variables for one of these, then restart PaneScale.</p>
+  <p class="text-sm">Set one of these, then restart PaneScale.</p>
 
   {#each setups as setup (setup.title)}
     <div class="flex flex-col gap-2">
@@ -43,9 +42,4 @@ const setups = [
       <pre class="overflow-x-auto rounded-field bg-base-200 p-3 text-xs leading-5">{setup.env}</pre>
     </div>
   {/each}
-
-  <p class="text-sm text-soft">
-    On the computer itself, open PaneScale through localhost and it works
-    without signing in.
-  </p>
 </section>

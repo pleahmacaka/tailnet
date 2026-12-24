@@ -87,13 +87,11 @@ const applying = new Submission({
 >
   <p class="text-sm">
     {#if restart.command}
-      Headscale only reads this file when it starts, so saving also restarts it
-      with <strong class="font-medium break-words">{restart.command}</strong>. Machines
-      keep their connections to each other. If Headscale does not come back up,
-      the old file is put back.
+      Saving restarts Headscale with
+      <strong class="font-medium break-words">{restart.command}</strong>. If it does not
+      come back, the old file is restored.
     {:else}
-      Headscale only reads this file when it starts. PaneScale is not set up to
-      restart it, so you have to do that yourself for this to take effect.
+      Takes effect once you restart Headscale.
     {/if}
   </p>
 
@@ -134,7 +132,7 @@ const applying = new Submission({
   {#snippet footer()}
     <span class="flex-1 text-sm text-soft" role="status">
       {applying.busy && restart.command
-        ? "Restarting Headscale and waiting for it to answer..."
+        ? "Restarting Headscale"
         : ""}
     </span>
     <button

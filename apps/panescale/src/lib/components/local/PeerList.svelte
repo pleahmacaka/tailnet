@@ -22,8 +22,10 @@ const LABELS: Record<Connection["kind"], string> = {
 }
 
 const detail = (connection: Connection) => {
-  if (connection.kind === "offline") return `Seen ${connection.lastSeen}`
-  if (connection.kind === "idle") return "No recent traffic"
+  if (connection.kind === "offline") {
+    return connection.lastSeen === "never" ? "" : connection.lastSeen
+  }
+  if (connection.kind === "idle") return ""
 
   return connection.via
 }
