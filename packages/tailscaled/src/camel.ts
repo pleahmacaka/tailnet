@@ -1,16 +1,10 @@
-const WORD = /[A-Z]+s(?![a-z])|[A-Z]+(?![a-z])|[A-Z][a-z]*|[a-z]+|\d+/g
+const WORD =
+  /IPv[46]|ICMPv[46]|UPnP|API(?=URL)|[A-Z]+s(?![a-z])|[A-Z]+(?![a-z])|[A-Z][a-z]*|[a-z]+|\d+/g
 
-const UNSPLITTABLE: Record<string, string> = {
-  IPv4: "ipv4",
-  IPv6: "ipv6",
-  PeerAPIURL: "peerApiUrl",
-  MagicDNSName: "magicDnsName"
-}
+/** A Go field name. Any other key is data, such as a node key or a domain. */
+const FIELD = /^[A-Z][A-Za-z0-9]*$/
 
 export function toCamelCase(key: string): string {
-  const known = UNSPLITTABLE[key]
-  if (known) return known
-
   const words = key.match(WORD)
   if (!words) return key
 
@@ -33,7 +27,10 @@ export function camelizeKeys(value: unknown): unknown {
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {}
     for (const [key, nested] of Object.entries(value)) {
-      out[toCamelCase(key)] = camelizeKeys(nested)
+      if (!FIELD.test(key)) out[key] = camelizeKeys(nested)
+      // whoever wrote the policy chose what a capability holds
+      else if (key === "CapMap") out.capMap = nested
+      else out[toCamelCase(key)] = camelizeKeys(nested)
     }
 
     return out

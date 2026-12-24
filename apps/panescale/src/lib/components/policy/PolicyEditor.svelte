@@ -1,87 +1,76 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
 import { untrack } from "svelte"
-import { enhance } from "$app/forms"
+import type { PolicyEditorHandle } from "./editor.ts"
 
 let {
-  policy,
-  updatedAt,
-  version,
-  editable
+  text,
+  readOnly,
+  onchange,
+  onready
 }: {
-  policy: string
-  updatedAt: string
-  version: string
-  editable: boolean
+  /** Only the first value counts. Later changes go through the handle. */
+  text: string
+  readOnly: boolean
+  onchange: (text: string) => void
+  onready: (editor: PolicyEditorHandle) => void
 } = $props()
 
-let draft = $state(untrack(() => policy))
+const id = $props.id()
 
-const dirty = $derived(draft !== policy)
+let ready = $state(false)
+let editor: PolicyEditorHandle | undefined
 
-const lines = $derived(draft.split("\n"))
+function mount(parent: HTMLElement) {
+  let gone = false
+  const options = untrack(() => ({ text, readOnly }))
 
-const saved = $derived(
-  updatedAt ? new Date(updatedAt).toLocaleString() : "not saved yet"
-)
+  // the editor is most of this page's code, so it loads after the page
+  import("./editor.ts").then(({ createEditor }) => {
+    if (gone) return
+    editor = createEditor(parent, {
+      ...options,
+      label: "Access control policy",
+      describedBy: options.readOnly ? undefined : id,
+      onchange
+    })
+    ready = true
+    onready(editor)
+  })
+
+  return () => {
+    gone = true
+    editor?.destroy()
+  }
+}
 </script>
 
-<section class="overflow-hidden rounded-box border border-base-300 bg-base-100">
-  <form method="POST" action="?/save" use:enhance>
-    <input type="hidden" name="version" value={version} />
+<div class="policy-editor" {@attach mount}>
+  {#if !ready}
+    <pre
+      class="overflow-auto px-4 py-3 font-mono text-[0.8125rem] leading-[1.6] whitespace-pre-wrap">{text}</pre>
+  {/if}
+</div>
+{#if !readOnly}
+  <p {id} class="bg-base-200 px-4 py-2 text-xs text-faint">
+    <span class="leave">Escape, then Tab leaves the editor</span>
+  </p>
+{/if}
 
-    <div class="flex max-h-[32rem] overflow-auto">
-      <ol
-        aria-hidden="true"
-        class="shrink-0 select-none border-r border-base-300 bg-base-200 px-3 py-4 text-right text-xs leading-6 text-base-content/25"
-      >
-        {#each lines as _, index (index)}
-          <li>{index + 1}</li>
-        {/each}
-      </ol>
+<style>
+.policy-editor :global(.cm-editor),
+.policy-editor > pre {
+  max-height: max(70vh, 20rem);
+}
 
-      <textarea
-        name="policy"
-        bind:value={draft}
-        spellcheck="false"
-        readonly={!editable}
-        rows={Math.max(lines.length, 16)}
-        class="w-full resize-none border-0 bg-transparent px-4 py-4 text-xs leading-6 focus:outline-none"
-        aria-label="Access control policy"
-      ></textarea>
-    </div>
+/* only of use to someone who is in there, but its line stays */
+.policy-editor:not(:focus-within) + p .leave {
+  visibility: hidden;
+}
 
-    <footer
-      class="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 bg-base-200/60 px-4 py-3"
-    >
-      <p class="flex items-center gap-2 text-xs text-base-content/50">
-        {#if dirty}
-          <Icon icon="lucide:dot" class="size-4 text-warning" />
-          <span class="text-warning">Unsaved changes</span>
-        {:else}
-          <Icon icon="lucide:check" class="size-3.5" />
-          <span>Saved {saved}</span>
-        {/if}
-      </p>
-
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm"
-          disabled={!dirty}
-          onclick={() => (draft = policy)}
-        >
-          Discard changes
-        </button>
-        <button class="btn btn-error btn-sm" disabled={!dirty || !editable}>
-          Save policy
-        </button>
-      </div>
-    </footer>
-  </form>
-</section>
-
-<p class="text-xs text-base-content/45">
-  The server checks the document before storing it, so a broken policy is refused
-  rather than applied. A valid but wrong one is not.
-</p>
+/* on the content, so the line numbers reach the bottom as well */
+.policy-editor :global(.cm-content),
+.policy-editor :global(.cm-gutter),
+.policy-editor > pre {
+  min-height: 20rem;
+}
+</style>

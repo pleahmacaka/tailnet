@@ -1,6 +1,7 @@
 <script lang="ts">
-import Icon from "@iconify/svelte"
+import Ellipsis from "@lucide/svelte/icons/ellipsis"
 import type { Snippet } from "svelte"
+import Menu from "./Menu.svelte"
 
 let {
   children,
@@ -8,13 +9,8 @@ let {
 }: { children: Snippet; label?: string } = $props()
 </script>
 
-<details class="dropdown dropdown-end">
-  <summary class="btn btn-ghost btn-sm btn-square" aria-label={label}>
-    <Icon icon="lucide:ellipsis" class="size-4" />
-  </summary>
-  <ul
-    class="dropdown-content menu z-10 w-48 rounded-box border border-base-300 bg-base-100 p-1 text-sm shadow-lg"
-  >
-    {@render children()}
-  </ul>
-</details>
+<Menu {label} {children} class="btn btn-ghost btn-sm btn-square">
+  {#snippet trigger()}
+    <Ellipsis class="size-4" />
+  {/snippet}
+</Menu>

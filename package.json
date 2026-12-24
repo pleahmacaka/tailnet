@@ -2,20 +2,32 @@
   "name": "tailscale-ts-monorepo",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "devDependencies": {
-    "@biomejs/biome": "^2.3.11"
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^7.1.2"
   },
   "scripts": {
     "test": "bun run --filter '*' test",
     "test:breaking": "bun run --filter '*' test:breaking",
+    "e2e": "bun run --filter 'panescale' e2e",
     "debug": "bun run --filter '@tailnet/tailscaled' debug",
     "dev": "bun run --filter 'panescale' dev",
     "docs": "bun run --filter 'docs' dev",
     "format": "biome format --write .",
     "check": "biome check ."
+  },
+  "overrides": {
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2",
+    "minimatch": "^11.0.22"
+  },
+  "patchedDependencies": {
+    "typedoc@0.28.20": "patches/typedoc@0.28.20.patch"
   }
 }

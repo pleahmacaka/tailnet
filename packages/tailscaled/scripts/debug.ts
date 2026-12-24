@@ -47,7 +47,7 @@ async function main() {
 
   const derpMap = await client.derpMap()
   console.log("\nderp")
-  line("regions", Object.keys(derpMap.regions).length)
+  line("regions", Object.keys(derpMap?.regions ?? {}).length)
   line("home relay", status.self.relay || "none")
 
   const devices: Device[] = [

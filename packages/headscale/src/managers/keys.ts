@@ -1,36 +1,45 @@
-import type { AuthKey, CreateAuthKeyOptions, Http, KeyOps } from "@tailnet/core"
+import {
+  type AuthKey,
+  type CreateAuthKeyOptions,
+  type Http,
+  InvalidRequestError,
+  type KeyOps
+} from "@tailnet/core"
 import { toAuthKey } from "../map"
 import type { HeadscalePreAuthKey } from "../types"
 
-function expiration(seconds: number | undefined): string {
-  const fallback = 24 * 60 * 60
+const DAY = 24 * 60 * 60
 
-  return new Date(Date.now() + (seconds ?? fallback) * 1000).toISOString()
-}
-
-/** Headscale calls these pre-auth keys, and scopes every one to a user. */
+/** What Headscale calls pre-auth keys. */
 export class HeadscaleKeyOps implements KeyOps {
   constructor(private readonly http: Http) {}
 
-  async fetch(userId?: string): Promise<AuthKey[]> {
-    if (!userId) {
-      throw new Error(
-        "Headscale scopes pre-auth keys per user, so pass a userId"
-      )
-    }
-
+  async fetch(): Promise<AuthKey[]> {
     const { preAuthKeys } = await this.http.json<{
       preAuthKeys: HeadscalePreAuthKey[]
-    }>(`/preauthkey?user=${encodeURIComponent(userId)}`)
+    }>("/preauthkey")
 
     return preAuthKeys.map(toAuthKey)
   }
 
+  /**
+   * Issues an auth key. The secret is returned once and never again.
+   *
+   * Machines join as the user in `userId`, or as `tags` if there are any. A
+   * tagged key does not need a user. Without `expirySeconds` it lasts a day.
+   *
+   * @remarks
+   * Risk: **write**. Anyone holding the secret can add a machine to the tailnet
+   * as that user, or with those tags.
+   */
   async create(options: CreateAuthKeyOptions): Promise<AuthKey> {
-    if (!options.userId) {
-      throw new Error("Headscale needs a userId to issue a pre-auth key")
+    if (!options.userId && !options.tags?.length) {
+      throw new InvalidRequestError(
+        "A Headscale auth key needs a userId or tags"
+      )
     }
 
+    const seconds = options.expirySeconds ?? DAY
     const { preAuthKey } = await this.http.json<{
       preAuthKey: HeadscalePreAuthKey
     }>("/preauthkey", {
@@ -39,24 +48,35 @@ export class HeadscaleKeyOps implements KeyOps {
         user: options.userId,
         reusable: options.reusable ?? false,
         ephemeral: options.ephemeral ?? false,
-        expiration: expiration(options.expirySeconds),
+        expiration: new Date(Date.now() + seconds * 1000).toISOString(),
         aclTags: options.tags ?? []
       }
     })
 
-    return toAuthKey(preAuthKey)
+    // the only response that carries the whole secret
+    return {
+      ...toAuthKey(preAuthKey),
+      secret: preAuthKey.key,
+      preview: `${preAuthKey.key.slice(0, 23)}-***`
+    }
   }
 
-  async revoke(key: AuthKey): Promise<void> {
-    const raw = key.raw as HeadscalePreAuthKey | undefined
-    const userId = raw?.user?.id
-    if (!userId || !key.secret) {
-      throw new Error("Revoking a Headscale key needs its owner and secret")
-    }
+  async revoke(id: string): Promise<void> {
+    await this.http.json("/preauthkey/expire", { method: "POST", body: { id } })
+  }
 
-    await this.http.json("/preauthkey/expire", {
-      method: "POST",
-      body: { user: userId, key: key.secret }
+  /**
+   * Deletes a key so it no longer appears in the list.
+   *
+   * Headscale only. {@link HeadscaleKeyOps.revoke} leaves an expired key
+   * behind as a record; this removes the record as well.
+   *
+   * @remarks
+   * Risk: **breaking**. Irreversible. Machines it registered stay.
+   */
+  async delete(id: string): Promise<void> {
+    await this.http.json(`/preauthkey?id=${encodeURIComponent(id)}`, {
+      method: "DELETE"
     })
   }
 }

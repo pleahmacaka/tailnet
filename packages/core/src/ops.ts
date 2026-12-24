@@ -1,6 +1,7 @@
 import type {
   AuthKey,
   CreateAuthKeyOptions,
+  PolicyCheck,
   PolicyDocument,
   TailnetNode,
   TailnetUser
@@ -14,7 +15,10 @@ export interface NodeOps {
   fetch(id: string): Promise<TailnetNode>
 
   /**
-   * Replaces the node's tags. Pass the full set; an empty array clears them.
+   * Replaces the node's tags. Pass the full set.
+   *
+   * Tagging a node hands it from its user to its tags. Headscale has no way
+   * back and refuses an empty array; Tailscale accepts one.
    *
    * @remarks
    * Risk: **write**. Tags drive ACL matching, so this grants or revokes
@@ -53,16 +57,25 @@ export interface NodeOps {
   delete(id: string): Promise<void>
 
   /**
-   * Renames a node.
+   * Turns key expiry on or off for the node.
    *
-   * Optional because Tailscale has no rename endpoint: a device's name comes
-   * from the machine itself. Check for the method before offering it.
+   * Turning it on gives a Headscale node 180 days. Tailscale instead brings
+   * back the expiry the key had before, which may already have passed.
+   *
+   * @remarks
+   * Risk: **write**. A key that never expires keeps a lost machine on the
+   * tailnet until someone removes it.
+   */
+  setKeyExpiry(id: string, enabled: boolean): Promise<void>
+
+  /**
+   * Renames a node.
    *
    * @remarks
    * Risk: **write**. The MagicDNS name changes, so anything addressing the
    * node by its old name stops resolving.
    */
-  rename?(id: string, newName: string): Promise<void>
+  rename(id: string, newName: string): Promise<void>
 }
 
 export interface UserOps {
@@ -71,13 +84,8 @@ export interface UserOps {
 }
 
 export interface KeyOps {
-  /**
-   * Lists auth keys.
-   *
-   * @param userId - Required by Headscale, which scopes keys per user.
-   * Ignored by Tailscale.
-   */
-  fetch(userId?: string): Promise<AuthKey[]>
+  /** Lists every auth key. Secrets are never included. */
+  fetch(): Promise<AuthKey[]>
 
   /**
    * Issues an auth key. The secret is returned once and never again.
@@ -89,21 +97,25 @@ export interface KeyOps {
   create(options: CreateAuthKeyOptions): Promise<AuthKey>
 
   /**
-   * Revokes a key.
-   *
-   * Takes the whole key because the two control planes identify keys differently:
-   * Tailscale by id, Headscale by owner plus secret.
+   * Revokes a key by id.
    *
    * @remarks
    * Risk: **write**. Machines already registered stay on the tailnet; only
    * new registrations are blocked.
    */
-  revoke(key: AuthKey): Promise<void>
+  revoke(id: string): Promise<void>
 }
 
 export interface PolicyOps {
   /** Returns the current access control policy. */
   fetch(): Promise<PolicyDocument>
+
+  /**
+   * Asks the server whether it would accept a policy, without storing it.
+   *
+   * Runs the policy's own `tests` too, on both control planes.
+   */
+  check(policy: string): Promise<PolicyCheck>
 
   /**
    * Replaces the entire access control policy.

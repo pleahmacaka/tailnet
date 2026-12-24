@@ -40,7 +40,10 @@ import { Tailscale } from "@tailnet/tailscale"
 const control = new Tailscale({ apiKey: process.env.TAILSCALE_API_KEY! })
 ```
 
-Requests go to the tailnet that owns the API key unless
+It also takes an OAuth client in place of the API key, which does not expire. See
+[signing in](../../reference/tailscale/#signing-in).
+
+Requests go to the tailnet that owns the credentials unless
 `tailnet: "example.com"` is passed. Both classes extend `Tailnet`, which is
 re-exported from either package, so code typed against `Tailnet` accepts
 either.
@@ -62,8 +65,8 @@ console.log(status.backendState, status.self.dnsName)
 
 This package requires Bun, because it reaches the socket through
 `fetch({ unix })`. The socket path comes from `TAILSCALE_LOCALAPI_SOCKET`
-when set. On Windows and macOS, where Bun cannot open the socket, the client
-runs `tailscale debug localapi` instead.
+when set. On Windows and macOS the client runs `tailscale debug localapi`
+instead, unless a socket is named.
 
 ## API keys
 
@@ -71,11 +74,16 @@ runs `tailscale debug localapi` instead.
 headscale apikeys create --expiration 24h
 ```
 
+The Headscale server has to be version 0.28 or newer.
+
 For Tailscale, generate an access token in the admin console under Settings,
-Keys.
+Keys. It expires. For something that runs for long, create an OAuth client under
+trust credentials instead.
 
 ## Next
 
+- [PaneScale](../../guides/panescale/), the admin dashboard, if you want an
+  interface and not a library.
 - [Risk levels](../risk-levels/), the TSDoc convention that marks writes and
   breaking calls.
 - The package pages under Packages: what each adds beyond the shared

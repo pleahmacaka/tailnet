@@ -2,12 +2,7 @@ import type { Http, NodeOps, TailnetNode } from "@tailnet/core"
 import { toTailnetNode } from "../map"
 import type { DeviceRoutes, TailscaleDevice } from "../types"
 
-/**
- * Tailscale's device endpoints.
- *
- * {@link NodeOps.rename} is not implemented: a device's name comes from the
- * machine itself.
- */
+/** Tailscale's device endpoints. */
 export class TailscaleDeviceOps implements NodeOps {
   constructor(
     private readonly http: Http,
@@ -19,14 +14,14 @@ export class TailscaleDeviceOps implements NodeOps {
   async fetch(id?: string): Promise<TailnetNode[] | TailnetNode> {
     if (id === undefined) {
       const { devices } = await this.http.json<{ devices: TailscaleDevice[] }>(
-        `/tailnet/${encodeURIComponent(this.tailnet)}/devices`
+        `/tailnet/${encodeURIComponent(this.tailnet)}/devices?fields=all`
       )
 
       return devices.map(toTailnetNode)
     }
 
     const device = await this.http.json<TailscaleDevice>(
-      `/device/${encodeURIComponent(id)}`
+      `/device/${encodeURIComponent(id)}?fields=all`
     )
 
     return toTailnetNode(device)
@@ -43,6 +38,20 @@ export class TailscaleDeviceOps implements NodeOps {
     await this.http.json(`/device/${encodeURIComponent(id)}/routes`, {
       method: "POST",
       body: { routes }
+    })
+  }
+
+  async rename(id: string, newName: string): Promise<void> {
+    await this.http.json(`/device/${encodeURIComponent(id)}/name`, {
+      method: "POST",
+      body: { name: newName }
+    })
+  }
+
+  async setKeyExpiry(id: string, enabled: boolean): Promise<void> {
+    await this.http.json(`/device/${encodeURIComponent(id)}/key`, {
+      method: "POST",
+      body: { keyExpiryDisabled: !enabled }
     })
   }
 

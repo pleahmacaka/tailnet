@@ -1,0 +1,16 @@
+# only what the build reads, so nothing else can end up in a layer
+*
+
+!package.json
+!bun.lock
+!patches
+!tsconfig.base.json
+!apps/*/package.json
+!apps/panescale
+!packages
+
+**/.env*
+**/node_modules
+**/.svelte-kit
+**/build
+**/tests

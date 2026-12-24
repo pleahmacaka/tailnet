@@ -38,9 +38,12 @@ async function tagged(control: Tailnet, tag: string) {
 ```
 
 Operations that exist on only one control plane live on that class.
-`Headscale` can create, rename and delete users and manage API keys.
-`Tailscale` has DNS settings and device authorization. The shared class
-declares no method that one side cannot implement.
+`Headscale` can create and rename users, register waiting logins and manage its
+own API keys. `Tailscale` has DNS and tailnet settings, device authorization, and
+roles for its users.
+
+[PaneScale](../../guides/panescale/) is an admin dashboard built on these
+packages. It manages both control planes side by side.
 
 ## Local daemon
 
@@ -66,9 +69,12 @@ delete it carry `Risk: **breaking**`. Editors show the line on hover. See
 ## Scope
 
 - The daemon client is not a wrapper around the `tailscale` CLI. On Linux it
-  sends HTTP to the socket directly. The CLI is used only on Windows and
-  macOS, where Bun cannot open the socket.
+  sends HTTP to the socket directly. On Windows and macOS the same requests go
+  through the CLI, unless you name a socket.
+- `@tailnet/headscale` supports Headscale 0.28 and newer. Some calls need 0.29.
+  See [@tailnet/headscale](../../reference/headscale/#supported-versions).
 - Shared node, user and key types contain only the fields both control planes
   provide. The server's full object is available as `raw`.
-- `@tailnet/tailscale` is not tested against a live Tailscale tailnet. See
+- `@tailnet/tailscale` is tested against a mock server, not against Tailscale
+  itself. See
   [@tailnet/tailscale](../../reference/tailscale/).

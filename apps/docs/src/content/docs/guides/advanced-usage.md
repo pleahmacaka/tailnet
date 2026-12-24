@@ -27,27 +27,39 @@ function requireHeadscale(control: Tailnet): Headscale {
 }
 ```
 
-`control.name` is `"headscale"` or `"tailscale"`. `control.canRename`
-reports whether `nodes.rename` is available, the one optional method on the
-shared interface.
+`control.name` is `"headscale"` or `"tailscale"`.
 
 ## Choosing the control plane from the environment
 
 ```typescript
 function fromEnv(): Tailnet {
-  if (process.env.HEADSCALE_API_KEY) {
+  const { env } = process
+
+  if (env.HEADSCALE_API_KEY) {
     return new Headscale({
-      url: process.env.HEADSCALE_URL ?? "http://127.0.0.1:8080",
-      apiKey: process.env.HEADSCALE_API_KEY
+      url: env.HEADSCALE_URL ?? "http://127.0.0.1:8080",
+      apiKey: env.HEADSCALE_API_KEY
+    })
+  }
+
+  if (env.TAILSCALE_OAUTH_CLIENT_ID && env.TAILSCALE_OAUTH_CLIENT_SECRET) {
+    return new Tailscale({
+      tailnet: env.TAILSCALE_TAILNET,
+      oauth: {
+        clientId: env.TAILSCALE_OAUTH_CLIENT_ID,
+        clientSecret: env.TAILSCALE_OAUTH_CLIENT_SECRET
+      }
     })
   }
 
   return new Tailscale({
-    tailnet: process.env.TAILSCALE_TAILNET,
-    apiKey: process.env.TAILSCALE_API_KEY!
+    tailnet: env.TAILSCALE_TAILNET,
+    apiKey: env.TAILSCALE_API_KEY ?? ""
   })
 }
 ```
+
+An empty key throws right away, so a missing variable shows up at startup.
 
 ## Error classes
 
@@ -66,21 +78,33 @@ try {
 }
 ```
 
-`ServerUnreachableError` has a `url` field and `ApiError` has `status`. The
-daemon client has a separate hierarchy under `TailscaledError`.
+`ServerUnreachableError` and `TimeoutError` have a `url` field and `ApiError` has
+`status`. `UnsupportedError` means the server is too old or not set up for what
+was asked, so trying again does not help. The daemon client has a separate
+hierarchy under `TailscaledError`.
+
+To show whether a control plane is there at all, use `health()`. It never throws:
+
+```typescript
+const health = await control.health()
+if (health.status === "unauthorized") console.error("The API key is refused")
+```
 
 ## Policy versioning
 
 Tailscale returns an `ETag` with the policy and rejects a write whose
 `If-Match` header is stale. Pass `version` from the fetched document back to
-`set`:
+`set`, after asking the server whether it would take the new text:
 
 ```typescript
 const current = await control.policy.fetch()
 const next = current.policy.replace("tag:old", "tag:new")
 
+const check = await control.policy.check(next)
+if (!check.valid) throw new Error(check.message)
+
 try {
-  await control.policy.set(next, current.version)
+  await control.policy.set(next, current.version ?? undefined)
 } catch (error) {
   if (error instanceof ConflictError) {
     // the policy changed since fetch; fetch again and retry
@@ -88,26 +112,9 @@ try {
 }
 ```
 
-Headscale has no version token and ignores the argument, so the same code
-works on both.
-
-## Listing keys on Headscale
-
-Headscale scopes pre-auth keys to a user, and `keys.fetch()` throws when
-called without a user id. To list all keys on either control plane:
-
-```typescript
-async function allKeys(control: Tailnet) {
-  if (control instanceof Headscale) {
-    const users = await control.users.fetch()
-    const perUser = await Promise.all(users.map(u => control.keys.fetch(u.id)))
-
-    return perUser.flat()
-  }
-
-  return control.keys.fetch()
-}
-```
+Headscale has no version token and ignores the argument, so there the last write
+wins. Fetch the policy again right before writing to notice someone else's change.
+`check` needs Headscale 0.29.
 
 ## Raw server objects
 
@@ -130,25 +137,38 @@ Both constructors take `timeout` in milliseconds, default 15 seconds.
 new Tailscale({ apiKey, baseUrl: "http://127.0.0.1:9999/api/v2" })
 ```
 
-The unit tests in `packages/tailscale/tests/unit` stub `fetch` this way.
+`packages/tailscale/tests/mock.ts` is such a server. See
+[Mock server](../../reference/tailscale/#mock-server).
 
 ## Daemon client
 
-### Login without a browser
+### Logging in
 
-`login()` returns immediately. The URL to open is reported by `status()`:
+`login()` returns immediately. The URL to open is reported by `status()` a moment
+later:
 
 ```typescript
+await daemon.start({
+  updatePrefs: { controlUrl: "https://headscale.example.com", wantRunning: true }
+})
 await daemon.login()
 
-const { authUrl } = await daemon.status(false)
+let authUrl: string | undefined
+for (let attempt = 0; attempt < 50 && !authUrl; attempt++) {
+  await Bun.sleep(200)
+  authUrl = (await daemon.status(false)).authUrl
+}
 console.log(authUrl)
 ```
 
-With an auth key there is no interactive step:
+Name the control server even if the machine was on it before: logging out sets a
+daemon back to Tailscale's own. With an auth key there is no interactive step:
 
 ```typescript
-await daemon.start({ authKey })
+await daemon.start({
+  authKey,
+  updatePrefs: { controlUrl: "https://headscale.example.com", wantRunning: true }
+})
 ```
 
 ### Editing one preference
@@ -162,8 +182,8 @@ await daemon.prefs.edit({ exitNodeId: peer.id, exitNodeAllowLanAccess: true })
 
 ### Forcing the CLI transport
 
-`useCli: true` runs `tailscale debug localapi` on every platform. Use it when
-the socket requires root but the CLI is permitted:
+`useCli: true` runs `tailscale debug localapi` on every platform, for a daemon
+whose socket this process cannot open:
 
 ```typescript
 const daemon = new Tailscaled({ useCli: true })
@@ -171,7 +191,8 @@ const daemon = new Tailscaled({ useCli: true })
 
 ### Checking that the daemon is running
 
-`isRunning()` returns `false` instead of throwing when the connection fails:
+`isRunning()` returns `false` instead of throwing when the connection fails, and
+`true` when a daemon is there but refuses this user:
 
 ```typescript
 if (!(await daemon.isRunning())) return "stopped"

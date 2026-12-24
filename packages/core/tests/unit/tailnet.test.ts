@@ -1,47 +1,71 @@
 import { describe, expect, test } from "bun:test"
 import type { KeyOps, NodeOps, PolicyOps, UserOps } from "../../src"
-import { Tailnet } from "../../src"
+import {
+  ApiError,
+  ServerUnreachableError,
+  Tailnet,
+  TimeoutError,
+  UnauthorizedError
+} from "../../src"
 
 class Stub extends Tailnet {
-  readonly name = "stub"
+  readonly name = "headscale"
 
-  readonly nodes: NodeOps
+  readonly nodes = {} as NodeOps
 
-  readonly users: UserOps = { fetch: async () => [] }
+  readonly users = {} as UserOps
 
-  readonly keys: KeyOps = {
-    fetch: async () => [],
-    create: async () => {
-      throw new Error("not implemented")
-    },
-    revoke: async () => {}
-  }
+  readonly keys = {} as KeyOps
 
-  readonly policy: PolicyOps = {
-    fetch: async () => ({ policy: "", updatedAt: null, version: null }),
-    set: async policy => ({ policy, updatedAt: null, version: null })
-  }
+  readonly policy = {} as PolicyOps
 
-  constructor(nodes: Partial<NodeOps> = {}) {
+  constructor(
+    private readonly failure: Error | null = null,
+    private readonly versionFails = false
+  ) {
     super()
-    this.nodes = nodes as NodeOps
   }
 
-  async isReachable() {
-    return true
+  async version() {
+    if (this.versionFails) throw new Error("no version endpoint")
+
+    return "v1.2.3"
+  }
+
+  protected async probe() {
+    if (this.failure) throw this.failure
   }
 }
 
-describe("Tailnet", () => {
-  test("reports whether the control plane can rename", () => {
-    expect(new Stub().canRename).toBe(false)
-    expect(new Stub({ rename: async () => {} }).canRename).toBe(true)
+describe("health", () => {
+  test("is ok when the credentials are accepted", async () => {
+    expect(await new Stub().health()).toEqual({
+      status: "ok",
+      version: "v1.2.3"
+    })
+    expect(await new Stub().isReachable()).toBe(true)
   })
 
-  test("is the type shared by every control plane", async () => {
-    const control: Tailnet = new Stub()
+  test("does not need the version endpoint", async () => {
+    expect(await new Stub(null, true).health()).toEqual({
+      status: "ok",
+      version: null
+    })
+  })
 
-    expect(control.name).toBe("stub")
-    expect(await control.isReachable()).toBe(true)
+  test.each([
+    [new UnauthorizedError("bad key"), "unauthorized"],
+    [new ServerUnreachableError("http://x"), "unreachable"],
+    [new TimeoutError("http://x", 1000), "unreachable"],
+    [new ApiError(500, "boom"), "error"]
+  ] as const)("tells %p apart", async (failure, status) => {
+    const control = new Stub(failure)
+
+    expect(await control.health()).toEqual({
+      status,
+      version: "v1.2.3",
+      message: failure.message
+    })
+    expect(await control.isReachable()).toBe(false)
   })
 })
