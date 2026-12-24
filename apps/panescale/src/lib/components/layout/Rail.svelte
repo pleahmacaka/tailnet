@@ -3,7 +3,7 @@ import MonitorDot from "@lucide/svelte/icons/monitor-dot"
 import HealthDot from "#lib/components/plane/HealthDot.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Shortcut from "#lib/components/ui/Shortcut.svelte"
-import { goesDown, PAGE_GROUPS, pageHref } from "#lib/pages.ts"
+import { goesDown, PAGE_GROUPS, pageHref, sectionOf } from "#lib/pages.ts"
 import type { PlaneView } from "#lib/planes.ts"
 import { navigating, page } from "$app/state"
 
@@ -20,7 +20,21 @@ const current = $derived(
   planes.find(({ kind }) => kind === shown.params?.plane)
 )
 // switching to another control plane keeps the page
-const section = $derived(shown.route.id?.split("/")[3] ?? "")
+const section = $derived(sectionOf(shown.route.id))
+
+let pages = $state<HTMLElement>()
+let hasScrolled = false
+
+// on a small screen the open page may be out of sight, sideways
+$effect(() => {
+  void shown.url.pathname
+  const here = pages?.querySelector<HTMLElement>(".page-here")
+  if (!(pages && here)) return
+
+  const left = here.offsetLeft - (pages.clientWidth - here.offsetWidth) / 2
+  pages.scrollTo({ left, behavior: hasScrolled ? "smooth" : "instant" })
+  hasScrolled = true
+})
 
 // the overview is where every other address of a control plane starts
 const covers = (href: string, pathname: string) =>
@@ -28,14 +42,13 @@ const covers = (href: string, pathname: string) =>
   (href.lastIndexOf("/") > 0 && pathname.startsWith(`${href}/`))
 </script>
 
-<!-- small screens have room for one of the two, and "always" keeps the icon -->
-{#snippet link(href: string, label: string, Icon: typeof MonitorDot, always = false)}
+{#snippet link(href: string, label: string, Icon: typeof MonitorDot)}
   {const here = $derived(covers(href, shown.url.pathname))}
   <a
     {href}
     aria-current={covers(href, page.url.pathname) ? "page" : undefined}
     class={[
-      "flex items-center gap-2.5 rounded-field px-2.5 py-2 text-sm whitespace-nowrap transition-colors max-md:min-h-11 max-md:justify-center max-md:px-1 max-md:text-[0.8125rem]",
+      "flex items-center gap-2.5 rounded-field px-2.5 py-2 text-sm whitespace-nowrap transition-colors max-md:min-h-11 max-md:px-3",
       here
         ? "page-here font-medium"
         : "text-soft hover:bg-base-200/60 hover:text-base-content"
@@ -43,37 +56,42 @@ const covers = (href: string, pathname: string) =>
   >
     <Icon
       class={[
-        "size-4",
-        here ? "text-accent" : "opacity-70",
-        !always && "max-md:hidden"
+        "size-4 max-md:hidden",
+        here ? "text-accent" : "opacity-70"
       ]}
     />
-    <span class={["flex-1 max-md:flex-none", always && "max-md:sr-only"]}>{label}</span>
+    <span class="flex-1">{label}</span>
     {#if label === "Settings"}
       <Shortcut key="," class="max-md:hidden" />
     {/if}
   </a>
 {/snippet}
 
+<!--
+  Small screens have the pages alone, on one line that scrolls sideways. The top bar
+  switches between servers there.
+-->
 <nav
-  class="panel relative isolate grid shrink-0 grid-cols-[minmax(0,1fr)_auto] gap-1 p-2 md:sticky md:top-13 md:flex md:h-[calc(100dvh-3.875rem)] md:w-58 md:flex-col md:gap-5 md:overflow-y-auto md:pt-3.5"
+  class={[
+    "panel relative isolate flex shrink-0 p-1 md:sticky md:top-13 md:h-[calc(100dvh-3.875rem)] md:w-58 md:flex-col md:gap-5 md:overflow-y-auto md:p-2 md:pt-3.5",
+    !current && "max-md:hidden"
+  ]}
   aria-label="Main"
 >
   {#if current}
-    <span class={["marker plane-marker", down && "down"]} data-plane={current.kind}></span>
+    <span class={["marker plane-marker max-md:hidden", down && "down"]} data-plane={current.kind}></span>
   {/if}
-  <span class={["marker page-marker", down && "down"]}></span>
 
   {#if planes.length}
-      <ul class="flex gap-1 md:flex-col" aria-label="Servers">
+      <ul class="flex flex-col gap-1 max-md:hidden" aria-label="Servers">
         {#each planes as plane (plane.kind)}
           {const open = $derived(plane === current)}
-          <li data-plane={plane.kind} class="min-w-0 max-md:flex-1">
+          <li data-plane={plane.kind} class="min-w-0">
             <a
               href={pageHref(plane.kind, section)}
               title={plane.target}
               class={[
-                "flex items-center gap-2.5 rounded-field px-2.5 py-2 transition-colors max-md:min-h-11",
+                "flex items-center gap-2.5 rounded-field px-2.5 py-2 transition-colors",
                 open ? "plane-here" : "hover:bg-base-200/60"
               ]}
             >
@@ -88,26 +106,82 @@ const covers = (href: string, pathname: string) =>
       </ul>
   {/if}
 
-  {#if current}
-    <div class="flex flex-col gap-1 max-md:order-last max-md:col-span-2 md:gap-5">
+  <!-- the marker slides on to This machine, so on wide screens it is the rail's -->
+  <div
+    bind:this={pages}
+    class="pages flex gap-0.5 max-md:relative max-md:overflow-x-auto max-md:rounded-field md:flex-col md:gap-5"
+  >
+    <span class={["marker page-marker", down && "down"]}></span>
+    {#if current}
       {#each PAGE_GROUPS as group (group.title)}
           <ul class="flex gap-0.5 md:flex-col" aria-label={group.title}>
             {#each group.pages as item (item.path)}
-              <li class="max-md:flex-auto">
+              <li>
                 {@render link(pageHref(current.kind, item.path), item.label, item.icon)}
               </li>
             {/each}
           </ul>
       {/each}
-    </div>
-  {/if}
+    {/if}
+  </div>
 
-  <div class="md:mt-auto">
-    {@render link("/local", "This machine", MonitorDot, planes.length > 0)}
+  <div class="mt-auto max-md:hidden">
+    {@render link("/local", "This machine", MonitorDot)}
   </div>
 </nav>
 
 <style>
+/* What goes on beyond an edge fades out there. */
+@media (width < 48rem) {
+  .pages {
+    scrollbar-width: none;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .pages {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--before),
+        #000 calc(100% - var(--after)),
+        transparent
+      );
+      animation: edges linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+
+@property --before {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --after {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes edges {
+  0% {
+    --before: 0px;
+    --after: 2.5rem;
+  }
+
+  15%,
+  85% {
+    --before: 2.5rem;
+    --after: 2.5rem;
+  }
+
+  100% {
+    --before: 2.5rem;
+    --after: 0px;
+  }
+}
+
 .plane-here {
   anchor-name: --plane-here;
 }

@@ -47,6 +47,11 @@ export function goesDown(from: string, to: string): boolean {
   return step ? step > 0 : nextRest.length >= rest.length
 }
 
+/** The page below the control plane that a route shows, "" for the overview. */
+export function sectionOf(routeId: string | null): string {
+  return routeId?.split("/")[3] ?? ""
+}
+
 export function pageHref(kind: ControlPlaneKind, path: string): string {
   return path ? `/${kind}/${path}` : `/${kind}`
 }

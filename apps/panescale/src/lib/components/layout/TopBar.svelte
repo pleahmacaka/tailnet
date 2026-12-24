@@ -1,4 +1,5 @@
 <script lang="ts">
+import Eye from "@lucide/svelte/icons/eye"
 import LogOut from "@lucide/svelte/icons/log-out"
 import PanelsTopLeft from "@lucide/svelte/icons/panels-top-left"
 import Search from "@lucide/svelte/icons/search"
@@ -7,13 +8,16 @@ import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Badge from "#lib/components/ui/Badge.svelte"
 import Shortcut from "#lib/components/ui/Shortcut.svelte"
 import type { PlaneView } from "#lib/planes.ts"
+import PlaneSwitch from "./PlaneSwitch.svelte"
 
 let {
+  planes,
   plane,
   user,
   canLogout,
   onsearch
 }: {
+  planes: PlaneView[]
   /** The control plane the page is about, if it is about one. */
   plane?: PlaneView
   user: SessionUser
@@ -45,9 +49,12 @@ let {
     </button>
   </div>
 
+  {#if planes.length}
+    <div class="flex min-w-0 md:hidden"><PlaneSwitch {planes} {plane} /></div>
+  {/if}
   {#if plane}
     <p
-      class="flex min-w-0 items-center gap-2 rounded-full bg-accent/14 px-3 py-1.5 text-xs"
+      class="flex min-w-0 items-center gap-2 rounded-full bg-accent/14 px-3 py-1.5 text-xs max-md:hidden"
       title={[plane.target, plane.health.version].filter(Boolean).join("\n")}
     >
       <PlaneMark kind={plane.kind} class="size-4 text-accent" />
@@ -57,7 +64,8 @@ let {
   {/if}
 
   {#if user.role === "viewer"}
-    <Badge label="View only" />
+    <span class="flex min-w-0 max-sm:hidden"><Badge label="View only" /></span>
+    <Eye class="size-4 shrink-0 text-soft sm:hidden" role="img" aria-label="View only" />
   {/if}
   {#if canLogout}
     {const who = $derived(user.via === "oidc" ? `Sign out ${user.id}` : "Sign out")}

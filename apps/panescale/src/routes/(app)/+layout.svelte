@@ -74,6 +74,7 @@ function onkeydown(event: KeyboardEvent) {
   data-plane={page.params.plane ?? "local"}
 >
   <TopBar
+    planes={data.planes}
     {plane}
     user={data.user}
     canLogout={data.canLogout}

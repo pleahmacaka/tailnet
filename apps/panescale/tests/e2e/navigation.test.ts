@@ -105,6 +105,43 @@ suite("navigation", () => {
   })
 
   flow(
+    "a phone switches servers and keeps the open page in sight",
+    async ({ page }) => {
+      const menu = page.getByRole("navigation", { name: "Main" })
+      const switcher = page.getByRole("button", { name: /^Switch server/ })
+      const isInSight = () =>
+        page.waitForFunction(() => {
+          const here = document
+            .querySelector("nav a[aria-current=page]")
+            ?.getBoundingClientRect()
+
+          return here && here.left >= 0 && here.right <= window.innerWidth
+        })
+
+      await page.goto("/headscale")
+      await menu.getByRole("link", { name: "Settings", exact: true }).click()
+      await page.waitForURL("**/headscale/settings")
+      await isInSight()
+
+      await switcher.click()
+      await page.getByRole("link", { name: /^Tailscale/ }).click()
+      await page.waitForURL("**/tailscale/settings")
+      await isInSight()
+
+      // this machine belongs to neither, so its page has no menu
+      await switcher.click()
+      await page.getByRole("link", { name: "This machine" }).click()
+      await page.waitForURL("**/local")
+      expect(await menu.count()).toBe(0)
+
+      await switcher.click()
+      await page.getByRole("link", { name: /^Headscale/ }).click()
+      await page.waitForURL("**/headscale")
+    },
+    { viewport: { width: 375, height: 800 } }
+  )
+
+  flow(
     "no page is wider than a phone",
     async ({ page }) => {
       for (const path of [
