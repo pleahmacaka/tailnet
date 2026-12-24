@@ -118,7 +118,11 @@ const tasks = $derived<
       </a>
     {/if}
     {#if machine.attention.length || badges.length}
-      <div class="entry-extras">
+      <!-- a long name leaves at least the icons their room -->
+      <div
+        class="entry-extras"
+        style:min-width="{Math.max(machine.attention.length * 1.625 - 0.75, 0)}rem"
+      >
         <AttentionList attention={machine.attention} compact />
         <div class="badges">
           {#each badges as badge (badge)}<Badge label={badge} />{/each}
@@ -129,7 +133,7 @@ const tasks = $derived<
 
   <!-- a press on any of it ticks the row while selecting -->
   <div class={["entry-parts text-sm", selecting && "pointer-events-none"]}>
-    <div class={["relative z-1 flex min-w-0 shrink-0 justify-self-start", shade]}>
+    <div class={["address relative z-1 flex min-w-0 shrink-0 justify-self-start", shade]}>
       {#if machine.addresses[0]}
         <Address address={machine.addresses[0]} />
       {/if}
@@ -229,6 +233,13 @@ const tasks = $derived<
 
 .roomy {
   display: none;
+}
+
+/* as wide as the longest address, so that what follows lines up */
+@container entries (width >= 26rem) {
+  .address {
+    min-width: 8.5rem;
+  }
 }
 
 @container entries (width >= 60rem) {
