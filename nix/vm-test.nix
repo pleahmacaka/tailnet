@@ -120,7 +120,7 @@ testers.runNixOSTest {
             f" --data-urlencode {shlex.quote('draft=' + json.dumps(draft))}"
             f" '{url}/headscale/dns?/apply'"
         )
-        assert "Headscale restarted and is using it" in answer, answer
+        assert "Saved and restarted" in answer, answer
         assert machine.succeed(started) != before
         machine.succeed("grep 9.9.9.9 /srv/headscale/config.yaml")
         machine.fail("grep 9.9.9.9 /srv/headscale/config.yaml.bak")
