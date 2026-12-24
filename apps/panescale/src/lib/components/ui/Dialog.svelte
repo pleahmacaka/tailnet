@@ -9,6 +9,7 @@ let {
   tone = "plain",
   size = "md",
   onclose,
+  lead,
   children,
   footer
 }: {
@@ -18,6 +19,8 @@ let {
   tone?: "plain" | "breaking"
   size?: "md" | "lg"
   onclose?: () => void
+  /** Goes in front of the title, such as a picture. */
+  lead?: Snippet
   children: Snippet
   footer?: Snippet
 } = $props()
@@ -36,7 +39,8 @@ $effect(() => {
     class={["modal-box bg-base-100 p-0", size === "lg" ? "max-w-2xl" : "max-w-xl"]}
   >
     <header class="flex items-start justify-between gap-4 px-5 pt-5">
-      <div class="min-w-0">
+      {@render lead?.()}
+      <div class="min-w-0 flex-1 self-center">
         <h2
           class={[
             "truncate text-base font-semibold tracking-tight",

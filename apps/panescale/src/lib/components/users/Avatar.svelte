@@ -1,25 +1,38 @@
 <script lang="ts">
-import { initials, type UserView } from "#lib/tailnet/users.ts"
+import type { Person } from "#lib/tailnet/people.ts"
+import { initials } from "#lib/tailnet/users.ts"
 
-let { user }: { user: Pick<UserView, "name" | "displayName" | "picture"> } =
+let {
+  person,
+  size = "md"
+}: { person: Pick<Person, "label" | "picture">; size?: "xs" | "md" | "lg" } =
   $props()
+
+const SIZES = {
+  xs: "size-5 text-[0.5625rem]",
+  md: "size-9 text-xs",
+  lg: "size-12 text-base"
+}
 
 let failed = $state<string | null>(null)
 </script>
 
 <span
-  class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-base-300 text-xs font-medium"
+  class={[
+    "flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-base-300 font-medium",
+    SIZES[size]
+  ]}
   aria-hidden="true"
 >
-  {#if user.picture && failed !== user.picture}
+  {#if person.picture && failed !== person.picture}
     <img
-      src={user.picture}
+      src={person.picture}
       alt=""
       class="size-full object-cover"
       referrerpolicy="no-referrer"
-      onerror={() => (failed = user.picture)}
+      onerror={() => (failed = person.picture)}
     />
   {:else}
-    {initials(user)}
+    {initials(person.label)}
   {/if}
 </span>

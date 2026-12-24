@@ -84,6 +84,13 @@ const consequence = $derived(
       label="Key expiry"
       action="?/setKeyExpiry"
       fields={{ enabled: String(machine.expires === null) }}
+      confirm={!machine.expires && storedHasPassed && kind === "tailscale"
+        ? {
+            title: `Turn on key expiry for ${machine.name}`,
+            consequence: "The date its key had before has passed, so this cuts the machine off until someone signs in on it.",
+            confirmLabel: "Turn on and cut off"
+          }
+        : null}
     />
   {/if}
 </div>

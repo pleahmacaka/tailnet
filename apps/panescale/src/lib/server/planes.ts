@@ -74,6 +74,8 @@ function health(kind: ControlPlaneKind, client: Tailnet) {
   return fresh
 }
 
+export const planeKinds = (): ControlPlaneKind[] => [...planes.keys()]
+
 /** The configured control planes, with whether each one answers right now. */
 export function planeViews(): Promise<PlaneView[]> {
   return Promise.all(

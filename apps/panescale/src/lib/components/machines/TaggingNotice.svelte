@@ -13,7 +13,7 @@ let {
 } = $props()
 
 const owners = $derived([
-  ...new Set(owned.map(machine => machine.owner?.name ?? ""))
+  ...new Set(owned.map(machine => machine.owner?.label ?? ""))
 ])
 </script>
 

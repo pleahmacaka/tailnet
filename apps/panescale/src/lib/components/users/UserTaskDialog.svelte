@@ -1,27 +1,41 @@
 <script lang="ts">
 import type { ControlPlaneKind } from "@tailnet/core"
+import { untrack } from "svelte"
 import ConfirmDialog from "#lib/components/ui/ConfirmDialog.svelte"
 import Dialog from "#lib/components/ui/Dialog.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
 import { plural } from "#lib/tailnet/format.ts"
 import { writeMachineQuery } from "#lib/tailnet/machineQuery.ts"
 import { ASSIGNABLE_ROLES, ROLES, type UserView } from "#lib/tailnet/users.ts"
-import type { UserTask } from "./tasks.ts"
+import { isBreaking, type UserTask } from "./tasks.ts"
 import UserNameField from "./UserNameField.svelte"
 
 let {
   task,
   user,
   kind,
-  onclose
+  onclose,
+  onsuccess
 }: {
   task: UserTask
   user: UserView
   kind: ControlPlaneKind
   onclose: () => void
+  onsuccess?: (task: UserTask) => void
 } = $props()
 
-const saving = new Submission({ onsuccess: () => onclose() })
+// closing takes the task away, and what comes after still has to know it
+const done = untrack(() => task)
+
+const saving = new Submission({
+  onsuccess: () => {
+    onclose()
+    onsuccess?.(done)
+  }
+})
+
+// the card of a person opens on every page, and only this one has the actions
+const actionFor = (name: string) => `/${kind}/users?/${name}`
 
 const machinesHref = $derived(
   `/${kind}/machines${writeMachineQuery({ owner: user.name })}`
@@ -29,37 +43,37 @@ const machinesHref = $derived(
 
 const confirmations = $derived({
   approve: {
-    title: `Approve ${user.name}`,
-    consequence: `${user.name} can add machines and reach whatever the policy allows.`,
+    title: `Approve ${user.label}`,
+    consequence: `${user.label} can add machines and reach whatever the policy allows.`,
     confirmLabel: "Approve"
   },
   suspend: {
-    title: `Suspend ${user.name}`,
-    consequence: `The machines of ${user.name} lose access to the tailnet until you restore them.`,
+    title: `Suspend ${user.label}`,
+    consequence: `The machines of ${user.label} lose access to the tailnet until you restore them.`,
     confirmLabel: "Suspend"
   },
   restore: {
-    title: `Restore ${user.name}`,
-    consequence: `${user.name} and their machines get their access back.`,
+    title: `Restore ${user.label}`,
+    consequence: `${user.label} and their machines get their access back.`,
     confirmLabel: "Restore"
   },
   delete: {
-    title: `Delete ${user.name}`,
+    title: `Delete ${user.label}`,
     consequence:
       kind === "headscale"
-        ? `${user.name} and every auth key made for them are gone. Rules that name ${user.name}@ stop matching anyone.`
-        : `${user.name} is removed from the tailnet${user.machineCount ? `, together with ${plural(user.machineCount, "machine")}` : ""}.`,
+        ? `${user.label} and every auth key made for them are gone. Rules that name ${user.name}@ stop matching anyone.`
+        : `${user.label} (${user.name}) is removed from the tailnet${user.machineCount ? `, together with ${plural(user.machineCount, "machine")}` : ""}.`,
     confirmLabel: "Delete"
   }
 })
 </script>
 
 {#if task === "rename"}
-  <Dialog open {onclose} title="Rename {user.name}">
+  <Dialog open {onclose} title="Rename {user.label}">
     <form
       id="rename-user"
       method="POST"
-      action="?/rename"
+      action={actionFor("rename")}
       class="flex flex-col gap-4"
       {@attach saving.attach}
     >
@@ -80,11 +94,11 @@ const confirmations = $derived({
     {/snippet}
   </Dialog>
 {:else if task === "role"}
-  <Dialog open {onclose} title="Change the role of {user.name}">
+  <Dialog open {onclose} title="Change the role of {user.label}">
     <form
       id="user-role"
       method="POST"
-      action="?/setRole"
+      action={actionFor("setRole")}
       class="flex flex-col gap-4"
       {@attach saving.attach}
     >
@@ -112,10 +126,10 @@ const confirmations = $derived({
     {/snippet}
   </Dialog>
 {:else if task === "delete" && kind === "headscale" && user.machineCount}
-  <Dialog open {onclose} title="{user.name} still owns machines">
+  <Dialog open {onclose} title="{user.label} still owns machines">
     <p class="text-sm">
       Headscale only deletes a user without machines. Delete the
-      {plural(user.machineCount, "machine")} of {user.name} first, or tag them so
+      {plural(user.machineCount, "machine")} of {user.label} first, or tag them so
       they belong to their tags.
     </p>
 
@@ -130,8 +144,9 @@ const confirmations = $derived({
   <ConfirmDialog
     open
     {onclose}
-    tone={task === "delete" || task === "suspend" ? "breaking" : "plain"}
-    action="?/{task}"
+    onsuccess={() => onsuccess?.(done)}
+    tone={isBreaking(task) ? "breaking" : "plain"}
+    action={actionFor(task)}
     title={text.title}
     consequence={text.consequence}
     confirmLabel={text.confirmLabel}

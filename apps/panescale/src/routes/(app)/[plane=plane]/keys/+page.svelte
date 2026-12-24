@@ -64,7 +64,7 @@ function toggleInactive() {
       </label>
     {/if}
     {#if shown.length}
-      <ul class="flex flex-col gap-1.5">
+      <ul class="entries">
         {#each shown as key (key.id)}
           <AuthKeyRow
             {key}

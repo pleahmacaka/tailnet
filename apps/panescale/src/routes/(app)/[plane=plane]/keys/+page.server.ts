@@ -1,4 +1,5 @@
 import { createAuthKey, joinTarget } from "#lib/server/authKeys.ts"
+import { orNull } from "#lib/server/errors.ts"
 import { days, mutate, text } from "#lib/server/forms.ts"
 import { loadPolicyFacts } from "#lib/server/machines.ts"
 import { requireHeadscale, requirePlane } from "#lib/server/planes.ts"
@@ -16,14 +17,16 @@ export async function load({ params }) {
     loadPolicyFacts(params.plane),
     // a Tailscale token can be allowed to read keys and not users, which only
     // costs the names of the owners
-    isHeadscale ? plane.users.fetch() : plane.users.fetch().catch(() => []),
+    isHeadscale ? plane.users.fetch() : orNull(plane.users.fetch()),
     isHeadscale ? requireHeadscale(params.plane).apiKeys.fetch() : null
   ])
 
   return {
-    keys: toKeyViews(keys, users),
+    keys: toKeyViews(keys, users ?? []),
     tags: policy.tags,
-    owners: isHeadscale ? users.map(({ id, name }) => ({ id, name })) : [],
+    owners: isHeadscale
+      ? (users ?? []).map(({ id, name }) => ({ id, name }))
+      : [],
     join: await joinTarget(params.plane),
     apiKeys: apiKeys && toApiKeyViews(apiKeys, HEADSCALE_API_KEY ?? "")
   }

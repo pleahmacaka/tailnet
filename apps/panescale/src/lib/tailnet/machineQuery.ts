@@ -27,7 +27,7 @@ export interface MachineQuery {
   q: string
   filter: FilterKey
   sort: SortKey
-  /** The exact name of a user, as opposed to a search. */
+  /** The exact login of a user, as opposed to a search. */
   owner: string
 }
 
@@ -66,7 +66,7 @@ const ORDERS: Record<SortKey, (a: MachineView, b: MachineView) => number> = {
   // tagged machines have no owner and follow the owned ones
   owner: (a, b) =>
     Number(!a.owner) - Number(!b.owner) ||
-    (a.owner?.name ?? "").localeCompare(b.owner?.name ?? ""),
+    (a.owner?.label ?? "").localeCompare(b.owner?.label ?? ""),
   address: (a, b) => addressKey(a).localeCompare(addressKey(b))
 }
 
@@ -76,6 +76,7 @@ const haystack = (machine: MachineView) =>
     machine.hostname,
     machine.fqdn,
     machine.owner?.name ?? "",
+    machine.owner?.label ?? "",
     machine.os,
     ...machine.tags,
     ...machine.addresses

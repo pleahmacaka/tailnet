@@ -1,19 +1,24 @@
 import type { ControlPlaneKind, TailnetNode } from "@tailnet/core"
 import { toMachineViews } from "#lib/tailnet/machines.ts"
 import { type PolicyFacts, readPolicyFacts } from "#lib/tailnet/policy.ts"
-import { explain, FormError } from "./errors.ts"
+import { explain, FormError, orNull } from "./errors.ts"
 import { list } from "./forms.ts"
 import { localHosts, localHostsWithVersions } from "./hostinfo.ts"
 import { requirePlane } from "./planes.ts"
 
 /** Every machine as the control plane reports it, completed by the daemon. */
 export async function loadMachines(kind: ControlPlaneKind) {
-  const [nodes, hosts] = await Promise.all([
-    requirePlane(kind).nodes.fetch(),
+  const plane = requirePlane(kind)
+  const [nodes, users, hosts] = await Promise.all([
+    plane.nodes.fetch(),
+    // a Tailscale token can be allowed to read machines and not users, which
+    // only costs the names of the owners
+    orNull(plane.users.fetch()),
     kind === "headscale" ? localHostsWithVersions() : localHosts()
   ])
+  const machines = toMachineViews(nodes, { kind, hosts, users: users ?? [] })
 
-  return { nodes, hosts, machines: toMachineViews(nodes, { kind, hosts }) }
+  return { nodes, users, hosts, machines }
 }
 
 /** What the policy says about tags and routes. A missing policy says nothing. */

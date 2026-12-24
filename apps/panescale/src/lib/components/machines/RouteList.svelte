@@ -39,6 +39,23 @@ function describe(route: RouteView): string {
       return "On standby"
   }
 }
+
+/** Turning off what carries traffic cuts someone off, the rest does not. */
+function askBefore({ approved, isExit, key }: RouteView) {
+  if (!approved) return null
+
+  return isExit
+    ? {
+        title: `Stop ${machine.name} as an exit node`,
+        consequence: `Machines that send their internet traffic through ${machine.name} lose their connection until they pick another exit node.`,
+        confirmLabel: "Stop using it"
+      }
+    : {
+        title: `Withdraw ${key}`,
+        consequence: `Machines that reach ${key} through ${machine.name} lose that connection.`,
+        confirmLabel: "Withdraw route"
+      }
+}
 </script>
 
 {#if machine.routes.length}
@@ -71,6 +88,7 @@ function describe(route: RouteView): string {
             label={route.isExit ? "Approve as exit node" : `Approve ${route.key}`}
             action="?/setRoutes"
             fields={{ route: route.prefixes, approve: String(!route.approved) }}
+            confirm={askBefore(route)}
           />
         {/if}
       </li>

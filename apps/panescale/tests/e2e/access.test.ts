@@ -33,10 +33,17 @@ suite("access", () => {
   flow(
     "without a session nothing can be read or changed",
     async ({ app, page, network }) => {
-      const read = await page.request.get("/headscale/machines", {
-        headers: { accept: "application/json" }
-      })
-      expect(read.status()).toBe(401)
+      const paths = [
+        "/headscale/machines",
+        "/headscale/people/alice",
+        "/search"
+      ]
+      for (const path of paths) {
+        const read = await page.request.get(path, {
+          headers: { accept: "application/json" }
+        })
+        expect({ path, status: read.status() }).toEqual({ path, status: 401 })
+      }
 
       await page.request.post("/local?/setSwitch", change(app.url))
       const { daemon } = network.node("laptop")

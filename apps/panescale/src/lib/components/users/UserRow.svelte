@@ -3,86 +3,80 @@ import type { ControlPlaneKind } from "@tailnet/core"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
 import Status from "#lib/components/ui/Status.svelte"
+import { personCard } from "#lib/personCard.svelte.ts"
 import { plural } from "#lib/tailnet/format.ts"
 import { writeMachineQuery } from "#lib/tailnet/machineQuery.ts"
 import { ROLES, STATUSES, type UserView } from "#lib/tailnet/users.ts"
+import type { ListView } from "#lib/view.svelte.ts"
 import Avatar from "./Avatar.svelte"
-import type { UserTask } from "./tasks.ts"
+import { isBreaking, TASK_LABELS, type UserTask, userTasks } from "./tasks.ts"
 
 let {
   user,
   kind,
+  view,
   canWrite,
   ontask
 }: {
   user: UserView
   kind: ControlPlaneKind
+  view: ListView
   canWrite: boolean
   ontask: (task: UserTask, user: UserView) => void
 } = $props()
 
-const TASKS: Record<UserTask, string> = {
-  approve: "Approve",
-  role: "Change role",
-  restore: "Restore",
-  suspend: "Suspend",
-  rename: "Rename",
-  delete: "Delete"
-}
+const tasks = $derived(canWrite ? userTasks(user, kind) : [])
 
-const tasks = $derived.by<UserTask[]>(() => {
-  if (!canWrite) return []
+const status = $derived(STATUSES[user.status] ?? user.status)
+const isHeldBack = $derived(
+  user.status === "needs-approval" || user.status === "suspended"
+)
 
-  if (kind === "headscale") {
-    // the identity provider owns the name of anyone who came from one
-    return user.provider ? ["delete"] : ["rename", "delete"]
-  }
-
-  if (user.role === "owner" || user.shared) return []
-  if (user.status === "needs-approval") return ["approve", "delete"]
-
-  return ["role", user.status === "suspended" ? "restore" : "suspend", "delete"]
-})
-
-const needsAction = $derived(user.status === "needs-approval")
-
-// people from an identity provider often have the same text in every field
-const secondary = $derived(
-  [...new Set([user.displayName, user.email])].filter(
-    text => text && text !== user.name
-  )
+// the login, unless it is the name already shown
+const login = $derived(
+  [user.name, user.email].find(text => text && text !== user.label) ?? ""
 )
 </script>
 
 <li
-  class="user tile grid items-center gap-x-4 gap-y-1 px-4 py-3"
+  class={[
+    "user tile relative grid items-center gap-x-4 gap-y-1 px-4 py-2 transition-colors hover:bg-base-300/70",
+    view === "grid" ? "in-grid py-3" : "in-list"
+  ]}
 >
-  <div class="avatar-cell"><Avatar {user} /></div>
+  <div class="avatar-cell"><Avatar person={user} /></div>
 
   <div class="who min-w-0">
-    <p class="truncate text-sm font-medium">{user.name}</p>
-    {#if secondary.length}
-      <p class="truncate text-sm text-base-content/70">{secondary.join(", ")}</p>
+    <!-- the button covers the row, so anywhere that is not a control opens it -->
+    <button
+      type="button"
+      class="block max-w-full truncate text-left text-sm font-medium after:absolute after:inset-0"
+      aria-haspopup="dialog"
+      onclick={() => personCard.open(kind, user)}
+    >
+      {user.label}
+    </button>
+    {#if login}
+      <p class="truncate text-xs text-base-content/70" title={login}>{login}</p>
     {/if}
   </div>
 
-  <div class="standing text-sm">
+  <div class="standing min-w-0 text-sm">
     {#if kind === "headscale"}
-      <span class="text-base-content/70">
+      <p class="truncate text-base-content/70">
         {user.provider ? `Signs in with ${user.provider.toUpperCase()}` : "Created here"}
-      </span>
+      </p>
     {:else}
-      <p>{user.shared ? "Shared with only" : (ROLES[user.role] ?? user.role)}</p>
-      {const status = $derived(STATUSES[user.status] ?? user.status)}
-      {#if needsAction || user.status === "suspended"}
-        <Status tone="warning">{status}</Status>
-      {:else}
-        <p class="text-base-content/70">{status}</p>
-      {/if}
+      <p class="truncate">
+        {user.shared ? "Shared with only" : (ROLES[user.role] ?? user.role)}
+      </p>
+      <Status tone={isHeldBack ? "warning" : user.status === "active" ? "success" : "off"}>
+        {status}
+      </Status>
     {/if}
   </div>
 
-  <div class="machines text-sm">
+  <div class="machines relative z-1 text-sm">
     {#if user.machineCount}
       <a
         class="link"
@@ -105,17 +99,17 @@ const secondary = $derived(
     {/if}
   </div>
 
-  <div class="menu-cell justify-self-end">
+  <div class="menu-cell relative z-1 justify-self-end">
     {#if tasks.length}
-      <RowMenu label="Actions for {user.name}">
+      <RowMenu label="Actions for {user.label}">
         {#each tasks as task (task)}
           <li>
             <button
               type="button"
-              class={task === "delete" || task === "suspend" ? "text-error" : ""}
+              class={isBreaking(task) ? "text-error" : ""}
               onclick={() => ontask(task, user)}
             >
-              {TASKS[task]}
+              {TASK_LABELS[task]}
             </button>
           </li>
         {/each}
@@ -125,11 +119,19 @@ const secondary = $derived(
 </li>
 
 <style>
-.user {
+.in-list {
   grid-template:
     "avatar who menu" auto
     ". standing machines" auto
     ". when when" auto
+    / auto minmax(0, 1fr) auto;
+}
+
+.in-grid {
+  grid-template:
+    "avatar who menu" 1fr
+    "standing standing machines" auto
+    "when when when" auto
     / auto minmax(0, 1fr) auto;
 }
 
@@ -157,11 +159,15 @@ const secondary = $derived(
   grid-area: menu;
 }
 
-@media (width >= 64rem) {
-  .user {
+.in-grid .machines {
+  align-self: end;
+}
+
+@media (width >= 80rem) {
+  .in-list {
     grid-template:
       "avatar who standing machines when menu" auto /
-      auto minmax(0, 1fr) 10rem 7rem 10.5rem 2rem;
+      auto minmax(0, 1fr) 11rem 7rem 10.5rem 2rem;
   }
 }
 </style>

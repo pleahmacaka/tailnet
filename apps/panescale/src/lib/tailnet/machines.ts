@@ -1,8 +1,9 @@
-import type { ControlPlaneKind, TailnetNode } from "@tailnet/core"
+import type { ControlPlaneKind, TailnetNode, TailnetUser } from "@tailnet/core"
 import type { HeadscaleNode, RegisterMethod } from "@tailnet/headscale"
 import type { TailscaleDevice } from "@tailnet/tailscale"
 import { plural, realDate, timeAgo } from "./format.ts"
 import type { HostInfo } from "./hosts.ts"
+import { type Person, toPerson } from "./people.ts"
 import {
   isExitRoute,
   type RouteView,
@@ -26,7 +27,8 @@ export interface MachineView {
   name: string
   hostname: string
   fqdn: string
-  owner: TailnetNode["owner"]
+  /** `null` for a tagged machine, which belongs to its tags. */
+  owner: Person | null
   addresses: string[]
   tags: string[]
   online: boolean
@@ -64,6 +66,8 @@ export interface MachineDetails {
 export interface MachineContext {
   kind: ControlPlaneKind
   hosts?: Map<string, HostInfo>
+  /** Turns the login of an owner into a name. */
+  users?: TailnetUser[]
   now?: number
 }
 
@@ -142,7 +146,7 @@ export function toMachineViews(
   nodes: TailnetNode[],
   context: MachineContext
 ): MachineView[] {
-  const { kind, hosts, now = Date.now() } = context
+  const { kind, hosts, users = [], now = Date.now() } = context
   const servers =
     kind === "headscale" ? routeServers(nodes) : new Map<string, never>()
 
@@ -156,7 +160,7 @@ export function toMachineViews(
       name: node.name,
       hostname: node.hostname,
       fqdn: node.fqdn || host?.dnsName || "",
-      owner: node.owner,
+      owner: toPerson(node.owner, users),
       addresses: node.addresses,
       tags: node.tags,
       online: node.online,

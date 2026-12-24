@@ -1,6 +1,7 @@
 <script lang="ts">
 import Search from "@lucide/svelte/icons/search"
 import X from "@lucide/svelte/icons/x"
+import ViewToggle from "#lib/components/ui/ViewToggle.svelte"
 import {
   FILTERS,
   type MachineQuery,
@@ -9,6 +10,7 @@ import {
   SORTS
 } from "#lib/tailnet/machineQuery.ts"
 import type { MachineView } from "#lib/tailnet/machines.ts"
+import { personLabel } from "#lib/tailnet/people.ts"
 
 let {
   machines,
@@ -29,11 +31,16 @@ const filters = $derived.by(() => {
     count: found.filter(machine => matchesFilter(machine, filter.key)).length
   }))
 })
+
+const owner = $derived(
+  machines.find(machine => machine.owner?.name === query.owner)?.owner?.label ??
+    personLabel(query.owner)
+)
 </script>
 
 <div class="flex flex-col gap-3 px-2 pt-2 pb-1">
   <div class="flex flex-wrap items-center gap-2">
-    <label class="input input-sm min-w-48 flex-1 rounded-full sm:max-w-sm">
+    <label class="input input-sm min-w-48 flex-1 rounded-full max-sm:basis-full sm:max-w-sm">
       <Search class="size-4 opacity-60" />
       <input
         value={query.q}
@@ -62,12 +69,16 @@ const filters = $derived.by(() => {
         type="button"
         class="flex items-center gap-1.5 rounded-full bg-accent/14 px-3 py-1 text-sm"
         onclick={() => onchange({ owner: "" })}
-        aria-label="Show machines of every owner, not only {query.owner}"
+        aria-label="Show machines of every owner, not only {owner}"
+        title={query.owner}
       >
-        Owner {query.owner}
+        Owner {owner}
         <X class="size-3.5 opacity-70" />
       </button>
     {/if}
+
+    <span class="flex-1"></span>
+    <ViewToggle />
   </div>
 
   <div

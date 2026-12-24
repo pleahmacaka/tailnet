@@ -2,6 +2,7 @@ import { expect } from "bun:test"
 import { flow, suite } from "./harness/index.ts"
 
 const SECTIONS = [
+  "Overview",
   "Machines",
   "Users",
   "Keys",
@@ -13,11 +14,13 @@ const SECTIONS = [
 const PLANES = ["Headscale", "Tailscale"]
 
 suite("navigation", () => {
-  flow("the front page opens the machines", async ({ page }) => {
+  flow("the front page opens the overview", async ({ page }) => {
     await page.goto("/")
 
-    expect(new URL(page.url()).pathname).toBe("/headscale/machines")
-    await page.getByRole("heading", { name: "Machines", level: 1 }).waitFor()
+    expect(new URL(page.url()).pathname).toBe("/headscale")
+    await page.getByRole("heading", { name: "Overview", level: 1 }).waitFor()
+    await page.getByRole("img", { name: /of \d+ machines connected/ }).waitFor()
+    await page.getByText("laptop joined").waitFor()
   })
 
   for (const plane of PLANES) {
@@ -32,7 +35,7 @@ suite("navigation", () => {
           .waitFor()
         await page.getByRole("heading", { level: 1 }).waitFor()
         expect(new URL(page.url()).pathname).toStartWith(
-          `/${plane.toLowerCase()}/`
+          `/${plane.toLowerCase()}`
         )
       }
     })
@@ -46,14 +49,48 @@ suite("navigation", () => {
     await page.waitForURL("**/headscale/users")
   })
 
+  flow("Ctrl+K finds a machine on the other server", async ({ page }) => {
+    await page.goto("/tailscale/dns")
+    await page.getByRole("heading", { level: 1 }).waitFor()
+    await page.keyboard.press("ControlOrMeta+k")
+
+    const search = page.getByRole("combobox", { name: /^Search pages/ })
+    await search.fill("router headscale")
+    await page.getByRole("option", { name: /^Connected router/ }).waitFor()
+    await search.press("Enter")
+
+    await page.waitForURL("**/headscale/machines/*")
+    await page.getByRole("heading", { name: "router", level: 1 }).waitFor()
+    expect(await page.getByRole("dialog").count()).toBe(0)
+  })
+
+  flow("Ctrl+, opens the settings, but not under a dialog", async context => {
+    const { page } = context
+    await page.goto("/headscale/users")
+    await page.getByRole("button", { name: "Add user" }).click()
+    await page.getByRole("dialog", { name: "Add user" }).waitFor()
+    await page.keyboard.press("ControlOrMeta+,")
+    await page.keyboard.press("Escape")
+    expect(new URL(page.url()).pathname).toBe("/headscale/users")
+
+    await page.keyboard.press("ControlOrMeta+,")
+    await page.waitForURL("**/headscale/settings")
+  })
+
   flow(
     "no page is wider than a phone",
     async ({ page }) => {
       for (const path of [
         ...PLANES.flatMap(plane =>
-          ["machines", "users", "keys", "access", "dns", "settings"].map(
-            section => `/${plane.toLowerCase()}/${section}`
-          )
+          [
+            "",
+            "/machines",
+            "/users",
+            "/keys",
+            "/access",
+            "/dns",
+            "/settings"
+          ].map(path => `/${plane.toLowerCase()}${path}`)
         ),
         "/local"
       ]) {

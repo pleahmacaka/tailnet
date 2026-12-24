@@ -6,7 +6,14 @@ import Route from "@lucide/svelte/icons/route"
 import ShieldQuestionMark from "@lucide/svelte/icons/shield-question-mark"
 import type { Attention } from "#lib/tailnet/machines.ts"
 
-let { attention }: { attention: Attention[] } = $props()
+let {
+  attention,
+  compact = false
+}: {
+  attention: Attention[]
+  /** Stays on one line: the first in words, the others as icons. */
+  compact?: boolean
+} = $props()
 
 const ICONS = {
   expired: KeyRound,
@@ -29,12 +36,19 @@ const TONES: Record<Attention["kind"], string> = {
 </script>
 
 {#if attention.length}
-  <ul class="flex flex-wrap gap-x-3 gap-y-0.5">
-    {#each attention as reason (reason.kind)}
+  <ul class={["flex gap-x-3 gap-y-0.5", !compact && "flex-wrap"]}>
+    {#each attention as reason, index (reason.kind)}
+      {const iconOnly = $derived(compact && index > 0)}
       {const Icon = $derived(ICONS[reason.kind])}
-      <li class="flex items-center gap-1 text-xs text-base-content/70">
+      <li
+        class={[
+          "flex items-center gap-1 text-xs text-base-content/70",
+          compact && (iconOnly ? "relative z-1 shrink-0" : "min-w-0")
+        ]}
+        title={compact ? reason.label : undefined}
+      >
         <Icon class={["size-3.5 shrink-0", TONES[reason.kind]]} />
-        {reason.label}
+        <span class={iconOnly ? "sr-only" : "truncate"}>{reason.label}</span>
       </li>
     {/each}
   </ul>

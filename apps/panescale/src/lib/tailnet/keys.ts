@@ -2,6 +2,7 @@ import type { AuthKey, TailnetUser } from "@tailnet/core"
 import type { HeadscaleApiKey } from "@tailnet/headscale"
 import type { TailscaleKey } from "@tailnet/tailscale"
 import { realDate } from "./format.ts"
+import { type Person, toPerson } from "./people.ts"
 
 export type KeyState = "active" | "used" | "expired" | "revoked"
 
@@ -9,7 +10,7 @@ export interface KeyView {
   id: string
   preview: string
   description: string
-  owner: AuthKey["owner"]
+  owner: Person | null
   tags: string[]
   reusable: boolean
   ephemeral: boolean
@@ -47,14 +48,13 @@ const newestFirst = <T extends { createdAt: string | null }>(a: T, b: T) =>
  */
 export function toKeyViews(
   keys: AuthKey[],
-  users: Pick<TailnetUser, "id" | "name">[] = [],
+  users: (Pick<TailnetUser, "id" | "name"> & Partial<TailnetUser>)[] = [],
   now = Date.now()
 ): KeyView[] {
   const ownerOf = (key: AuthKey) => {
     const { userId } = key.raw as Partial<TailscaleKey>
-    const user = users.find(({ id }) => id === userId)
 
-    return user ? { id: user.id, name: user.name } : null
+    return users.find(({ id }) => id === userId) ?? null
   }
 
   return keys
@@ -62,7 +62,7 @@ export function toKeyViews(
       id: key.id,
       preview: key.preview,
       description: key.description,
-      owner: key.owner ?? ownerOf(key),
+      owner: toPerson(key.owner ?? ownerOf(key), users),
       tags: key.tags,
       reusable: key.reusable,
       ephemeral: key.ephemeral,

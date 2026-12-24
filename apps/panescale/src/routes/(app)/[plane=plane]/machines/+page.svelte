@@ -21,10 +21,13 @@ import {
 import type { MachineView } from "#lib/tailnet/machines.ts"
 import { isHeadscaleBefore } from "#lib/tailnet/version.ts"
 import { notify } from "#lib/toasts.svelte.ts"
+import { getViewChoice } from "#lib/view.svelte.ts"
 import { afterNavigate, beforeNavigate, goto } from "$app/navigation"
 import { page } from "$app/state"
 
 let { data } = $props()
+
+const view = getViewChoice()
 
 const kind = $derived(data.plane.kind)
 
@@ -148,10 +151,12 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
           {/if}
         </div>
       {/if}
-      <ul class="flex flex-col gap-1.5">
+      <ul class={["entries", view.current === "grid" && "entries-grid"]}>
         {#each shown as machine (machine.id)}
           <MachineRow
             {machine}
+            {kind}
+            view={view.current}
             href="/{kind}/machines/{machine.id}"
             canWrite={data.canWrite}
             {showSystem}
@@ -159,7 +164,6 @@ const bulkTasks = $derived<{ name: MachineTask; label: string }[]>([
               () => selection.has(machine.id),
               value => (value ? selection.add(machine.id) : selection.delete(machine.id))
             }
-            onowner={owner => change({ owner })}
             ontask={(name, target) => (task = { name, machines: [target] })}
           />
         {/each}

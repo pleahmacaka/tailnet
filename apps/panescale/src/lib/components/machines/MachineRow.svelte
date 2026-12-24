@@ -1,31 +1,38 @@
 <script lang="ts">
+import type { ControlPlaneKind } from "@tailnet/core"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
+import PersonButton from "#lib/components/users/PersonButton.svelte"
 import { osName, shortVersion } from "#lib/tailnet/format.ts"
 import type { Attention, MachineView } from "#lib/tailnet/machines.ts"
+import type { ListView } from "#lib/view.svelte.ts"
 import Address from "./Address.svelte"
 import AttentionList from "./AttentionList.svelte"
 import type { MachineTask } from "./tasks.ts"
 
-const SHOWN_TAGS = 2
+/** More of either would need a second line. */
+const SHOWN_TAGS = 1
+const SHOWN_BADGES = 2
 
 let {
   machine,
+  kind,
+  view,
   href,
   canWrite,
   showSystem,
   selected = $bindable(false),
-  onowner,
   ontask
 }: {
   machine: MachineView
+  kind: ControlPlaneKind
+  view: ListView
   href: string
   canWrite: boolean
   /** Off when nothing on this control plane reports a system. */
   showSystem: boolean
   selected?: boolean
-  onowner: (name: string) => void
   ontask: (task: MachineTask, machine: MachineView) => void
 } = $props()
 
@@ -70,7 +77,8 @@ const tasks = $derived<
 
 <li
   class={[
-    "row tile relative grid items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-base-300/70",
+    "machine tile relative grid items-center gap-x-4 gap-y-1 px-4 py-2 transition-colors hover:bg-base-300/70",
+    view === "grid" ? "in-grid py-3" : "in-list",
     selected && "bg-accent/14",
     showSystem && "with-system"
   ]}
@@ -89,7 +97,7 @@ const tasks = $derived<
   </div>
 
   <div class="name min-w-0">
-    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+    <div class="flex min-w-0 items-center gap-x-2">
       <span
         class={[
           "size-2 shrink-0 rounded-full",
@@ -99,18 +107,30 @@ const tasks = $derived<
         aria-label={machine.online ? "Connected" : "Offline"}
       ></span>
       <!-- the link covers the row, so anywhere that is not a control opens it -->
-      <a {href} class="min-w-0 truncate text-sm font-medium after:absolute after:inset-0">
+      <a
+        {href}
+        class="min-w-0 truncate text-sm font-medium after:absolute after:inset-0"
+        title={machine.name}
+      >
         {machine.name}
       </a>
-      {#each badges as badge (badge)}
+      {#each badges.slice(0, SHOWN_BADGES) as badge (badge)}
         <span
-          class="rounded-full bg-base-300/70 px-2 text-xs leading-5 text-base-content/70"
+          class="min-w-0 shrink-20 truncate rounded-full bg-base-300/70 px-2 text-xs leading-5 text-base-content/70"
         >
           {badge}
         </span>
       {/each}
+      {#if badges.length > SHOWN_BADGES}
+        <span
+          class="relative z-1 shrink-0 text-xs text-base-content/70"
+          title={badges.slice(SHOWN_BADGES).join(", ")}
+        >
+          +{badges.length - SHOWN_BADGES}
+        </span>
+      {/if}
     </div>
-    <AttentionList attention={machine.attention} />
+    <AttentionList attention={machine.attention} compact />
   </div>
 
   <div class="address relative z-1 min-w-0 justify-self-start">
@@ -119,23 +139,15 @@ const tasks = $derived<
     {/if}
   </div>
 
-  <div class="identity flex min-w-0 flex-wrap items-center gap-1">
+  <div class="identity relative z-1 flex max-w-full min-w-0 items-center gap-1.5 justify-self-start">
     {#if machine.owner}
-      {const owner = $derived(machine.owner.name)}
-      <button
-        type="button"
-        class="relative z-1 truncate text-sm text-base-content/80 hover:text-accent"
-        title="Show the machines of {owner}"
-        onclick={() => onowner(owner)}
-      >
-        {owner}
-      </button>
+      <PersonButton person={machine.owner} {kind} />
     {:else}
       {#each machine.tags.slice(0, SHOWN_TAGS) as tag (tag)}
         <Tag {tag} />
       {/each}
       {#if machine.tags.length > SHOWN_TAGS}
-        <span class="text-xs text-base-content/70" title={machine.tags.join(", ")}>
+        <span class="shrink-0 text-xs text-base-content/70" title={machine.tags.join(", ")}>
           +{machine.tags.length - SHOWN_TAGS}
         </span>
       {/if}
@@ -176,12 +188,23 @@ const tasks = $derived<
 </li>
 
 <style>
-/* small screens stack the row, wide ones line the same parts up in columns */
-.row {
+/*
+ * Narrow screens stack a row, wide ones line the same parts up in columns. In
+ * a stack the name takes what is left, so the lines below it match across rows.
+ */
+.in-list {
   grid-template:
-    "pick name name menu" auto
+    "pick name name menu" 1fr
     ". address system system" auto
     ". identity seen seen" auto
+    / auto minmax(0, 1fr) auto auto;
+}
+
+.in-grid {
+  grid-template:
+    "pick name name menu" 1fr
+    "address address system system" auto
+    "identity identity seen seen" auto
     / auto minmax(0, 1fr) auto auto;
 }
 
@@ -220,26 +243,36 @@ const tasks = $derived<
   margin-block: -0.375rem;
 }
 
-@media (width >= 64rem) {
-  .row {
+.pick,
+.name {
+  align-self: start;
+}
+
+.in-grid .name {
+  min-height: 2.5rem;
+}
+
+@media (width >= 80rem) {
+  .in-list {
     grid-template:
       "pick name address identity seen menu" auto /
       auto minmax(0, 1fr) 8rem 11rem 7rem 2rem;
   }
 
-  .row.with-system {
+  .in-list.with-system {
     grid-template:
       "pick name address identity system seen menu" auto /
-      auto minmax(0, 1fr) 8rem 9rem 8rem 6.5rem 2rem;
+      auto minmax(0, 1fr) 8rem 10rem 8rem 6.5rem 2rem;
   }
 
-  .pick,
-  .menu-cell {
+  .in-list .pick,
+  .in-list .name,
+  .in-list .menu-cell {
     align-self: center;
   }
 
-  .system,
-  .seen {
+  .in-list .system,
+  .in-list .seen {
     text-align: left;
   }
 }

@@ -2,11 +2,13 @@ import type { ControlPlaneKind, TailnetNode, TailnetUser } from "@tailnet/core"
 import type { HeadscaleUser } from "@tailnet/headscale"
 import type { TailscaleUser } from "@tailnet/tailscale"
 import { realDate } from "./format.ts"
+import { personLabel } from "./people.ts"
 
 export interface UserView {
   id: string
   name: string
-  displayName: string
+  /** What to call them, see {@link personLabel}. */
+  label: string
   email: string
   picture: string
   createdAt: string | null
@@ -20,6 +22,20 @@ export interface UserView {
   connected: boolean
   /** Only here because a machine was shared with them. */
   shared: boolean
+}
+
+/** What the card of one person shows. */
+export interface PersonCardData {
+  /** `null` for someone from another tailnet, and see `isReadable`. */
+  user: UserView | null
+  /** `false` when the key PaneScale uses may not read users at all. */
+  isReadable: boolean
+  machines: {
+    id: string
+    name: string
+    online: boolean
+    lastSeen: string | null
+  }[]
 }
 
 export const ROLES: Record<string, string> = {
@@ -90,21 +106,19 @@ export function toUserViews(
     .map(user => ({
       id: user.id,
       name: user.name,
-      displayName: user.displayName,
+      label: personLabel(user.name, user.displayName),
       email: user.email,
       picture: user.profilePicUrl,
       createdAt: realDate(user.createdAt),
       machineCount: counts.get(user.name) ?? 0,
       ...toPlaneFields(user, kind)
     }))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => a.label.localeCompare(b.label))
 }
 
 /** Two letters for people without a picture. */
-export function initials(user: Pick<UserView, "name" | "displayName">): string {
-  const words = (user.displayName || user.name.replace(/@.*/, ""))
-    .split(/[\s._-]+/)
-    .filter(Boolean)
+export function initials(label: string): string {
+  const words = label.split(/[\s._-]+/).filter(Boolean)
   const [first = "", second = ""] = words
   const letters = second ? first.slice(0, 1) + second.slice(0, 1) : first
 

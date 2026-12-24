@@ -266,6 +266,13 @@ let choice = $state<string | null>(null)
             label={entry.label}
             hint={entry.hint}
             checked={data.switches[entry.field]}
+            confirm={entry.breaks && !data.switches[entry.field]
+              ? {
+                  title: entry.label,
+                  consequence: entry.breaks,
+                  confirmLabel: "Block connections"
+                }
+              : null}
             disabled={!editable}
           />
         {/each}
@@ -343,6 +350,13 @@ let choice = $state<string | null>(null)
                 : "Waiting for approval"
               : "Let others send their internet traffic through this machine"}
             checked={data.offer.exitNode}
+            confirm={data.offer.exitNodeGranted
+              ? {
+                  title: "Stop being an exit node",
+                  consequence: "Machines that send their internet traffic through this one lose their connection until they pick another exit node.",
+                  confirmLabel: "Stop offering it"
+                }
+              : null}
             disabled={!editable}
           />
 

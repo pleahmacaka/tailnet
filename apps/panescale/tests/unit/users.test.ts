@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
+import { personLabel, toPerson } from "../../src/lib/tailnet/people.ts"
 import { initials, toUserViews } from "../../src/lib/tailnet/users.ts"
 import { isHeadscaleBefore } from "../../src/lib/tailnet/version.ts"
 import { headscaleNode, user } from "./fixtures.ts"
@@ -27,10 +28,33 @@ test("machines are counted by owner, tagged ones belong to nobody", () => {
 })
 
 test("initials stand in for a missing picture", () => {
-  expect(initials({ name: "alice", displayName: "" })).toBe("AL")
-  expect(initials({ name: "alice", displayName: "Alice Example" })).toBe("AE")
-  expect(initials({ name: "a.jones@example.com", displayName: "" })).toBe("AJ")
-  expect(initials({ name: "", displayName: "" })).toBe("")
+  expect(initials("alice")).toBe("AL")
+  expect(initials("Alice Example")).toBe("AE")
+  expect(initials("a.jones")).toBe("AJ")
+  expect(initials("")).toBe("")
+})
+
+describe("what to call someone", () => {
+  test("their name, or their login without the domain", () => {
+    expect(personLabel("alice@example.com", "Alice Example")).toBe(
+      "Alice Example"
+    )
+    expect(personLabel("alice@example.com", " ")).toBe("alice")
+    expect(personLabel("alice")).toBe("alice")
+    expect(personLabel("@odd")).toBe("@odd")
+  })
+
+  test("an owner nobody knows keeps the login that finds them", () => {
+    const users = [user("alice", {}, { displayName: "Alice Example" })]
+
+    expect(toPerson({ name: "alice" }, users)?.label).toBe("Alice Example")
+    expect(toPerson({ name: "someone@partner.example" }, users)).toEqual({
+      name: "someone@partner.example",
+      label: "someone",
+      picture: ""
+    })
+    expect(toPerson(null, users)).toBeNull()
+  })
 })
 
 test("a server without a release number counts as new", () => {

@@ -20,6 +20,20 @@ export interface ExplainedError {
 export class FormError extends Error {}
 
 /**
+ * Waits for something a page can do without, such as what the key it uses may
+ * not read. Only a control plane's own refusals and failures become `null`.
+ */
+export async function orNull<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request
+  } catch (error) {
+    if (error instanceof TailnetError) return null
+
+    throw error
+  }
+}
+
+/**
  * Turns a thrown error into something worth showing. Anything unrecognised is
  * a bug, so its message stays in the server log.
  */

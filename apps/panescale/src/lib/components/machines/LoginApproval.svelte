@@ -1,4 +1,5 @@
 <script lang="ts">
+import ConfirmDialog from "#lib/components/ui/ConfirmDialog.svelte"
 import CopyField from "#lib/components/ui/CopyField.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
 import { parseAuthId } from "#lib/tailnet/authId.ts"
@@ -22,16 +23,17 @@ let {
 let pasted = $state("")
 // only asked for when the id came without the URL that would say
 let chosen = $state<"machine" | "ssh">("machine")
+let refusing = $state(false)
 
 const login = $derived(parseAuthId(pasted))
 const kind = $derived(login && (login.kind ?? chosen))
 
-const answering = new Submission({
-  onsuccess: () => {
-    pasted = ""
-    onsuccess()
-  }
-})
+const answering = new Submission({ onsuccess: finish })
+
+function finish() {
+  pasted = ""
+  onsuccess()
+}
 </script>
 
 <form method="POST" class="flex flex-col gap-4" {@attach answering.attach}>
@@ -101,8 +103,9 @@ const answering = new Submission({
       </button>
       {#if canAnswer}
         <button
+          type="button"
           class="btn btn-ghost btn-sm text-error"
-          formaction={actionFor("reject")}
+          onclick={() => (refusing = true)}
           disabled={answering.busy}
         >
           Turn down
@@ -111,3 +114,18 @@ const answering = new Submission({
     </div>
   {/if}
 </form>
+
+{#if refusing}
+  <ConfirmDialog
+    open
+    onclose={() => (refusing = false)}
+    onsuccess={finish}
+    action={actionFor("reject")}
+    title={kind === "ssh" ? "Turn down the SSH session" : "Turn down the machine"}
+    consequence={kind === "ssh"
+      ? "The session is refused. Whoever is waiting has to connect again to ask once more."
+      : "The machine does not join. To ask once more, someone has to run tailscale up on it again."}
+    confirmLabel="Turn down"
+    fields={{ login: pasted }}
+  />
+{/if}

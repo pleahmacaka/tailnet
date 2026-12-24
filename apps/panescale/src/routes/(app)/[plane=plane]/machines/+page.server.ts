@@ -15,17 +15,17 @@ import { parseAuthId } from "#lib/tailnet/authId.ts"
 import { withRoutes } from "#lib/tailnet/routes.ts"
 
 export async function load({ params }) {
-  const plane = requirePlane(params.plane)
-  const [{ machines }, policy, users] = await Promise.all([
+  const [{ machines, users }, policy] = await Promise.all([
     loadMachines(params.plane),
-    loadPolicyFacts(params.plane),
-    plane.name === "headscale" ? plane.users.fetch() : []
+    loadPolicyFacts(params.plane)
   ])
+  // only Headscale lets an administrator say whose machine it is
+  const owners = params.plane === "headscale" ? (users ?? []) : []
 
   return {
     machines,
     tags: policy.tags,
-    owners: users.map(({ id, name }) => ({ id, name })),
+    owners: owners.map(({ id, name }) => ({ id, name })),
     join: await joinTarget(params.plane)
   }
 }

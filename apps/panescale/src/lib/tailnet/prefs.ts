@@ -8,6 +8,8 @@ export interface PrefSwitch {
   field: SwitchField
   label: string
   hint: string
+  /** What turning it on breaks, for one that has to be asked about first. */
+  breaks?: string
 }
 
 export const PREF_SWITCHES: PrefSwitch[] = [
@@ -24,7 +26,9 @@ export const PREF_SWITCHES: PrefSwitch[] = [
   {
     field: "shieldsUp",
     label: "Block incoming connections",
-    hint: "Nobody on the tailnet can connect to this machine, whatever the policy says"
+    hint: "Nobody on the tailnet can connect to this machine, whatever the policy says",
+    breaks:
+      "Open connections to this machine drop. If you reach PaneScale over the tailnet, you lose this page too, and only someone at the machine can undo it."
   },
   {
     field: "runSsh",

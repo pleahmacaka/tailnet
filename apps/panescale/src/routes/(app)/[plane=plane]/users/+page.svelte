@@ -3,14 +3,18 @@ import UserPlus from "@lucide/svelte/icons/user-plus"
 import Users from "@lucide/svelte/icons/users"
 import PageHeader from "#lib/components/layout/PageHeader.svelte"
 import EmptyState from "#lib/components/ui/EmptyState.svelte"
+import ViewToggle from "#lib/components/ui/ViewToggle.svelte"
 import CreateUser from "#lib/components/users/CreateUser.svelte"
 import type { UserTask } from "#lib/components/users/tasks.ts"
 import UserRow from "#lib/components/users/UserRow.svelte"
 import UserTaskDialog from "#lib/components/users/UserTaskDialog.svelte"
 import { plural } from "#lib/tailnet/format.ts"
 import type { UserView } from "#lib/tailnet/users.ts"
+import { getViewChoice } from "#lib/view.svelte.ts"
 
 let { data } = $props()
+
+const view = getViewChoice()
 
 const kind = $derived(data.plane.kind)
 const canCreate = $derived(data.canWrite && kind === "headscale")
@@ -42,6 +46,7 @@ const count = $derived(
     : ""}
 >
   {#snippet action()}
+    <ViewToggle />
     {#if canCreate}
       <button class="btn btn-primary btn-sm gap-1.5" onclick={() => (adding = true)}>
         <UserPlus class="size-4" />
@@ -52,11 +57,12 @@ const count = $derived(
 </PageHeader>
 
 {#if data.users.length}
-  <ul class="panel flex flex-col gap-1.5 p-2">
+  <ul class={["panel entries p-2", view.current === "grid" && "entries-grid"]}>
     {#each data.users as user (user.id)}
       <UserRow
         {user}
         {kind}
+        view={view.current}
         canWrite={data.canWrite}
         ontask={(name, target) => (task = { name, user: target })}
       />

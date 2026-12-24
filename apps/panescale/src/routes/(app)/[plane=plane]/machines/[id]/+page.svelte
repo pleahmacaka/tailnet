@@ -12,10 +12,10 @@ import TagEditor from "#lib/components/machines/TagEditor.svelte"
 import ConfirmButton from "#lib/components/ui/ConfirmButton.svelte"
 import CopyField from "#lib/components/ui/CopyField.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
+import PersonButton from "#lib/components/users/PersonButton.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
 import { bytes, dateTime, osName, shortVersion } from "#lib/tailnet/format.ts"
 import type { HostInfo } from "#lib/tailnet/hosts.ts"
-import { writeMachineQuery } from "#lib/tailnet/machineQuery.ts"
 import { isHeadscaleBefore } from "#lib/tailnet/version.ts"
 
 let { data } = $props()
@@ -143,9 +143,7 @@ const raw = $derived(
           <dt class="text-xs text-base-content/70">Belongs to</dt>
           <dd class="text-sm break-words">
             {#if machine.owner}
-              <a class="link" href="{base}{writeMachineQuery({ owner: machine.owner.name })}">
-                {machine.owner.name}
-              </a>
+              <PersonButton person={machine.owner} {kind} />
             {:else}
               Its tags
             {/if}

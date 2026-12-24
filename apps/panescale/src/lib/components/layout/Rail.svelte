@@ -1,42 +1,21 @@
 <script lang="ts">
-import Globe from "@lucide/svelte/icons/globe"
-import KeyRound from "@lucide/svelte/icons/key-round"
 import MonitorDot from "@lucide/svelte/icons/monitor-dot"
-import Server from "@lucide/svelte/icons/server"
-import Settings from "@lucide/svelte/icons/settings"
-import Shield from "@lucide/svelte/icons/shield"
-import Users from "@lucide/svelte/icons/users"
 import HealthDot from "#lib/components/plane/HealthDot.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
+import Shortcut from "#lib/components/ui/Shortcut.svelte"
+import { PAGE_GROUPS, pageHref } from "#lib/pages.ts"
 import type { PlaneView } from "#lib/planes.ts"
 import { page } from "$app/state"
 
 let { planes }: { planes: PlaneView[] } = $props()
 
-const GROUPS = [
-  {
-    title: "Network",
-    links: [
-      { path: "machines", label: "Machines", icon: Server },
-      { path: "users", label: "Users", icon: Users },
-      { path: "keys", label: "Keys", icon: KeyRound }
-    ]
-  },
-  {
-    title: "Configuration",
-    links: [
-      { path: "access", label: "Access control", icon: Shield },
-      { path: "dns", label: "DNS", icon: Globe },
-      { path: "settings", label: "Settings", icon: Settings }
-    ]
-  }
-]
-
+// the overview is where every other address of a control plane starts
 const isActive = (href: string) =>
-  page.url.pathname === href || page.url.pathname.startsWith(`${href}/`)
+  page.url.pathname === href ||
+  (href !== `/${page.params.plane}` && page.url.pathname.startsWith(`${href}/`))
 
 // switching planes keeps the page, since both have the same ones
-const section = $derived(page.route.id?.split("/")[3] ?? "machines")
+const section = $derived(page.route.id?.split("/")[3] ?? "")
 </script>
 
 {#snippet heading(title: string)}
@@ -44,12 +23,12 @@ const section = $derived(page.route.id?.split("/")[3] ?? "machines")
 {/snippet}
 
 <!-- small screens have room for one of the two, and "always" keeps the icon -->
-{#snippet link(href: string, label: string, Icon: typeof Server, always = false)}
+{#snippet link(href: string, label: string, Icon: typeof MonitorDot, always = false)}
   <a
     {href}
     aria-current={isActive(href) ? "page" : undefined}
     class={[
-      "flex items-center gap-2.5 rounded-field px-2.5 py-2 text-sm whitespace-nowrap transition-colors max-md:min-h-11 max-md:justify-center max-md:text-[0.8125rem]",
+      "flex items-center gap-2.5 rounded-field px-2.5 py-2 text-sm whitespace-nowrap transition-colors max-md:min-h-11 max-md:justify-center max-md:px-1 max-md:text-[0.8125rem]",
       isActive(href)
         ? "bg-base-200 font-medium"
         : "text-base-content/70 hover:bg-base-200/60 hover:text-base-content"
@@ -62,7 +41,10 @@ const section = $derived(page.route.id?.split("/")[3] ?? "machines")
         !always && "max-md:hidden"
       ]}
     />
-    <span class={[always && "max-md:sr-only"]}>{label}</span>
+    <span class={["flex-1 max-md:flex-none", always && "max-md:sr-only"]}>{label}</span>
+    {#if label === "Settings"}
+      <Shortcut key="," class="max-md:hidden" />
+    {/if}
   </a>
 {/snippet}
 
@@ -78,7 +60,7 @@ const section = $derived(page.route.id?.split("/")[3] ?? "machines")
           {const open = $derived(page.params.plane === plane.kind)}
           <li data-plane={plane.kind} class="min-w-0 max-md:flex-1">
             <a
-              href="/{plane.kind}/{section}"
+              href={pageHref(plane.kind, section)}
               class={[
                 "flex items-center gap-2.5 rounded-field px-2.5 py-2 transition-colors max-md:min-h-11",
                 open ? "bg-accent/14" : "hover:bg-base-200/60"
@@ -103,14 +85,20 @@ const section = $derived(page.route.id?.split("/")[3] ?? "machines")
   {/if}
 
   {#if page.params.plane}
+    {const kind = $derived(page.params.plane)}
     <div class="flex flex-col gap-1 max-md:order-last max-md:col-span-2 md:gap-5">
-      {#each GROUPS as group (group.title)}
+      {#each PAGE_GROUPS as group (group.title)}
         <div>
           {@render heading(group.title)}
-          <ul class="grid gap-0.5 max-md:grid-cols-3">
-            {#each group.links as item (item.path)}
+          <ul
+            class={[
+              "grid gap-0.5",
+              group.pages.length === 4 ? "max-md:grid-cols-4" : "max-md:grid-cols-3"
+            ]}
+          >
+            {#each group.pages as item (item.path)}
               <li>
-                {@render link(`/${page.params.plane}/${item.path}`, item.label, item.icon)}
+                {@render link(pageHref(kind, item.path), item.label, item.icon)}
               </li>
             {/each}
           </ul>

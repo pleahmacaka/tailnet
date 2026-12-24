@@ -4,6 +4,7 @@ import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
 import Status from "#lib/components/ui/Status.svelte"
 import Tag from "#lib/components/ui/Tag.svelte"
+import PersonButton from "#lib/components/users/PersonButton.svelte"
 import type { KeyState, KeyView } from "#lib/tailnet/keys.ts"
 
 export type KeyTask = "revoke" | "delete"
@@ -44,14 +45,14 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
 </script>
 
 <li
-  class="key tile grid items-center gap-x-4 gap-y-1 px-4 py-3"
+  class="key tile grid items-center gap-x-4 gap-y-1 px-4 py-2"
 >
   <div class="which min-w-0">
     <p class="truncate text-sm font-medium" title={key.preview}>
       {key.description || key.preview}
     </p>
     {#if key.description}
-      <p class="truncate text-sm text-base-content/70">{key.preview}</p>
+      <p class="truncate text-xs text-base-content/70">{key.preview}</p>
     {/if}
   </div>
 
@@ -61,7 +62,7 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
         <Tag {tag} />
       {/each}
     {:else if key.owner}
-      <span class="truncate">{key.owner.name}</span>
+      <PersonButton person={key.owner} {kind} />
     {:else}
       <span class="text-base-content/70">Unknown owner</span>
     {/if}
@@ -135,7 +136,7 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
   grid-area: menu;
 }
 
-@media (width >= 64rem) {
+@media (width >= 80rem) {
   .key {
     grid-template:
       "which for traits made state menu" auto /
