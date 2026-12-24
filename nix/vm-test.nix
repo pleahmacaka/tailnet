@@ -145,7 +145,9 @@ testers.runNixOSTest {
         assert machine.succeed("stat -c '%U %a' /var/lib/panescale").strip() == "panescale 700"
         machine.succeed("systemctl restart panescale.service")
         machine.wait_for_open_port(4270)
-        get("/headscale/uptime", "admin-password")
+        page = get("/headscale/settings", "admin-password")
+        # the switch is on, so what it offers is off
+        assert 'name="on" value="false"' in page, page
 
     with subtest("the key is not in the unit"):
         key = machine.succeed("cat /run/keys/headscale").strip()
