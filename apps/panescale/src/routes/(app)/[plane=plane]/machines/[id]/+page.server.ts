@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit"
-import type { ControlPlaneKind } from "@tailnet/core"
+import type { ControlPlaneKind, TailnetNode } from "@tailnet/core"
 import { FormError } from "#lib/server/errors.ts"
 import { list, mutate, text } from "#lib/server/forms.ts"
 import { hostDetails } from "#lib/server/hostinfo.ts"
@@ -9,8 +9,10 @@ import {
   requirePlane,
   requireTailscale
 } from "#lib/server/planes.ts"
+import { historyOf } from "#lib/server/uptime/history.ts"
 import { toMachineDetails } from "#lib/tailnet/machines.ts"
 import { withRoutes } from "#lib/tailnet/routes.ts"
+import { readRange, windowOf } from "#lib/uptime.ts"
 
 /** Without device approval on the tailnet, withdrawing it does nothing. */
 async function usesDeviceApproval(kind: ControlPlaneKind): Promise<boolean> {
@@ -24,7 +26,24 @@ async function usesDeviceApproval(kind: ControlPlaneKind): Promise<boolean> {
   return settings?.devicesApprovalOn ?? true
 }
 
-export async function load({ params }) {
+/** When it was online, if its history is switched on. */
+function loadUptime(kind: ControlPlaneKind, node: TailnetNode, url: URL) {
+  const history = historyOf(kind)
+  if (!history) return null
+
+  const now = Date.now()
+  history.observe(kind, [node], now)
+  const range = readRange(url.searchParams.get("range"))
+  const window = windowOf(range, now)
+
+  return {
+    range,
+    window,
+    spans: history.spans(kind, window.from).get(node.id) ?? []
+  }
+}
+
+export async function load({ params, url }) {
   const [{ nodes, hosts, machines }, policy, deviceApproval] =
     await Promise.all([
       loadMachines(params.plane),
@@ -47,7 +66,8 @@ export async function load({ params }) {
     host,
     system: host && (await hostDetails(host.address)),
     policy,
-    deviceApproval
+    deviceApproval,
+    uptime: loadUptime(params.plane, node, url)
   }
 }
 

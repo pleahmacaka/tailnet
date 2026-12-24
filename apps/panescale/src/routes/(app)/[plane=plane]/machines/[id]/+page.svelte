@@ -12,11 +12,17 @@ import TagEditor from "#lib/components/machines/TagEditor.svelte"
 import ConfirmButton from "#lib/components/ui/ConfirmButton.svelte"
 import CopyField from "#lib/components/ui/CopyField.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
+import SystemIcon from "#lib/components/ui/SystemIcon.svelte"
+import RangeTabs from "#lib/components/uptime/RangeTabs.svelte"
+import SpanList from "#lib/components/uptime/SpanList.svelte"
+import UptimeBars from "#lib/components/uptime/UptimeBars.svelte"
+import UptimeLegend from "#lib/components/uptime/UptimeLegend.svelte"
 import PersonButton from "#lib/components/users/PersonButton.svelte"
 import { Submission } from "#lib/submit.svelte.ts"
 import { bytes, dateTime, osName, shortVersion } from "#lib/tailnet/format.ts"
 import type { HostInfo } from "#lib/tailnet/hosts.ts"
 import { isHeadscaleBefore } from "#lib/tailnet/version.ts"
+import { percent, summarize } from "#lib/uptime.ts"
 
 let { data } = $props()
 
@@ -200,6 +206,24 @@ const raw = $derived(
   </div>
 
   <div class="flex min-w-0 flex-col gap-2.5">
+    {#if data.uptime}
+      {const { range, spans, window } = $derived(data.uptime)}
+      {const { uptime } = $derived(summarize(spans, window))}
+      <Section
+        title="Uptime"
+        hint={uptime === null ? "Nothing recorded in this period" : `Online ${percent(uptime)} of the recorded time`}
+      >
+        {#snippet action()}
+          <RangeTabs {range} />
+        {/snippet}
+        <UptimeBars {spans} {window} />
+        <UptimeLegend />
+        {#if spans.length}
+          <SpanList {spans} now={window.now} />
+        {/if}
+      </Section>
+    {/if}
+
     <Section
       title="Routes"
       hint="Networks others can reach through this machine once you approve them"

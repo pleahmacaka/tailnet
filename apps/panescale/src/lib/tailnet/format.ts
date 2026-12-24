@@ -43,6 +43,23 @@ export function dateTime(timestamp: string) {
   return exact.format(new Date(timestamp))
 }
 
+const day = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" })
+const clock = new Intl.DateTimeFormat("en", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23"
+})
+
+/** Such as `Dec 24`, for next to a {@link clockTime}. */
+export function shortDate(timestamp: string) {
+  return day.format(new Date(timestamp))
+}
+
+/** Such as `18:05`. */
+export function clockTime(timestamp: string) {
+  return clock.format(new Date(timestamp))
+}
+
 /** `1.106.6-t30c547a20-g232ccd588` without the build, as people say it. */
 export function shortVersion(version: string) {
   return version.split("-")[0] ?? version

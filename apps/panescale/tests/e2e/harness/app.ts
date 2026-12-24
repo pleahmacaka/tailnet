@@ -41,6 +41,8 @@ export async function startApp(env: Record<string, string>): Promise<App> {
       ORIGIN: url,
       // a socket that cannot exist, unless the test has a daemon to show
       TAILSCALE_LOCALAPI_SOCKET: join(OUTPUT, "no-daemon.sock"),
+      // nor a history from some earlier run
+      PANESCALE_DATA_DIR: join(OUTPUT, "no-data"),
       ...env
     },
     // an error page is an answer too, some flows are about those

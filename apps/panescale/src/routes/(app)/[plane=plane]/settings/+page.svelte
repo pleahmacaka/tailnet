@@ -2,6 +2,7 @@
 import PageHeader from "#lib/components/layout/PageHeader.svelte"
 import Backfill from "#lib/components/settings/Backfill.svelte"
 import ConfigMissing from "#lib/components/settings/ConfigMissing.svelte"
+import Experimental from "#lib/components/settings/Experimental.svelte"
 import HeadscaleSettings from "#lib/components/settings/HeadscaleSettings.svelte"
 import ServerStatus from "#lib/components/settings/ServerStatus.svelte"
 import TailscaleSettings from "#lib/components/settings/TailscaleSettings.svelte"
@@ -39,3 +40,5 @@ const changes = $derived(form && "changes" in form ? form.changes : undefined)
     <Backfill {changes} />
   {/if}
 {/if}
+
+<Experimental uptime={data.uptime} canWrite={data.canWrite} />

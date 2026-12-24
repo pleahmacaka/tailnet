@@ -138,6 +138,15 @@ testers.runNixOSTest {
         machine.wait_for_open_port(4270)
         assert "alice" in get("/headscale/users", "viewer-password")
 
+    with subtest("keeps the uptime history over a restart"):
+        machine.succeed(
+            f"curl -fsS -b /tmp/admin-password -H 'Origin: {url}' -d on=true '{url}/headscale/settings?/setUptime'"
+        )
+        assert machine.succeed("stat -c '%U %a' /var/lib/panescale").strip() == "panescale 700"
+        machine.succeed("systemctl restart panescale.service")
+        machine.wait_for_open_port(4270)
+        get("/headscale/uptime", "admin-password")
+
     with subtest("the key is not in the unit"):
         key = machine.succeed("cat /run/keys/headscale").strip()
         assert key not in machine.succeed("systemctl cat panescale.service")

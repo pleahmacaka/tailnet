@@ -3,7 +3,7 @@ import MonitorDot from "@lucide/svelte/icons/monitor-dot"
 import HealthDot from "#lib/components/plane/HealthDot.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Shortcut from "#lib/components/ui/Shortcut.svelte"
-import { PAGE_GROUPS, pageHref } from "#lib/pages.ts"
+import { pageGroups, pageHref } from "#lib/pages.ts"
 import type { PlaneView } from "#lib/planes.ts"
 import { page } from "$app/state"
 
@@ -14,8 +14,18 @@ const isActive = (href: string) =>
   page.url.pathname === href ||
   (href !== `/${page.params.plane}` && page.url.pathname.startsWith(`${href}/`))
 
-// switching planes keeps the page, since both have the same ones
+const current = $derived(planes.find(({ kind }) => kind === page.params.plane))
 const section = $derived(page.route.id?.split("/")[3] ?? "")
+
+/** Switching to another control plane keeps the page, if it has that one. */
+function sameSection(plane: PlaneView) {
+  const pages = pageGroups(plane).flatMap(group => group.pages)
+
+  return pageHref(
+    plane.kind,
+    pages.some(({ path }) => path === section) ? section : ""
+  )
+}
 </script>
 
 {#snippet heading(title: string)}
@@ -60,7 +70,7 @@ const section = $derived(page.route.id?.split("/")[3] ?? "")
           {const open = $derived(page.params.plane === plane.kind)}
           <li data-plane={plane.kind} class="min-w-0 max-md:flex-1">
             <a
-              href={pageHref(plane.kind, section)}
+              href={sameSection(plane)}
               class={[
                 "flex items-center gap-2.5 rounded-field px-2.5 py-2 transition-colors max-md:min-h-11",
                 open ? "bg-accent/14" : "hover:bg-base-200/60"
@@ -84,21 +94,15 @@ const section = $derived(page.route.id?.split("/")[3] ?? "")
     </div>
   {/if}
 
-  {#if page.params.plane}
-    {const kind = $derived(page.params.plane)}
+  {#if current}
     <div class="flex flex-col gap-1 max-md:order-last max-md:col-span-2 md:gap-5">
-      {#each PAGE_GROUPS as group (group.title)}
+      {#each pageGroups(current) as group (group.title)}
         <div>
           {@render heading(group.title)}
-          <ul
-            class={[
-              "grid gap-0.5",
-              group.pages.length === 4 ? "max-md:grid-cols-4" : "max-md:grid-cols-3"
-            ]}
-          >
+          <ul class="flex gap-0.5 md:flex-col">
             {#each group.pages as item (item.path)}
-              <li>
-                {@render link(pageHref(kind, item.path), item.label, item.icon)}
+              <li class="max-md:flex-auto">
+                {@render link(pageHref(current.kind, item.path), item.label, item.icon)}
               </li>
             {/each}
           </ul>

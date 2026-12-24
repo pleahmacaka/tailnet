@@ -12,6 +12,13 @@ import { loadConfig } from "#lib/server/headscale-config/index.ts"
 import { SECTIONS } from "#lib/server/headscale-config/sections.ts"
 import { requireHeadscale, requireTailscale } from "#lib/server/planes.ts"
 import {
+  forget,
+  hasHistory,
+  isRecorded,
+  setRecorded
+} from "#lib/server/uptime/history.ts"
+import { check } from "#lib/server/uptime/recorder.ts"
+import {
   settingsPatch,
   type TailnetForm,
   toTailnetForm
@@ -54,12 +61,19 @@ async function tailscaleSettings(tailscale: Tailscale) {
 }
 
 export async function load({ params }) {
+  const uptime = {
+    on: isRecorded(params.plane),
+    hasHistory: hasHistory(params.plane)
+  }
+
   return params.plane === "tailscale"
     ? {
+        uptime,
         kind: "tailscale" as const,
         ...(await tailscaleSettings(requireTailscale(params.plane)))
       }
     : {
+        uptime,
         kind: "headscale" as const,
         ...(await headscaleSettings(requireHeadscale(params.plane)))
       }
@@ -67,6 +81,22 @@ export async function load({ params }) {
 
 export const actions = {
   ...configActions,
+
+  setUptime: ({ request, params }) =>
+    mutate(async () => {
+      const on = (await request.formData()).get("on") === "true"
+      setRecorded(params.plane, on)
+      await check(params.plane)
+
+      return { message: on ? "Uptime history is on" : "Uptime history is off" }
+    }),
+
+  forgetUptime: ({ params }) =>
+    mutate(async () => {
+      forget(params.plane)
+
+      return { message: "Uptime history deleted" }
+    }),
 
   backfill: ({ params }) =>
     mutate(async () => {

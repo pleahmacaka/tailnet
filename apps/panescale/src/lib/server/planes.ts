@@ -3,6 +3,7 @@ import type { ControlHealth, ControlPlaneKind, Tailnet } from "@tailnet/core"
 import { Headscale } from "@tailnet/headscale"
 import { Tailscale } from "@tailnet/tailscale"
 import { PLANE_LABELS, type PlaneView } from "#lib/planes.ts"
+import { isRecorded } from "#lib/server/uptime/history.ts"
 import {
   HEADSCALE_API_KEY,
   HEADSCALE_URL,
@@ -83,7 +84,8 @@ export function planeViews(): Promise<PlaneView[]> {
       kind,
       label: PLANE_LABELS[kind],
       target: plane.target,
-      health: await health(kind, plane.client)
+      health: await health(kind, plane.client),
+      hasUptime: isRecorded(kind)
     }))
   )
 }

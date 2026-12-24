@@ -81,7 +81,8 @@ mock.module("$app/env/private", () => ({
   TAILSCALE_API_URL: undefined,
   TAILSCALE_OAUTH_CLIENT_ID: undefined,
   TAILSCALE_OAUTH_CLIENT_SECRET: undefined,
-  TAILSCALE_TAILNET: "-"
+  TAILSCALE_TAILNET: "-",
+  PANESCALE_DATA_DIR: join(folder, "data")
 }))
 
 const PAGES = ["access", "dns", "settings", "machines", "keys"] as const

@@ -5,7 +5,7 @@ import User from "@lucide/svelte/icons/user"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Meta from "#lib/components/ui/Meta.svelte"
 import Avatar from "#lib/components/users/Avatar.svelte"
-import { PAGE_GROUPS, pageHref } from "#lib/pages.ts"
+import { pageGroups, pageHref } from "#lib/pages.ts"
 import {
   findEntries,
   type PaletteEntry,
@@ -36,16 +36,16 @@ const pages = $derived.by<PaletteEntry[]>(() => {
   )
 
   return [
-    ...ordered.flatMap(({ kind }) =>
-      PAGE_GROUPS.flatMap(group =>
+    ...ordered.flatMap(plane =>
+      pageGroups(plane).flatMap(group =>
         group.pages.map(({ path, label: title, icon }) => ({
-          id: `${kind} page ${path}`,
+          id: `${plane.kind} page ${path}`,
           group: "Pages" as const,
           label: title,
           details: [],
-          plane: kind,
+          plane: plane.kind,
           icon,
-          href: pageHref(kind, path)
+          href: pageHref(plane.kind, path)
         }))
       )
     ),

@@ -343,6 +343,8 @@ in
           TAILSCALE_OAUTH_CLIENT_ID = cfg.tailscale.oauthClientId;
           TAILSCALE_TAILNET = cfg.tailscale.tailnet;
           TAILSCALE_LOCALAPI_SOCKET = cfg.daemonSocket;
+          # holds the uptime history, once it is switched on
+          PANESCALE_DATA_DIR = "/var/lib/panescale";
         }
         // lib.optionalAttrs (cfg.oidc != null) {
           OIDC_ISSUER = cfg.oidc.issuer;
@@ -362,6 +364,8 @@ in
         ReadWritePaths = lib.optional (configDirectory != null) "-${configDirectory}";
         LoadCredential = lib.mapAttrsToList (name: file: "${name}:${file}") secrets;
         EnvironmentFile = lib.optional (cfg.environmentFile != null) cfg.environmentFile;
+        StateDirectory = "panescale";
+        StateDirectoryMode = "0700";
         User = "panescale";
         Group = "panescale";
         Restart = "on-failure";

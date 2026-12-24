@@ -20,6 +20,10 @@ WORKDIR /app
 # everything PaneScale needs is bundled into this one directory
 COPY --from=build /src/apps/panescale/build .
 
+# only the uptime history is written, and a volume here keeps it
+RUN install -d -o bun -g bun -m 700 /data
+ENV PANESCALE_DATA_DIR=/data
+
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=4270

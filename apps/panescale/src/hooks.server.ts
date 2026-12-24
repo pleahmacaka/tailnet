@@ -15,6 +15,7 @@ import {
   refuseRemote
 } from "#lib/server/auth/requests.ts"
 import { explain } from "#lib/server/errors.ts"
+import { startRecorder } from "#lib/server/uptime/recorder.ts"
 
 const LOCAL_USER: SessionUser = {
   id: "local",
@@ -35,6 +36,8 @@ export const init: ServerInit = () => {
       "PANESCALE_SESSION_SECRET is not set, so everyone has to sign in again after a restart."
     )
   }
+
+  startRecorder()
 }
 
 export const handle: Handle = async ({ event, resolve }) => {

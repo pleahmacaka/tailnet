@@ -1,3 +1,5 @@
+import { homedir } from "node:os"
+import { join } from "node:path"
 import { defineEnvVars } from "@sveltejs/kit/env"
 import { RESTART_FORMAT, splitRestartSpec } from "#lib/server/restart/spec.ts"
 
@@ -50,6 +52,12 @@ export const variables = defineEnvVars({
   DOCKER_SOCKET: {
     description: "The Docker socket used by HEADSCALE_RESTART=docker:...",
     schema: value => optional(value) ?? "/var/run/docker.sock"
+  },
+  PANESCALE_DATA_DIR: {
+    description:
+      "Where the uptime history is kept, once it is switched on. Nothing else is stored",
+    schema: value =>
+      optional(value) ?? join(homedir(), ".local/state/panescale")
   },
   ORIGIN: {
     description:

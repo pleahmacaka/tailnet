@@ -56,9 +56,12 @@ services:
       # one step and the last version stays next to it as config.yaml.bak.
       # PaneScale runs as uid 1000, which needs to own both to save.
       - ./headscale:/etc/headscale
+      # the uptime history, once it is switched on in the settings
+      - panescale-data:/data
       # - /var/run/docker.sock:/var/run/docker.sock
     # the group that owns the socket, from: stat -c %g /var/run/docker.sock
     # group_add: ["999"]
 
 volumes:
   headscale-data:
+  panescale-data:
