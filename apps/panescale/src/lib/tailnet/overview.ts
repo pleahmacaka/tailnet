@@ -1,7 +1,7 @@
 import type { AuthKey, ControlPlaneKind, TailnetUser } from "@tailnet/core"
 import type { HeadscaleApiKey } from "@tailnet/headscale"
 import type { TailscaleUser } from "@tailnet/tailscale"
-import { realDate, timeAgo } from "./format.ts"
+import { plural, realDate, timeAgo } from "./format.ts"
 import { isSameApiKey, toKeyViews } from "./keys.ts"
 import { writeMachineQuery } from "./machineQuery.ts"
 import {
@@ -13,7 +13,10 @@ import { personLabel } from "./people.ts"
 
 const DAY = 86_400_000
 
-const MAX_EVENTS = 8
+const MAX_EVENTS = 16
+
+/** How many machines the first page lists. */
+const ROSTER_SIZE = 8
 
 export interface Share {
   connected: number
@@ -37,6 +40,12 @@ export interface Activity {
   href: string
 }
 
+/** A machine in a single line. */
+export type RosterEntry = Pick<
+  MachineView,
+  "id" | "name" | "online" | "os" | "lastSeen"
+> & { address: string }
+
 export interface Overview {
   machines: Share
   /** `null` for anything the key PaneScale uses may not read. */
@@ -44,6 +53,8 @@ export interface Overview {
   keys: { active: number; nextExpiry: string | null } | null
   routes: { approved: number; waiting: number; exitNodes: number }
   attention: AttentionItem[]
+  /** Some of the machines, with those worth a look first. */
+  roster: RosterEntry[]
   activity: Activity[]
 }
 
@@ -123,6 +134,80 @@ function toAttentionItems(sources: OverviewSources, now: number) {
   )
 }
 
+/**
+ * What went offline last, then what needs attention, then the rest. Those that
+ * are offline get half of the places at most, as phones and laptops often are.
+ */
+function toRoster(machines: MachineView[]): RosterEntry[] {
+  const seen = ({ lastSeen }: MachineView) => Date.parse(lastSeen ?? "") || 0
+  const online = machines
+    .filter(machine => machine.online)
+    .sort((a, b) => Number(!a.attention.length) - Number(!b.attention.length))
+  const offline = machines
+    .filter(machine => !machine.online)
+    .sort((a, b) => seen(b) - seen(a))
+    .slice(0, Math.max(ROSTER_SIZE / 2, ROSTER_SIZE - online.length))
+
+  return [...offline, ...online]
+    .slice(0, ROSTER_SIZE)
+    .map(({ id, name, online, os, lastSeen, addresses }) => ({
+      id,
+      name,
+      online,
+      os,
+      lastSeen,
+      address: addresses[0] ?? ""
+    }))
+}
+
+/** How many of a kind in a row are listed one by one before they are counted. */
+const RUN_LENGTHS: Record<Activity["kind"], number> = {
+  joined: 4,
+  offline: 4,
+  person: 2,
+  key: 1,
+  policy: 1
+}
+
+/** Several in a row as one event, at the time and with the name of the last. */
+function toRun(run: Activity[]): Activity[] {
+  const [latest] = run
+  if (!latest || run.length <= RUN_LENGTHS[latest.kind]) return run
+
+  const { kind, event } = latest
+  // one machine has a page of its own, several are only found in the list
+  const href = latest.href.replace(/\/machines\/.+$/, "/machines")
+  if (kind === "key") {
+    return [
+      { ...latest, subject: `${run.length} auth keys`, event: "created", href }
+    ]
+  }
+
+  return [
+    {
+      ...latest,
+      event: `and ${plural(run.length - 1, "other")} ${kind === "person" ? "were added" : event}`,
+      href
+    }
+  ]
+}
+
+/** Folds what happened to many at once, so it leaves room for the rest. */
+function foldRuns(events: Activity[]): Activity[] {
+  const runs: Activity[][] = []
+  for (const event of events) {
+    const run = runs.at(-1)
+    const last = run?.at(-1)
+    const follows =
+      last?.kind === event.kind &&
+      Date.parse(last.at) - Date.parse(event.at) < DAY
+    if (run && follows) run.push(event)
+    else runs.push([event])
+  }
+
+  return runs.flatMap(toRun)
+}
+
 function toActivity(sources: OverviewSources, now: number): Activity[] {
   const { kind, machines, users, keys, policyUpdatedAt } = sources
   const events: (Omit<Activity, "at"> & { at: string | null })[] = []
@@ -181,10 +266,11 @@ function toActivity(sources: OverviewSources, now: number): Activity[] {
     href: `/${kind}/access`
   })
 
-  return events
+  const latest = events
     .filter((event): event is Activity => event.at !== null)
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-    .slice(0, MAX_EVENTS)
+
+  return foldRuns(latest).slice(0, MAX_EVENTS)
 }
 
 function toPeopleShare({ kind, machines, users }: OverviewSources) {
@@ -231,6 +317,7 @@ export function toOverview(sources: OverviewSources): Overview {
         .length
     },
     attention: toAttentionItems(sources, now),
+    roster: toRoster(machines),
     activity: toActivity(sources, now)
   }
 }
