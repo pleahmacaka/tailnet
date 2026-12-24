@@ -3,9 +3,11 @@ title: Running PaneScale
 description: Build PaneScale and run it in a container, on NixOS or as a systemd service, and every variable it reads.
 ---
 
-PaneScale is one server process that needs [Bun](https://bun.sh). It stores
-nothing itself, so there is no database to set up or back up. Everything it is
-told comes from environment variables, and a change to them needs a restart.
+PaneScale is one server process that needs [Bun](https://bun.sh). There is no
+database to set up. It only writes a file of its own for the
+[uptime history](../panescale/#uptime-history), which is off until you switch it
+on. Everything it is told comes from environment variables, and a change to them
+needs a restart.
 
 Decide first [how people sign in](../panescale-access/). Without a password or
 single sign-on, PaneScale only answers the computer it runs on.
@@ -28,7 +30,8 @@ docker run -d --name panescale -p 127.0.0.1:4270:4270 \
 ```
 
 A container always needs a way to sign in, because requests from the host do not
-come from inside it. The image runs as uid 1000 and writes nothing.
+come from inside it. The image runs as uid 1000. To keep the uptime history when
+the container is replaced, add `-v panescale-data:/data`.
 
 `apps/panescale/compose.example.yaml` runs Headscale and PaneScale side by side,
 with the config file shared so that PaneScale can edit it. Its first lines say
@@ -80,7 +83,7 @@ the Tailscale API key or OAuth client and the daemon socket. The rest goes into
 `environment`, and secrets without an option into `environmentFile`.
 
 NixOS generates Headscale's config file, so PaneScale shows those settings and
-cannot change them. If you run Headscale with a file of your own, set `configPath`
+cannot change them. The uptime history goes to `/var/lib/panescale`. If you run Headscale with a file of your own, set `configPath`
 to it, make it writable for the user `panescale`, and set `headscale.restart` to
 `systemd:headscale.service`. The module then allows PaneScale to restart that one
 unit.
@@ -114,6 +117,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
 ProtectSystem=strict
+StateDirectory=panescale
 # only needed to edit Headscale's settings
 ReadWritePaths=-/etc/headscale
 
@@ -129,6 +133,7 @@ ORIGIN=https://panescale.example.com
 ADDRESS_HEADER=X-Forwarded-For
 PANESCALE_PASSWORD="a long password"
 PANESCALE_SESSION_SECRET=...
+PANESCALE_DATA_DIR=/var/lib/panescale
 HEADSCALE_URL=http://127.0.0.1:8080
 HEADSCALE_API_KEY=hskey-api-...
 ```
@@ -227,6 +232,7 @@ The ones for passwords and single sign-on are in
 | `TAILSCALE_TAILNET` | `-` | The tailnet to manage. `-` is the one the credentials belong to |
 | `TAILSCALE_API_URL` | Tailscale's own | Another API address, for a proxy or a mock |
 | `TAILSCALE_LOCALAPI_SOCKET` | `/var/run/tailscale/tailscaled.sock` | Socket of the daemon behind **This machine** |
+| `PANESCALE_DATA_DIR` | `~/.local/state/panescale` | Where the uptime history goes. `/data` in the image |
 | `HOST` | see below | Address to listen on |
 | `PORT` | `3000` | Port to listen on |
 | `ADDRESS_HEADER` | | Header a reverse proxy puts the client's address in |

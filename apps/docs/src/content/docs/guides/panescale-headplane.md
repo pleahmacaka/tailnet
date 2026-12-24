@@ -27,6 +27,7 @@ Open an issue if something here is wrong or out of date.
 | Operating system and client version | From the Tailscale daemon on the same computer | From an agent that joins the tailnet by itself |
 | The local Tailscale daemon | Shown and managed | No |
 | SSH in the browser | No | Yes |
+| Uptime history of machines | Yes, experimental | No |
 | Log of who changed what | Yes, as JSON lines | No |
 | Container image | You build it | Published |
 | NixOS module | Yes | Yes |

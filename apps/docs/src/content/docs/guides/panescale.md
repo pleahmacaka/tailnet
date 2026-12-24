@@ -78,7 +78,7 @@ A few things to know:
 
 - **Recent activity** is worked out from the dates the server keeps: when a
   machine joined or went offline, when a key or a user was made, when the policy
-  changed. PaneScale stores no history, so a rename or a deletion is not there.
+  changed. A rename or a deletion leaves no date, so it is not there.
 - **Whatever cuts someone off asks first**: deleting, expiring, suspending,
   revoking, and turning off a route or an exit node that is in use.
 - **Machines that need attention** say why: routes or the machine itself waiting
@@ -94,6 +94,25 @@ A few things to know:
   them. They are missing when that daemon is not on the same tailnet.
 - **The command to join** uses `server_url` from Headscale's config when
   PaneScale can read it, and `HEADSCALE_URL` otherwise.
+
+## Uptime history
+
+This one is experimental, so it is off until you turn it on under **Settings**,
+**Experimental**. Each control plane has its own switch.
+
+PaneScale then asks once a minute which machines are online and keeps when each
+one came and went. The page **Uptime** shows all of them over a day, a week or a
+month, and the page of a machine lists every start and end with how long it
+lasted.
+
+- A change is noticed within a minute. When a machine went offline is more exact,
+  because the server knows when it last saw it.
+- While PaneScale or the control plane is down nothing is recorded. That time is
+  shown as **No data** and does not count towards the percentage.
+- Entries go away 90 days after they ended. Turning the history off keeps what is
+  there, and **Delete history** removes it.
+- It is one SQLite file in
+  [`PANESCALE_DATA_DIR`](../panescale-deployment/#variables).
 
 ## Access control
 
