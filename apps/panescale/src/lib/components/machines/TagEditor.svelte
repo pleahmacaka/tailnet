@@ -44,6 +44,7 @@ function edit() {
     class="flex flex-col gap-4"
     {@attach saving.attach}
   >
+    <span class="-mb-2 text-xs text-faint">Tags</span>
     <TagPicker {kind} known={tags} bind:value={chosen} />
 
     {#if cannotClear}
@@ -71,18 +72,25 @@ function edit() {
     </div>
   </form>
 {:else}
-  {#if machine.tags.length}
-    <div class="flex flex-wrap gap-1.5">
-      {#each machine.tags as tag (tag)}
-        <Tag {tag} invalid={!tags.includes(tag)} />
-      {/each}
-    </div>
-  {:else}
-    <p class="text-sm text-faint">None</p>
-  {/if}
-  {#if editable}
-    <button type="button" class="btn btn-sm self-start" onclick={edit}>
-      {machine.tags.length ? "Edit tags" : "Add tags"}
-    </button>
-  {/if}
+  <div class="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1.5">
+    <span class="text-xs text-faint">Tags</span>
+    {#if machine.tags.length}
+      <div class="flex flex-wrap gap-1.5">
+        {#each machine.tags as tag (tag)}
+          <Tag {tag} invalid={!tags.includes(tag)} />
+        {/each}
+      </div>
+    {:else if !editable}
+      <span class="text-sm text-faint">None</span>
+    {/if}
+    {#if editable}
+      <button
+        type="button"
+        class="btn btn-xs pointer-coarse:btn-sm"
+        onclick={edit}
+      >
+        {machine.tags.length ? "Edit tags" : "Add tags"}
+      </button>
+    {/if}
+  </div>
 {/if}

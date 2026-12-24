@@ -72,96 +72,94 @@ const consequence = $derived(
   </span>
 {/snippet}
 
-<div class="tile flex items-center justify-between gap-4 px-4 py-3">
-  <div class="min-w-0 text-sm">
-    <p class="font-medium">Key expiry</p>
-    {#if isExpired && machine.expires}
-      <Status tone="error">
-        {@render when("Expired", machine.expires)}
-      </Status>
-    {:else}
-      <p class="text-soft">
-        {#if machine.expires}
-          {@render when("Expires", machine.expires)}
-        {:else}
-          Never expires
+<section class="panel flex flex-col gap-3 px-5 py-3.5">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <div class="min-w-0 text-sm">
+      <h2 class="font-semibold">Key expiry</h2>
+      {#if isExpired && machine.expires}
+        <Status tone="error">
+          {@render when("Expired", machine.expires)}
+        </Status>
+      {:else}
+        <p class="text-soft">
+          {#if machine.expires}
+            {@render when("Expires", machine.expires)}
+          {:else}
+            Never expires
+          {/if}
+        </p>
+      {/if}
+      {#if editable && isExpired && kind === "headscale"}
+        <p class="text-faint">A later date lets it back in</p>
+      {:else if editable && machine.expires && !canTurnOff}
+        <p class="text-faint">Turning it off needs Headscale 0.29</p>
+      {/if}
+    </div>
+
+    {#if editable}
+      <div class="flex flex-wrap items-center gap-2">
+        {#if kind === "headscale"}
+          <button type="button" class="btn btn-sm" onclick={() => (picking = !picking)}>
+            {picking ? "Cancel" : "Pick a date"}
+          </button>
         {/if}
-      </p>
+        {#if !isExpired}
+          <ConfirmButton
+            variant="button"
+            action="?/expire"
+            label="Expire now"
+            confirmLabel="Expire key"
+            {consequence}
+          />
+        {/if}
+        {#if canTurnOff || !machine.expires}
+          <Switch
+            on={machine.expires !== null}
+            label="Key expiry"
+            action="?/setKeyExpiry"
+            fields={{ enabled: String(machine.expires === null) }}
+            confirm={!machine.expires && storedHasPassed && kind === "tailscale"
+              ? {
+                  title: `Turn on key expiry for ${machine.name}`,
+                  consequence: "Its old date has passed, so it is cut off until someone signs in on it.",
+                  confirmLabel: "Turn on and cut off"
+                }
+              : null}
+          />
+        {/if}
+      </div>
     {/if}
   </div>
-  {#if editable && (canTurnOff || !machine.expires)}
-    <Switch
-      on={machine.expires !== null}
-      label="Key expiry"
-      action="?/setKeyExpiry"
-      fields={{ enabled: String(machine.expires === null) }}
-      confirm={!machine.expires && storedHasPassed && kind === "tailscale"
-        ? {
-            title: `Turn on key expiry for ${machine.name}`,
-            consequence: "Its old date has passed, so it is cut off until someone signs in on it.",
-            confirmLabel: "Turn on and cut off"
-          }
-        : null}
-    />
+
+  {#if editable && kind === "headscale" && picking}
+    <form
+      method="POST"
+      action="?/expireAt"
+      class="flex flex-wrap items-center gap-x-4 gap-y-2"
+      {@attach saving.attach}
+    >
+      <div class="flex flex-wrap gap-2">
+        <input
+          aria-label="Expires"
+          type="datetime-local"
+          class="input input-sm w-56"
+          required
+          bind:value={picked}
+        />
+        <input
+          type="hidden"
+          name="when"
+          value={picked ? new Date(picked).toISOString() : ""}
+        />
+        <button class="btn btn-sm" disabled={saving.busy || !picked}>Set date</button>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        {#each PRESETS as preset (preset.days)}
+          <button type="button" class="btn btn-ghost btn-xs" onclick={() => pick(preset.days)}>
+            {preset.label}
+          </button>
+        {/each}
+      </div>
+    </form>
   {/if}
-</div>
-
-{#if editable && isExpired && kind === "headscale"}
-  <p class="text-sm">A later date lets it back in.</p>
-{/if}
-
-{#if editable && machine.expires && !canTurnOff}
-  <p class="text-sm text-soft">Turning it off needs Headscale 0.29.</p>
-{/if}
-
-{#if editable && kind === "headscale" && picking}
-  <form
-    method="POST"
-    action="?/expireAt"
-    class="flex flex-col gap-2"
-    {@attach saving.attach}
-  >
-    <div class="flex flex-wrap items-center gap-2">
-      <input
-        aria-label="Expires"
-        type="datetime-local"
-        class="input input-sm w-56"
-        required
-        bind:value={picked}
-      />
-      <input
-        type="hidden"
-        name="when"
-        value={picked ? new Date(picked).toISOString() : ""}
-      />
-      <button class="btn btn-sm" disabled={saving.busy || !picked}>Set date</button>
-    </div>
-    <div class="flex flex-wrap gap-1.5">
-      {#each PRESETS as preset (preset.days)}
-        <button type="button" class="btn btn-ghost btn-xs" onclick={() => pick(preset.days)}>
-          {preset.label}
-        </button>
-      {/each}
-    </div>
-  </form>
-{/if}
-
-{#if editable && (kind === "headscale" || !isExpired)}
-  <div class="flex flex-wrap gap-2">
-    {#if kind === "headscale"}
-      <!-- stays in place, or the button beside it would slide under the pointer -->
-      <button type="button" class="btn btn-sm" onclick={() => (picking = !picking)}>
-        {picking ? "Cancel" : "Pick a date"}
-      </button>
-    {/if}
-    {#if !isExpired}
-      <ConfirmButton
-        variant="button"
-        action="?/expire"
-        label="Expire now"
-        confirmLabel="Expire key"
-        {consequence}
-      />
-    {/if}
-  </div>
-{/if}
+</section>

@@ -9,8 +9,10 @@ import {
   requirePlane,
   requireTailscale
 } from "#lib/server/planes.ts"
-import { historyOf } from "#lib/server/uptime/history.ts"
+import { historyOf, isRecorded } from "#lib/server/uptime/history.ts"
+import { readTab } from "#lib/tabs.ts"
 import { toMachineDetails } from "#lib/tailnet/machines.ts"
+import { machineTabs } from "#lib/tailnet/machineTabs.ts"
 import { withRoutes } from "#lib/tailnet/routes.ts"
 import { readRange, windowOf } from "#lib/uptime.ts"
 
@@ -26,7 +28,7 @@ async function usesDeviceApproval(kind: ControlPlaneKind): Promise<boolean> {
   return settings?.devicesApprovalOn ?? true
 }
 
-/** When it was online, if its history is switched on. */
+/** When it was online. */
 function loadUptime(kind: ControlPlaneKind, node: TailnetNode, url: URL) {
   const history = historyOf(kind)
   if (!history) return null
@@ -44,11 +46,13 @@ function loadUptime(kind: ControlPlaneKind, node: TailnetNode, url: URL) {
 }
 
 export async function load({ params, url }) {
+  const tabs = machineTabs(isRecorded(params.plane))
+  const tab = readTab(tabs, url.searchParams)
   const [{ nodes, hosts, machines }, policy, deviceApproval] =
     await Promise.all([
       loadMachines(params.plane),
-      loadPolicyFacts(params.plane),
-      usesDeviceApproval(params.plane)
+      tab === "overview" ? loadPolicyFacts(params.plane) : null,
+      tab === "settings" && usesDeviceApproval(params.plane)
     ])
 
   // the list is the only place Headscale says which routes a machine serves
@@ -61,13 +65,15 @@ export async function load({ params, url }) {
   const host = hosts.get(node.nodeKey) ?? null
 
   return {
+    tabs,
+    tab,
     machine,
     details: toMachineDetails(node, params.plane),
     host,
-    system: host && (await hostDetails(host.address)),
+    system: tab === "overview" && host ? await hostDetails(host.address) : null,
     policy,
     deviceApproval,
-    uptime: loadUptime(params.plane, node, url)
+    uptime: tab === "uptime" ? loadUptime(params.plane, node, url) : null
   }
 }
 

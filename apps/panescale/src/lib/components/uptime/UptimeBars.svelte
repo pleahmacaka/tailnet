@@ -86,7 +86,7 @@ function point(event: PointerEvent & { currentTarget: HTMLElement }) {
 </script>
 
 <div
-  class="relative h-8 touch-pan-y"
+  class="relative h-14 touch-pan-y"
   role="img"
   aria-label={description}
   onpointermove={point}
@@ -105,7 +105,7 @@ function point(event: PointerEvent & { currentTarget: HTMLElement }) {
   <svg
     viewBox="0 0 {bars.length} 100"
     preserveAspectRatio="none"
-    class="absolute inset-x-0 top-0.75 h-6.5 w-full overflow-visible fill-none stroke-3 sm:stroke-5"
+    class="absolute inset-x-0 top-0.75 h-12.5 w-full overflow-visible fill-none stroke-3 sm:stroke-5"
     stroke-linecap="round"
     aria-hidden="true"
   >

@@ -59,10 +59,9 @@ function askBefore({ approved, isExit, key }: RouteView) {
 }
 </script>
 
-{#if machine.routes.length}
-  <ul class="flex flex-col gap-1.5">
+  <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-1.5">
     {#each machine.routes as route (route.key)}
-      <li class="tile flex items-center justify-between gap-4 px-4 py-3">
+      <li class="tile flex items-center justify-between gap-2 px-3 py-2.5">
         <div class="min-w-0">
           <p class="text-sm font-medium break-all">
             {route.isExit ? "Exit node" : route.key}
@@ -91,6 +90,3 @@ function askBefore({ approved, isExit, key }: RouteView) {
       </li>
     {/each}
   </ul>
-{:else}
-  <p class="text-sm text-faint">None advertised</p>
-{/if}

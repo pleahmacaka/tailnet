@@ -3,7 +3,7 @@ import MonitorDot from "@lucide/svelte/icons/monitor-dot"
 import HealthDot from "#lib/components/plane/HealthDot.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Shortcut from "#lib/components/ui/Shortcut.svelte"
-import { goesDown, pageGroups, pageHref } from "#lib/pages.ts"
+import { goesDown, PAGE_GROUPS, pageHref } from "#lib/pages.ts"
 import type { PlaneView } from "#lib/planes.ts"
 import { navigating, page } from "$app/state"
 
@@ -19,22 +19,13 @@ const down = $derived(goesDown(page.url.pathname, shown.url.pathname))
 const current = $derived(
   planes.find(({ kind }) => kind === shown.params?.plane)
 )
+// switching to another control plane keeps the page
 const section = $derived(shown.route.id?.split("/")[3] ?? "")
 
 // the overview is where every other address of a control plane starts
 const covers = (href: string, pathname: string) =>
   pathname === href ||
   (href.lastIndexOf("/") > 0 && pathname.startsWith(`${href}/`))
-
-/** Switching to another control plane keeps the page, if it has that one. */
-function sameSection(plane: PlaneView) {
-  const pages = pageGroups(plane).flatMap(group => group.pages)
-
-  return pageHref(
-    plane.kind,
-    pages.some(({ path }) => path === section) ? section : ""
-  )
-}
 </script>
 
 <!-- small screens have room for one of the two, and "always" keeps the icon -->
@@ -79,7 +70,7 @@ function sameSection(plane: PlaneView) {
           {const open = $derived(plane === current)}
           <li data-plane={plane.kind} class="min-w-0 max-md:flex-1">
             <a
-              href={sameSection(plane)}
+              href={pageHref(plane.kind, section)}
               title={plane.target}
               class={[
                 "flex items-center gap-2.5 rounded-field px-2.5 py-2 transition-colors max-md:min-h-11",
@@ -99,7 +90,7 @@ function sameSection(plane: PlaneView) {
 
   {#if current}
     <div class="flex flex-col gap-1 max-md:order-last max-md:col-span-2 md:gap-5">
-      {#each pageGroups(current) as group (group.title)}
+      {#each PAGE_GROUPS as group (group.title)}
           <ul class="flex gap-0.5 md:flex-col" aria-label={group.title}>
             {#each group.pages as item (item.path)}
               <li class="max-md:flex-auto">

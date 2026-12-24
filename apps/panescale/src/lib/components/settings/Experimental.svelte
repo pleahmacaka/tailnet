@@ -18,7 +18,7 @@ let {
     <div class="min-w-0">
       <p class="text-sm font-medium">Uptime history</p>
       <p class="text-sm text-faint">
-        When machines were online, for {KEPT_DAYS} days
+        A tab on every machine, for the last {KEPT_DAYS} days
       </p>
     </div>
     <Switch

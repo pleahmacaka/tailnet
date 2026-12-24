@@ -112,9 +112,8 @@ This one is experimental, so it is off until you turn it on under **Settings**,
 **Experimental**. Each control plane has its own switch.
 
 PaneScale then asks once a minute which machines are online and keeps when each
-one came and went. The page **Uptime** shows all of them over a day, a week or a
-month, and the page of a machine lists every start and end with how long it
-lasted.
+one came and went. Open a machine and choose the tab **Uptime** to see it over a
+day, a week or a month, with every start and end and how long it lasted.
 
 - A change is noticed within a minute. When a machine went offline is more exact,
   because the server knows when it last saw it.

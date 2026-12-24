@@ -7,8 +7,6 @@ export interface PlaneView {
   /** The server's address, or the tailnet's name. */
   target: string
   health: ControlHealth
-  /** Whether the uptime history is switched on, and with it its page. */
-  hasUptime: boolean
 }
 
 export const PLANE_LABELS: Record<ControlPlaneKind, string> = {

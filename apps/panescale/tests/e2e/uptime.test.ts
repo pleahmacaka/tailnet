@@ -19,32 +19,37 @@ suite("uptime history", () => {
 
       const app = await startApp(env)
       await withPage("switching the history on", app.url, async page => {
-        const off = await page.request.get("/headscale/uptime")
-        expect(off.status()).toBe(404)
+        const { id } = await network.machine("router")
+        // without a history the tab does not exist, so its address opens the first
+        await page.goto(`/headscale/machines/${id}?tab=uptime`)
+        await page.getByRole("heading", pages("Details")).waitFor()
+        const tab = page.getByRole("link", pages("Uptime"))
+        expect(await tab.count()).toBe(0)
 
         await page.goto("/headscale/settings")
-        const link = page.getByRole("link", pages("Uptime"))
-        expect(await link.count()).toBe(0)
-
         await page.getByRole("switch", { name: "Uptime history" }).click()
-        await link.click()
-        await page.waitForURL("**/headscale/uptime")
-        await page
-          .getByRole("img", { name: /^Online 100%/ })
-          .first()
-          .waitFor()
+        await page.getByText("Uptime history is on").waitFor()
+
+        await page.goto(`/headscale/machines/${id}`)
+        await tab.click()
+        await page.getByRole("img", { name: /^Online 100%/ }).waitFor()
       })
       await app.stop()
 
       const restarted = await startApp(env)
       await withPage("after a restart", restarted.url, async page => {
-        await page.goto("/headscale/uptime")
+        await page.goto("/headscale/machines")
         await page.getByRole("link", pages("router")).click()
-        await page.waitForURL("**/headscale/machines/*")
+        await page.getByRole("link", pages("Uptime")).click()
         const stretch = page.getByRole("row", { name: /^Online/ })
         await stretch.getByText("Now", { exact: true }).waitFor()
         // the restart was too short to be a gap
         expect(await stretch.count()).toBe(1)
+
+        // another period stays on the tab
+        await page.getByRole("link", pages("7 days")).click()
+        await page.waitForURL("**?tab=uptime&range=week")
+        await stretch.waitFor()
 
         await page.goto("/headscale/settings")
         await page.getByRole("switch", { name: "Uptime history" }).click()
@@ -85,7 +90,7 @@ suite("uptime history", () => {
 
         const { id } = await network.machine("commuter")
         const states = async () => {
-          await page.goto(`/headscale/machines/${id}`)
+          await page.goto(`/headscale/machines/${id}?tab=uptime`)
           const rows = page.getByRole("row")
 
           return (await rows.allInnerTexts()).slice(1).map(row => row.trim())

@@ -3,8 +3,8 @@ import { goesDown } from "../../src/lib/pages.ts"
 
 test.each([
   ["/headscale", "/headscale/machines", true],
-  ["/headscale/keys", "/headscale/uptime", true],
-  ["/headscale/dns", "/headscale/uptime", false],
+  ["/headscale/keys", "/headscale/access", true],
+  ["/headscale/dns", "/headscale/keys", false],
   ["/headscale/settings", "/tailscale", true],
   ["/tailscale/machines", "/headscale/settings", false],
   ["/headscale/dns", "/local", true],
