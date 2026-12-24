@@ -10,7 +10,7 @@ let { person, kind }: { person: Person; kind: ControlPlaneKind } = $props()
 
 <button
   type="button"
-  class="flex max-w-full min-w-0 items-center gap-2 rounded-full text-left text-sm hover:text-accent"
+  class="flex max-w-full min-w-0 items-center gap-2 rounded-full text-left text-sm hover:text-accent pointer-coarse:-my-3 pointer-coarse:py-3"
   aria-haspopup="dialog"
   title={person.name}
   onclick={() => personCard.open(kind, person)}

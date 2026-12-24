@@ -4,7 +4,7 @@ import Badge from "#lib/components/ui/Badge.svelte"
 import RelativeTime from "#lib/components/ui/RelativeTime.svelte"
 import RowMenu from "#lib/components/ui/RowMenu.svelte"
 import Status from "#lib/components/ui/Status.svelte"
-import Tag from "#lib/components/ui/Tag.svelte"
+import TagList from "#lib/components/ui/TagList.svelte"
 import PersonButton from "#lib/components/users/PersonButton.svelte"
 import type { KeyState, KeyView } from "#lib/tailnet/keys.ts"
 
@@ -46,9 +46,11 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
 </script>
 
 <li
-  class="key tile grid items-center gap-x-4 gap-y-1 px-4 py-2"
+  class="entry tile"
+  style:--columns="7rem 9.5rem 7.5rem"
+  style:--columns-roomy="minmax(12rem, 0.9fr) minmax(10rem, 0.7fr) minmax(8rem, 0.5fr)"
 >
-  <div class="which min-w-0">
+  <div class="entry-name">
     <p
       class={["truncate text-sm font-medium", key.state !== "active" && "text-soft"]}
       title={key.preview}
@@ -56,87 +58,53 @@ const tasks = $derived<{ name: KeyTask; label: string }[]>([
       {key.description || key.preview}
     </p>
     {#if key.description}
-      <p class="truncate text-xs text-faint">{key.preview}</p>
+      <div class="entry-extras">
+        <p class="truncate text-xs text-faint @max-[6rem]/extras:hidden">{key.preview}</p>
+      </div>
     {/if}
   </div>
 
-  <div class="for flex min-w-0 flex-wrap items-center gap-1 text-sm text-soft">
-    {#if key.tags.length}
-      {#each key.tags as tag (tag)}
-        <Tag {tag} />
-      {/each}
-    {:else if key.owner}
-      <PersonButton person={key.owner} {kind} />
-    {/if}
+  <div class="entry-parts text-sm">
+    <div class="flex min-w-0 items-center gap-1 text-soft">
+      {#if key.tags.length}
+        <TagList tags={key.tags} />
+      {:else if key.owner}
+        <PersonButton person={key.owner} {kind} />
+      {/if}
+    </div>
+
+    <div class="flex shrink-0 gap-1">
+      {#each badges as badge (badge)}<Badge label={badge} />{/each}
+    </div>
+
+    <div class="entry-end">
+      {#if key.state !== "active"}
+        <Status tone="off">{STATES[key.state]}</Status>
+      {:else}
+        <p class="text-soft">
+          {#if key.expires}
+            Expires <RelativeTime timestamp={key.expires} />
+          {:else}
+            Never expires
+          {/if}
+        </p>
+      {/if}
+    </div>
   </div>
 
-  <div class="traits flex gap-1">
-    {#each badges as badge (badge)}<Badge label={badge} />{/each}
-  </div>
-
-  <div class="state text-sm">
-    {#if key.state !== "active"}
-      <Status tone="off">{STATES[key.state]}</Status>
-    {:else}
-      <p class="text-soft">
-        {#if key.expires}
-          Expires <RelativeTime timestamp={key.expires} />
-        {:else}
-          Never expires
-        {/if}
-      </p>
-    {/if}
-  </div>
-
-  <div class="menu-cell justify-self-end">
-    {#if canWrite && tasks.length}
-      <RowMenu label="Actions for {key.description || key.preview}">
-        {#each tasks as task (task.name)}
-          <li>
-            <button type="button" class="text-error" onclick={() => ontask(task.name, key)}>
-              {task.label}
-            </button>
-          </li>
-        {/each}
-      </RowMenu>
-    {/if}
-  </div>
+  {#if canWrite}
+    <div class="entry-menu w-8 pointer-coarse:w-11">
+      {#if tasks.length}
+        <RowMenu label="Actions for {key.description || key.preview}">
+          {#each tasks as task (task.name)}
+            <li>
+              <button type="button" class="text-error" onclick={() => ontask(task.name, key)}>
+                {task.label}
+              </button>
+            </li>
+          {/each}
+        </RowMenu>
+      {/if}
+    </div>
+  {/if}
 </li>
-
-<style>
-.key {
-  grid-template:
-    "which menu" auto
-    "for state" auto
-    "traits traits" auto
-    / minmax(0, 1fr) auto;
-}
-
-.which {
-  grid-area: which;
-}
-
-.for {
-  grid-area: for;
-}
-
-.traits {
-  grid-area: traits;
-}
-
-.state {
-  grid-area: state;
-}
-
-.menu-cell {
-  grid-area: menu;
-}
-
-@media (width >= 80rem) {
-  .key {
-    grid-template:
-      "which for traits state menu" auto /
-      minmax(0, 1fr) 14rem 11rem 9rem 2rem;
-  }
-}
-</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+import ListChecks from "@lucide/svelte/icons/list-checks"
 import Search from "@lucide/svelte/icons/search"
 import X from "@lucide/svelte/icons/x"
 import ViewToggle from "#lib/components/ui/ViewToggle.svelte"
@@ -15,11 +16,18 @@ import { personLabel } from "#lib/tailnet/people.ts"
 let {
   machines,
   query,
-  onchange
+  selecting,
+  selectButton = $bindable(),
+  onchange,
+  onselect
 }: {
   machines: MachineView[]
   query: MachineQuery
+  selecting: boolean
+  selectButton?: HTMLButtonElement
   onchange: (change: Partial<MachineQuery>) => void
+  /** Left out when there is nothing to do with a selection. */
+  onselect?: () => void
 } = $props()
 
 // counts follow the search, so a filter never promises more than it shows
@@ -38,9 +46,9 @@ const owner = $derived(
 )
 </script>
 
-<div class="flex flex-col gap-3 px-2 pt-2 pb-1">
-  <div class="flex flex-wrap items-center gap-2">
-    <label class="input input-sm min-w-48 flex-1 rounded-full max-sm:basis-full sm:max-w-sm">
+<div class="toolbar">
+  <div class="flex flex-wrap items-center gap-2 px-1 pt-1 pb-2">
+    <label class="input input-sm min-w-40 flex-1 rounded-full @max-[34rem]/toolbar:basis-full @min-[34rem]/toolbar:max-w-sm">
       <Search class="size-4 opacity-60" />
       <input
         value={query.q}
@@ -49,6 +57,24 @@ const owner = $derived(
         placeholder="Search"
         aria-label="Search machines"
       />
+    </label>
+
+    <label
+      class={[
+        "select select-sm w-auto rounded-full",
+        query.filter !== "all" && "border-transparent bg-accent/14! font-medium"
+      ]}
+    >
+      <select
+        aria-label="Show"
+        value={query.filter}
+        onchange={event =>
+          onchange({ filter: event.currentTarget.value as MachineQuery["filter"] })}
+      >
+        {#each filters as filter (filter.key)}
+          <option value={filter.key}>{filter.label} ({filter.count})</option>
+        {/each}
+      </select>
     </label>
 
     <label class="select select-sm w-auto rounded-full">
@@ -77,34 +103,30 @@ const owner = $derived(
       </button>
     {/if}
 
-    <span class="flex-1"></span>
-    <ViewToggle />
-  </div>
-
-  <div
-    class="flex gap-1.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap"
-    role="group"
-    aria-label="Filter machines"
-  >
-    {#each filters as filter (filter.key)}
-      <button
-        type="button"
-        aria-pressed={query.filter === filter.key}
-        onclick={() => onchange({ filter: filter.key })}
-        class={[
-          "shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors",
-          query.filter === filter.key
-            ? "bg-accent/14 font-medium text-base-content"
-            : "bg-base-200 text-soft hover:text-base-content"
-        ]}
-      >
-        {filter.label}
-        <span
-          class={["ml-1", query.filter === filter.key ? "text-soft" : "text-faint"]}
+    <div class="ml-auto flex items-center gap-2">
+      {#if onselect}
+        <button
+          bind:this={selectButton}
+          type="button"
+          class={[
+            "btn btn-sm gap-1.5 @max-[34rem]/toolbar:btn-square",
+            selecting && "border-transparent bg-accent/14 shadow-none"
+          ]}
+          aria-pressed={selecting}
+          aria-label="Select"
+          onclick={onselect}
         >
-          {filter.count}
-        </span>
-      </button>
-    {/each}
+          <ListChecks class="size-4" />
+          <span class="@max-[34rem]/toolbar:hidden">Select</span>
+        </button>
+      {/if}
+      <ViewToggle />
+    </div>
   </div>
 </div>
+
+<style>
+.toolbar {
+  container: toolbar / inline-size;
+}
+</style>

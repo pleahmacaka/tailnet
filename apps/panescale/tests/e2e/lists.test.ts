@@ -15,15 +15,30 @@ suite("lists", () => {
   flow("rows and cards keep one height, whatever is in them", async context => {
     const { page } = context
 
-    for (const path of ["/tailscale/machines", "/tailscale/users"]) {
-      await page.goto(path)
-      await page.getByText("Dave Example").first().waitFor()
-      expect({ path, heights: await heights(page) }).toEqual({
-        path,
-        heights: [64]
-      })
+    const lists = {
+      "/tailscale/machines": "Dave Example",
+      "/tailscale/users": "Dave Example",
+      "/tailscale/keys?show=all": "expired"
     }
 
+    // two lines in a narrow list, a single one in a wide one
+    for (const [width, height] of [
+      [900, 68],
+      [1280, 44]
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 })
+      for (const [path, text] of Object.entries(lists)) {
+        await page.goto(path)
+        await page.getByText(text, { exact: true }).first().waitFor()
+        expect({ path, width, heights: await heights(page) }).toEqual({
+          path,
+          width,
+          heights: [height]
+        })
+      }
+    }
+
+    await page.goto("/tailscale/users")
     await page.getByRole("button", { name: "Grid" }).click()
     await page.goto("/tailscale/machines")
     const grid = page.getByRole("button", { name: "Grid" })
@@ -60,6 +75,65 @@ suite("lists", () => {
     } finally {
       await nodes.rename(id, "db")
     }
+  })
+
+  flow("machines are ticked in a mode of its own", async ({ page }) => {
+    await page.goto("/tailscale/machines")
+    const select = page.getByRole("button", { name: "Select", exact: true })
+    const boxes = page.getByRole("checkbox")
+    await select.waitFor()
+    expect(await boxes.count()).toBe(0)
+
+    await select.click()
+    await page.getByText("alice-laptop", { exact: true }).click()
+    await page.getByText("1 selected").waitFor()
+    expect(new URL(page.url()).pathname).toBe("/tailscale/machines")
+    expect(
+      await page
+        .getByRole("checkbox", { name: "Select partner-api" })
+        .isEnabled()
+    ).toBe(false)
+
+    // Escape closes what is on top first
+    await page.getByRole("button", { name: "Add tags" }).click()
+    const dialog = page.getByRole("dialog")
+    await dialog.waitFor()
+    await page.keyboard.press("Escape")
+    await dialog.waitFor({ state: "hidden" })
+    await page.getByText("1 selected").waitFor()
+
+    await page.keyboard.press("Escape")
+    await boxes.first().waitFor({ state: "detached" })
+
+    await select.click()
+    await page.getByText("0 selected").waitFor()
+    await page.getByRole("button", { name: /^Select all/ }).click()
+    await page.getByRole("button", { name: "Select none" }).waitFor()
+    await page.getByRole("button", { name: "Done" }).click()
+    expect(await boxes.count()).toBe(0)
+  })
+
+  flow(
+    "a viewer has nothing to select for",
+    async ({ page }) => {
+      await page.goto("/tailscale/machines")
+      await page.getByText("alice-laptop", { exact: true }).waitFor()
+      expect(await page.getByRole("button", { name: "Select" }).count()).toBe(0)
+    },
+    { as: "viewer" }
+  )
+
+  flow("the filter is kept in the address", async ({ page }) => {
+    await page.goto("/tailscale/machines")
+    const filter = page.getByRole("combobox", { name: "Show" })
+    await filter.selectOption({ value: "offline" })
+    await page.waitForURL(/filter=offline/)
+    await page.getByText("alice-laptop").waitFor({ state: "detached" })
+
+    await page.reload()
+    await page.getByText("old-nas", { exact: true }).waitFor()
+    expect(await filter.inputValue()).toBe("offline")
+    expect(await page.getByText("alice-laptop").count()).toBe(0)
   })
 
   flow("a name opens the card of its owner", async ({ page }) => {
