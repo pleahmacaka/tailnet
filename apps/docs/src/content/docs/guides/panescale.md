@@ -47,10 +47,26 @@ one you are looking at: `/headscale/machines` or `/tailscale/machines`. So do th
 sidebar, the color of the page and the header, which also shows whether the
 server answers and accepts the key.
 
+## Getting around
+
+| Press | To |
+| --- | --- |
+| `Ctrl K` | Search pages, machines and people on every control plane |
+| `Ctrl ,` | Open the settings of the one on screen |
+
+On a Mac both work with `⌘`. Neither does anything while a dialog is open.
+
+Machines and users can be shown as a list or as a grid. PaneScale remembers the
+choice in the browser.
+
+People go by their name. Press it anywhere to see their login, role and machines,
+and what you can do with their account.
+
 ## Pages
 
 | Page | On both | Only on Headscale | Only on Tailscale |
 | --- | --- | --- | --- |
+| **Overview** | Who and what is connected, what waits for you, what happened lately | When the API key PaneScale uses runs out | People waiting to be let in |
 | **Machines** | Search and filter, rename, tag, approve routes and exit nodes, turn key expiry on or off, expire, delete. Tag, expire, delete and approve routes for several at once | Register a waiting login, approve or turn down an SSH check, expire a key on a set date | Approve a machine, see which clients are out of date |
 | **Users** | The list with their machines | Create, rename, delete | Approve, suspend, restore, change the role, delete |
 | **Keys** | Create and revoke auth keys, with the command to join | Delete a key, manage Headscale's API keys | A description for each key |
@@ -60,6 +76,11 @@ server answers and accepts the key.
 
 A few things to know:
 
+- **Recent activity** is worked out from the dates the server keeps: when a
+  machine joined or went offline, when a key or a user was made, when the policy
+  changed. PaneScale stores no history, so a rename or a deletion is not there.
+- **Whatever cuts someone off asks first**: deleting, expiring, suspending,
+  revoking, and turning off a route or an exit node that is in use.
 - **Machines that need attention** say why: routes or the machine itself waiting
   for approval, a key that has expired or is about to, and on Tailscale an
   outdated client.
