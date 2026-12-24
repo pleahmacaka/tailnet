@@ -5,7 +5,7 @@ let {
   busy,
   reason = "",
   label,
-  standalone = false,
+  form,
   ondiscard
 }: {
   dirty: boolean
@@ -14,8 +14,8 @@ let {
   busy: boolean
   reason?: string
   label: string
-  /** It covers several panels, so it is one itself instead of part of one. */
-  standalone?: boolean
+  /** The form it saves when it is a panel of its own, below several others. */
+  form?: string
   ondiscard: () => void
 } = $props()
 </script>
@@ -25,7 +25,9 @@ let {
 <div
   class={[
     "flex flex-wrap items-center justify-end gap-3",
-    standalone && "panel sticky bottom-2.5 z-10 px-5 py-3.5 shadow-lg ring ring-base-300"
+    form
+      ? "panel sticky bottom-2.5 z-10 px-5 py-3.5 shadow-lg ring ring-base-300"
+      : "mt-2.5"
   ]}
 >
   <p class="min-w-0 flex-1 basis-56 text-sm">
@@ -44,7 +46,7 @@ let {
       Discard
     </button>
   {/if}
-  <button class="btn btn-primary btn-sm" disabled={busy || !dirty || stale}>
+  <button {form} class="btn btn-primary btn-sm" disabled={busy || !dirty || stale}>
     {label}
   </button>
 </div>

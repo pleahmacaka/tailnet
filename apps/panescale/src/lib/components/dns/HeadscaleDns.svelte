@@ -56,52 +56,51 @@ const saving = new Submission({
   draft={settings}
   locked={settingsLock}
   {restart}
-  standalone
+  cards
 >
   <DnsFields bind:dns={settings.value} disabled={settingsLock !== null} />
+
+  {#snippet beside()}
+    <Section title="Extra records" hint={records.file ?? ""}>
+      {#if records.locked && canWrite && records.locked !== locked}
+        <p class="text-sm break-words text-soft">{records.locked}</p>
+      {/if}
+      {#if records.file}
+        <form
+          method="POST"
+          action="?/records"
+          class="flex flex-col gap-1.5"
+          {@attach saving.attach}
+        >
+          <input type="hidden" name="base" value={JSON.stringify(names.base)} />
+          <input
+            type="hidden"
+            name="draft"
+            value={JSON.stringify({ records: names.value })}
+          />
+          <RecordFields bind:records={names.value} disabled={recordsLock !== null} />
+          {#if recordsLock === null}
+            <SaveBar
+              dirty={names.dirty}
+              stale={names.stale}
+              busy={saving.busy}
+              reason={saving.reason}
+              label="Save records"
+              ondiscard={() => names.reset()}
+            />
+          {/if}
+        </form>
+      {:else}
+        <ConfigForm
+          section="records"
+          draft={names}
+          payload={{ records: names.value }}
+          locked={recordsLock}
+          {restart}
+        >
+          <RecordFields bind:records={names.value} disabled={recordsLock !== null} />
+        </ConfigForm>
+      {/if}
+    </Section>
+  {/snippet}
 </ConfigForm>
-
-{#snippet recordFields()}
-  <Section
-    title="Extra records"
-    hint={records.file ?? ""}
-  >
-    {#if records.locked && canWrite && records.locked !== locked}
-      <p class="text-sm break-words text-soft">{records.locked}</p>
-    {/if}
-    <RecordFields bind:records={names.value} disabled={recordsLock !== null} />
-    {#if records.file && recordsLock === null}
-      <SaveBar
-        dirty={names.dirty}
-        stale={names.stale}
-        busy={saving.busy}
-        reason={saving.reason}
-        label="Save records"
-        ondiscard={() => names.reset()}
-      />
-    {/if}
-  </Section>
-{/snippet}
-
-{#if records.file}
-  <form method="POST" action="?/records" {@attach saving.attach}>
-    <input type="hidden" name="base" value={JSON.stringify(names.base)} />
-    <input
-      type="hidden"
-      name="draft"
-      value={JSON.stringify({ records: names.value })}
-    />
-    {@render recordFields()}
-  </form>
-{:else}
-  <ConfigForm
-    section="records"
-    draft={names}
-    payload={{ records: names.value }}
-    locked={recordsLock}
-    {restart}
-    standalone
-  >
-    {@render recordFields()}
-  </ConfigForm>
-{/if}

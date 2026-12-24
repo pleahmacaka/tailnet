@@ -118,6 +118,7 @@ function submit(event: SubmitEvent) {
       <ListField
         bind:values={sources}
         label="From"
+        nested
         hint="* is everyone"
         entry="source"
         placeholder="group:admin"
@@ -126,6 +127,7 @@ function submit(event: SubmitEvent) {
       <ListField
         bind:values={destinations}
         label="To"
+        nested
         entry="destination"
         placeholder="tag:server"
         suggestions={everything}

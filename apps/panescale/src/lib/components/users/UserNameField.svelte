@@ -13,6 +13,6 @@ let { value = "" }: { value?: string } = $props()
     title="Letters, digits, dots, dashes and underscores, starting with a letter"
     autocomplete="off"
     spellcheck="false"
-    class="input w-full"
+    class="input input-sm w-full"
   />
 </label>

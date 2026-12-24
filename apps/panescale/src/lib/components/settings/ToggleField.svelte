@@ -1,4 +1,6 @@
 <script lang="ts">
+import SettingRow from "./SettingRow.svelte"
+
 let {
   checked = $bindable(),
   label,
@@ -10,19 +12,17 @@ let {
   hint?: string
   disabled?: boolean
 } = $props()
+
+const id = $props.id()
 </script>
 
-<label class="tile flex items-center justify-between gap-4 px-4 py-3">
-  <span class="min-w-0">
-    <span class="block text-sm font-medium">{label}</span>
-    {#if hint}
-      <span class="block text-sm text-faint">{hint}</span>
-    {/if}
-  </span>
+<SettingRow {id} {label} {hint}>
   <input
     type="checkbox"
     bind:checked
     {disabled}
     class="toggle toggle-accent shrink-0"
+    aria-labelledby="{id}-label"
+    aria-describedby={hint ? `${id}-hint` : undefined}
   />
-</label>
+</SettingRow>

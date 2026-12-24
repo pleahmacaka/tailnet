@@ -23,7 +23,7 @@ const extras = [
     id="add-user"
     method="POST"
     action="?/create"
-    class="flex flex-col gap-4"
+    class="grid gap-4 sm:grid-cols-2"
     {@attach saving.attach}
   >
     <UserNameField />
@@ -34,11 +34,11 @@ const extras = [
           name={field.name}
           type={field.type}
           placeholder="Optional"
-          class="input w-full"
+          class="input input-sm w-full"
         />
       </label>
     {/each}
-    <p class="text-sm text-soft">
+    <p class="text-sm text-soft sm:col-span-2">
       Only the name can change later.
     </p>
   </form>

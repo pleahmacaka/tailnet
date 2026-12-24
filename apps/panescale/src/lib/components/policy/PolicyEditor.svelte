@@ -51,8 +51,8 @@ function mount(parent: HTMLElement) {
   {/if}
 </div>
 {#if !readOnly}
-  <p {id} class="leave px-4 pt-3 pb-1 text-xs text-faint">
-    Escape, then Tab leaves the editor
+  <p {id} class="bg-base-200 px-4 py-2 text-xs text-faint">
+    <span class="leave">Escape, then Tab leaves the editor</span>
   </p>
 {/if}
 
@@ -62,8 +62,8 @@ function mount(parent: HTMLElement) {
   max-height: max(70vh, 20rem);
 }
 
-/* only of use to someone who is in there, but it keeps its place */
-.policy-editor:not(:focus-within) + .leave {
+/* only of use to someone who is in there, but its line stays */
+.policy-editor:not(:focus-within) + p .leave {
   visibility: hidden;
 }
 

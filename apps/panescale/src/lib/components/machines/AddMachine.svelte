@@ -37,7 +37,7 @@ const ways = [
 <Dialog {open} {onclose} title="Add a machine" size="lg">
   {#if open}
     {#if kind === "headscale"}
-      <div role="tablist" class="tabs tabs-border -mt-3" aria-label="How it joins">
+      <div role="tablist" class="tabs tabs-border -mt-3 -ml-3" aria-label="How it joins">
         {#each ways as option (option.key)}
           <button
             type="button"
