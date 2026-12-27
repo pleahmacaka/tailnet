@@ -6,7 +6,7 @@
 #   docker run -p 4270:4270 -e PANESCALE_PASSWORD=... -e ORIGIN=http://localhost:4270 \
 #     -e HEADSCALE_URL=... -e HEADSCALE_API_KEY=... panescale
 
-FROM oven/bun:1.4.5-slim AS build
+FROM oven/bun:1.5.0-slim AS build
 WORKDIR /src
 
 COPY . .
@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
   bun install --frozen-lockfile --filter panescale
 RUN bun run --filter panescale build
 
-FROM oven/bun:1.4.5-slim
+FROM oven/bun:1.5.0-slim
 WORKDIR /app
 
 # everything PaneScale needs is bundled into this one directory
