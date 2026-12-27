@@ -58,14 +58,14 @@
     },
     "packages/core": {
       "name": "@tailnet/core",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "devDependencies": {
         "@types/bun": "^1.5.0",
       },
     },
     "packages/headscale": {
       "name": "@tailnet/headscale",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "dependencies": {
         "@tailnet/core": "workspace:*",
       },
@@ -75,14 +75,14 @@
     },
     "packages/tailcat": {
       "name": "@tailnet/tailcat",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "devDependencies": {
         "@types/bun": "^1.5.0",
       },
     },
     "packages/tailscale": {
       "name": "@tailnet/tailscale",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "dependencies": {
         "@tailnet/core": "workspace:*",
       },
@@ -92,7 +92,7 @@
     },
     "packages/tailscaled": {
       "name": "@tailnet/tailscaled",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "devDependencies": {
         "@types/bun": "^1.5.0",
       },

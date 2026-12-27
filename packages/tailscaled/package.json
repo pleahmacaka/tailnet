@@ -1,6 +1,6 @@
 {
   "name": "@tailnet/tailscaled",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "LocalAPI client for the tailscaled daemon running on this machine",
   "license": "MIT",
   "type": "module",
