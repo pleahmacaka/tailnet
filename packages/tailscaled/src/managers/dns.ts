@@ -5,14 +5,26 @@ import type { DNSOSConfig, DNSQueryResponse } from "../types"
 export class DnsManager {
   constructor(private readonly transport: Transport) {}
 
-  /** Resolves a name through the daemon's resolver. */
-  query(name: string, type = "A"): Promise<DNSQueryResponse> {
-    return this.transport.json<DNSQueryResponse>(
+  /**
+   * Resolves a name through the daemon's resolver.
+   *
+   * The answer comes undecoded. Turn it into a DNS message with
+   * `Buffer.from(answer.bytes, "base64")`.
+   */
+  async query(name: string, type = "A"): Promise<DNSQueryResponse> {
+    const answer = await this.transport.json<DNSQueryResponse>(
       `dns-query?${new URLSearchParams({ name, type })}`
     )
+
+    return { ...answer, resolvers: answer.resolvers ?? [] }
   }
 
-  /** Returns the DNS configuration the daemon pushed to the operating system. */
+  /**
+   * Returns the DNS configuration this machine would have without Tailscale.
+   *
+   * Not every platform can tell, and a daemon in userspace networking never
+   * can. Those answer with a `LocalApiError`.
+   */
   osConfig(): Promise<DNSOSConfig> {
     return this.transport.json<DNSOSConfig>("dns-osconfig")
   }

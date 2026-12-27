@@ -1,3 +1,4 @@
+import { AccessDeniedError } from "../errors"
 import { jsonInit, type Transport } from "../transport"
 import type { LoginProfile, ProfileStatus } from "../types"
 
@@ -5,17 +6,32 @@ import type { LoginProfile, ProfileStatus } from "../types"
 export class ProfileManager {
   constructor(private readonly transport: Transport) {}
 
-  /** Lists every profile saved on this machine. */
-  fetch(): Promise<LoginProfile[]> {
-    return this.transport.json<LoginProfile[]>("profiles/")
+  /**
+   * Lists every profile saved on this machine.
+   *
+   * Even reading them takes the right to change the daemon, which is root or
+   * the user named in `tailscale set --operator`. Anyone else gets an
+   * {@link AccessDeniedError}.
+   */
+  async fetch(): Promise<LoginProfile[]> {
+    return (await this.transport.json<LoginProfile[] | null>("profiles/")) ?? []
   }
 
-  /** Returns the active profile, or `null` when nothing is logged in. */
+  /**
+   * Returns the active profile, or `null` when nothing is logged in or this
+   * user may not see it.
+   */
   async current(): Promise<LoginProfile | null> {
     try {
-      return await this.transport.json<LoginProfile>("profiles/current")
-    } catch {
-      return null
+      const profile =
+        await this.transport.json<LoginProfile>("profiles/current")
+
+      // a profile nobody logged in to yet is there, but blank
+      return profile.id ? profile : null
+    } catch (error) {
+      if (error instanceof AccessDeniedError) return null
+
+      throw error
     }
   }
 
@@ -23,7 +39,7 @@ export class ProfileManager {
   async status(): Promise<ProfileStatus> {
     const [current, profiles] = await Promise.all([
       this.current(),
-      this.fetch().catch(() => [])
+      this.fetch()
     ])
 
     return { current, profiles }

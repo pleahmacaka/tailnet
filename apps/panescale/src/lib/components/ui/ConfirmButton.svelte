@@ -1,6 +1,5 @@
 <script lang="ts">
-import { enhance } from "$app/forms"
-import Dialog from "./Dialog.svelte"
+import ConfirmDialog from "./ConfirmDialog.svelte"
 
 let {
   action,
@@ -32,34 +31,19 @@ let open = $state(false)
 {:else}
   <button
     type="button"
-    class="btn btn-outline btn-error btn-sm"
+    class="btn btn-soft btn-error btn-sm"
     onclick={() => (open = true)}
   >
     {label}
   </button>
 {/if}
 
-<Dialog {open} onclose={() => (open = false)} title={label} tone="breaking" description={consequence}>
-  <p class="text-sm text-base-content/70">
-    This cannot be undone from here.
-  </p>
-
-  {#snippet footer()}
-    <button type="button" class="btn btn-ghost btn-sm" onclick={() => (open = false)}>
-      Cancel
-    </button>
-    <form
-      method="POST"
-      {action}
-      use:enhance={() => async ({ update }) => {
-        open = false
-        await update()
-      }}
-    >
-      {#each Object.entries(fields) as [name, value] (name)}
-        <input type="hidden" {name} {value} />
-      {/each}
-      <button class="btn btn-error btn-sm">{confirmLabel}</button>
-    </form>
-  {/snippet}
-</Dialog>
+<ConfirmDialog
+  {open}
+  onclose={() => (open = false)}
+  title={label}
+  {action}
+  {consequence}
+  {confirmLabel}
+  {fields}
+/>

@@ -49,7 +49,7 @@ describe("tailscale policy", () => {
 describe("tailscale keys", () => {
   test("fills in capabilities by fetching each listed key", async () => {
     const keys = await control({
-      "/tailnet/example.com/keys": { body: { keys: [{ id: "k1" }] } },
+      "/tailnet/example.com/keys?all=true": { body: { keys: [{ id: "k1" }] } },
       "/tailnet/example.com/keys/k1": {
         body: {
           id: "k1",
@@ -87,17 +87,9 @@ describe("tailscale keys", () => {
   })
 
   test("revokes by key id", async () => {
-    await control({ "DELETE /tailnet/example.com/keys/k9": {} }).keys.revoke({
-      id: "k9",
-      secret: null,
-      reusable: false,
-      ephemeral: false,
-      tags: [],
-      createdAt: "",
-      expires: null,
-      used: false,
-      raw: null
-    })
+    await control({
+      "DELETE /tailnet/example.com/keys/k9": {}
+    }).keys.revoke("k9")
 
     expect(calls[0]?.method).toBe("DELETE")
     expect(calls[0]?.url).toBe("/tailnet/example.com/keys/k9")

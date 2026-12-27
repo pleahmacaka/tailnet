@@ -42,15 +42,37 @@ against it runs on either. Every method that changes something carries a
 risk line in its TSDoc, `write` or `breaking`, shown on hover. No line means
 it only reads.
 
-`apps/panescale` is an admin dashboard built on the same packages, for either
-control plane.
+## PaneScale
+
+`apps/panescale` is an admin dashboard built on the same packages. It manages a
+Headscale server (0.28 or newer), a Tailscale tailnet, or both side by side, and
+the Tailscale daemon of the machine it runs on.
+
+- Machines, users, auth keys, routes, tags and key expiry
+- The access control policy, checked and compared before it is saved
+- DNS and server settings, on Headscale through its config file
+- Sign-in with a password or OpenID Connect, a view-only role and an audit log
+
+```bash
+docker build -f apps/panescale/Dockerfile -t panescale .
+docker run -p 127.0.0.1:4270:4270 -e ORIGIN=http://localhost:4270 \
+  -e PANESCALE_PASSWORD="a long password" \
+  -e HEADSCALE_URL=https://headscale.example.com -e HEADSCALE_API_KEY=... \
+  panescale
+```
+
+There is also a NixOS module in this flake. The documentation covers both under
+Guides: `apps/docs/src/content/docs/guides/panescale-deployment.md`.
 
 ## Develop
 
 ```bash
 nix develop
-tailnet up
-bun run dev
+tailnet up            # a local Headscale and tailscaled
+bun run dev           # PaneScale on http://127.0.0.1:4270
+bun run test          # unit and live tests
+bun run e2e           # PaneScale in a browser
+bun run docs          # the documentation
 ```
 
 ## License

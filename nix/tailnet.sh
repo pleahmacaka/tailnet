@@ -1,6 +1,11 @@
 set -euo pipefail
 
-CONTROL_URL="http://127.0.0.1:8080"
+HEADSCALE_PORT="${TAILNET_HEADSCALE_PORT:-8080}"
+METRICS_PORT="${TAILNET_METRICS_PORT:-9090}"
+GRPC_PORT="${TAILNET_GRPC_PORT:-50443}"
+STUN_PORT="${TAILNET_STUN_PORT:-3478}"
+SOCKS_PORT="${TAILNET_SOCKS_PORT:-1055}"
+CONTROL_URL="http://127.0.0.1:$HEADSCALE_PORT"
 # unix sockets cannot be created on /mnt drvfs paths, so state never lives in the repo
 DEV_DIR="${TAILSCALE_TS_DEV_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/tailscale.ts}"
 SOCKET="$DEV_DIR/tailscaled.sock"
@@ -41,11 +46,23 @@ wait_for() {
   return 1
 }
 
+# only the ports are rewritten, so settings changed from the dashboard survive
+set_ports() {
+  sed -i \
+    -e "s|^server_url:.*|server_url: $CONTROL_URL|" \
+    -e "s|^listen_addr:.*|listen_addr: 127.0.0.1:$HEADSCALE_PORT|" \
+    -e "s|^metrics_listen_addr:.*|metrics_listen_addr: 127.0.0.1:$METRICS_PORT|" \
+    -e "s|^grpc_listen_addr:.*|grpc_listen_addr: 127.0.0.1:$GRPC_PORT|" \
+    -e "s|^\( *\)stun_listen_addr:.*|\1stun_listen_addr: 127.0.0.1:$STUN_PORT|" \
+    "$HS_DIR/config.yaml"
+}
+
 start_headscale() {
   running "$HS_PID" && return 0
 
   mkdir -p "$HS_DIR"
   [ -f "$HS_DIR/config.yaml" ] || install -m 644 "@headscaleConfig@" "$HS_DIR/config.yaml"
+  set_ports
 
   cd "$HS_DIR"
   setsid headscale --config config.yaml serve >"$HS_LOG" 2>&1 </dev/null &
@@ -64,7 +81,7 @@ start_tailscaled() {
     --socket="$SOCKET" \
     --statedir="$TS_DIR" \
     --port=0 \
-    --socks5-server=127.0.0.1:1055 \
+    --socks5-server="127.0.0.1:$SOCKS_PORT" \
     >"$TS_LOG" 2>&1 </dev/null &
   echo $! >"$TS_PID"
 
@@ -79,6 +96,7 @@ join() {
   key=$(hs preauthkeys create --user "$user" --reusable --expiration 24h --output json | jq -r '.key // .')
 
   ts up \
+    --force-reauth \
     --login-server "$CONTROL_URL" \
     --authkey "$key" \
     --hostname dev-node \
@@ -86,8 +104,14 @@ join() {
     --accept-routes=false
 }
 
+api_key_works() {
+  [ -s "$API_KEY_FILE" ] &&
+    curl -fsS -o /dev/null -H "Authorization: Bearer $(cat "$API_KEY_FILE")" "$CONTROL_URL/api/v1/user" 2>/dev/null
+}
+
 issue_api_key() {
-  [ -s "$API_KEY_FILE" ] && return 0
+  # the key lasts a day, the state directory much longer
+  api_key_works && return 0
 
   hs apikeys create --expiration 24h 2>/dev/null | tail -1 > "$API_KEY_FILE"
   chmod 600 "$API_KEY_FILE"
@@ -95,6 +119,12 @@ issue_api_key() {
 
 backend_state() {
   ts status --json 2>/dev/null | jq -r '.BackendState // "Unknown"'
+}
+
+# the port may have changed since the node joined
+joined() {
+  [ "$(backend_state)" = "Running" ] &&
+    [ "$(ts debug prefs | jq -r .ControlURL)" = "$CONTROL_URL" ]
 }
 
 stop() {
@@ -114,7 +144,7 @@ up)
   start_headscale
   start_tailscaled
   issue_api_key
-  [ "$(backend_state)" = "Running" ] || join
+  joined || join
 
   echo "tailnet up"
   echo "  control  $CONTROL_URL"
@@ -125,7 +155,10 @@ up)
 env)
   echo "export TAILSCALE_LOCALAPI_SOCKET=$SOCKET"
   echo "export HEADSCALE_URL=$CONTROL_URL"
-  [ -s "$API_KEY_FILE" ] && echo "export HEADSCALE_API_KEY=$(cat "$API_KEY_FILE")"
+  echo "export HEADSCALE_CONFIG_PATH=$HS_DIR/config.yaml"
+  if [ -s "$API_KEY_FILE" ]; then
+    echo "export HEADSCALE_API_KEY=$(cat "$API_KEY_FILE")"
+  fi
   ;;
 status)
   running "$HS_PID" && echo "headscale  running" || echo "headscale  stopped"

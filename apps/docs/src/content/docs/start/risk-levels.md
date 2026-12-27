@@ -53,26 +53,35 @@ rg 'Risk: \*\*breaking\*\*' node_modules/@tailnet/headscale/src
 
 ## Test tiers
 
-`@tailnet/core` and `@tailnet/tailscale` have unit tests only.
-`@tailnet/headscale` and `@tailnet/tailscaled` split their tests into three
-tiers:
-
 | Tier | Runs when |
 | --- | --- |
 | `tests/unit` | Always. No server needed. |
-| `tests/live` | A control plane or daemon is reachable. Daemon writes also need `TAILSCALE_TEST_WRITE=1`. |
+| `tests/live` | What it needs is there: a control plane or daemon that answers, or the binaries to start one. |
 | `tests/breaking` | `bun run test:breaking`, and the matching flag is set. |
 
-```bash
-bun run test                                            # unit and live
+`bun run test` runs the unit and live tests of every package.
 
+- `@tailnet/core` has unit tests only.
+- `@tailnet/tailscale` has unit tests only, most of them against its
+  [mock server](../../reference/tailscale/#mock-server).
+- `@tailnet/headscale` tests machines and policies on servers of its own, if
+  `headscale` and `tailscaled` are on `PATH`. Users, auth keys and API keys are
+  tested on the server in `HEADSCALE_URL`, when it answers and accepts
+  `HEADSCALE_API_KEY`. These tests **create and delete** their own there, for users
+  named `probe-` and a number.
+- `@tailnet/tailscaled` makes its changes on a daemon of its own, if `tailscaled`
+  is on `PATH`. It only reads from yours, unless `TAILSCALE_TEST_WRITE=1` is set.
+- `@tailnet/tailcat` runs the real CLI with a relay of its own, if `tailcat` is on
+  `PATH`.
+
+The breaking tier acts on your own server and daemon. It gives nodes the addresses
+they lack, writes the server's policy back to itself, and logs the daemon out:
+
+```bash
 export HEADSCALE_TEST_BREAKING=1                        # @tailnet/headscale
 export TAILSCALE_TEST_WRITE=1 TAILSCALE_TEST_BREAKING=1 # @tailnet/tailscaled
 bun run test:breaking
 ```
 
-The `TAILSCALE_TEST_*` flags apply to `@tailnet/tailscaled`.
-`@tailnet/tailscale` has no live tier.
-
-Point the live tiers at a [local test tailnet](../../guides/local-tailnet/)
-before enabling the breaking tier.
+Point both at a [local test tailnet](../../guides/local-tailnet/) before you
+enable it.

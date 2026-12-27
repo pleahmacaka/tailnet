@@ -11,6 +11,17 @@ describe("masked prefs", () => {
     })
   })
 
+  test("says which part of the update settings is meant", () => {
+    expect(toMaskedPrefs({ autoUpdate: { check: false } })).toEqual({
+      AutoUpdate: { check: false },
+      AutoUpdateSet: { CheckSet: true, ApplySet: false }
+    })
+  })
+
+  test("does not clear a field that is undefined", () => {
+    expect(toMaskedPrefs({ hostname: undefined })).toEqual({})
+  })
+
   test("stays empty for an empty patch", () => {
     expect(toMaskedPrefs({})).toEqual({})
   })

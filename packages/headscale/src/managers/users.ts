@@ -17,17 +17,26 @@ export class HeadscaleUserOps implements UserOps {
     const { users } = await this.http.json<{ users: HeadscaleUser[] }>(
       `/user?id=${encodeURIComponent(id)}`
     )
+    // the server treats an id of 0 as no filter and returns everyone
+    const user = users.find(entry => entry.id === id)
 
-    return users[0] ? toTailnetUser(users[0]) : null
+    return user ? toTailnetUser(user) : null
   }
 
-  /** Resolves one user by name, or `null` when there is no such user. */
+  /**
+   * Resolves one user by name, or `null` when there is no such user.
+   *
+   * Users from an identity provider that sent no username are not found this
+   * way, although {@link HeadscaleUserOps.fetch} shows their email as `name`.
+   */
   async byName(name: string): Promise<TailnetUser | null> {
     const { users } = await this.http.json<{ users: HeadscaleUser[] }>(
       `/user?name=${encodeURIComponent(name)}`
     )
+    // likewise for an empty name
+    const user = users.find(entry => entry.name === name)
 
-    return users[0] ? toTailnetUser(users[0]) : null
+    return user ? toTailnetUser(user) : null
   }
 
   /**
@@ -65,8 +74,8 @@ export class HeadscaleUserOps implements UserOps {
   /**
    * Deletes a user.
    *
-   * The server refuses while the user still owns nodes, so move or delete
-   * those first.
+   * The server refuses while the user still owns nodes, so delete those
+   * first.
    *
    * @remarks
    * Risk: **breaking**. Irreversible, and takes the user's pre-auth keys with

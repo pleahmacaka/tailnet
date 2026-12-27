@@ -1,4 +1,21 @@
-import type { Http, PolicyDocument, PolicyOps } from "@tailnet/core"
+import {
+  type Http,
+  InvalidRequestError,
+  type PolicyCheck,
+  type PolicyDocument,
+  type PolicyOps
+} from "@tailnet/core"
+import { describeProblems, type PolicyProblems } from "../problems"
+
+/** An empty body means the policy passed; warnings alone do not fail it. */
+function toCheck(result: PolicyProblems): PolicyCheck {
+  const failed = (result.data ?? []).some(entry => entry.errors?.length)
+  const warned = (result.data ?? []).some(entry => entry.warnings?.length)
+
+  if (!result.message || (warned && !failed)) return { valid: true }
+
+  return { valid: false, message: describeProblems(result) }
+}
 
 /**
  * The tailnet policy file.
@@ -27,6 +44,24 @@ export class TailscalePolicyOps implements PolicyOps {
       policy: response.data,
       updatedAt: null,
       version: response.headers.get("etag")
+    }
+  }
+
+  async check(policy: string): Promise<PolicyCheck> {
+    try {
+      return toCheck(
+        await this.http.json<PolicyProblems>(`${this.path}/validate`, {
+          method: "POST",
+          body: policy,
+          headers: { "Content-Type": "application/hujson" }
+        })
+      )
+    } catch (error) {
+      if (error instanceof InvalidRequestError) {
+        return { valid: false, message: error.message }
+      }
+
+      throw error
     }
   }
 

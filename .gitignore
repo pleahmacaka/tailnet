@@ -44,5 +44,8 @@ dist
 build
 .astro
 
+# logs and screenshots of end-to-end runs
+apps/panescale/tests/e2e/.output
+
 # generated api reference (starlight-typedoc)
 apps/docs/src/content/docs/api

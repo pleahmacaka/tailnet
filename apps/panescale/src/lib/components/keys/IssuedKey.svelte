@@ -1,0 +1,20 @@
+<script lang="ts">
+import CopyField from "#lib/components/ui/CopyField.svelte"
+import { isLocalAddress, type JoinTarget } from "#lib/tailnet/commands.ts"
+
+let {
+  issued,
+  join
+}: { issued: { secret: string; command: string }; join: JoinTarget } = $props()
+</script>
+
+<div class="flex flex-col gap-4">
+  <p class="text-sm">This key is shown only once.</p>
+  <CopyField label="Run this on the machine" value={issued.command} wrap />
+  <CopyField label="Auth key" value={issued.secret} wrap />
+  {#if join.kind === "headscale" && isLocalAddress(join.loginServer)}
+    <p class="text-sm text-soft">
+      Other machines may need another address than {join.loginServer}.
+    </p>
+  {/if}
+</div>

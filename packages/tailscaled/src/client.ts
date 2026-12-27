@@ -1,11 +1,13 @@
+import { AccessDeniedError, LocalApiError, PeerNotFoundError } from "./errors"
 import { DnsManager } from "./managers/dns"
 import { MetricsManager } from "./managers/metrics"
-import { PrefsManager } from "./managers/prefs"
+import { mergePrefs, PrefsManager } from "./managers/prefs"
 import { ProfileManager } from "./managers/profiles"
 import { jsonInit, Transport } from "./transport"
 import type {
   ClientOptions,
   DERPMap,
+  PeerStatus,
   PingResult,
   PingType,
   ReloadConfigResult,
@@ -13,6 +15,16 @@ import type {
   Status,
   Whois
 } from "./types"
+
+/** Go sends an empty list as `null`. */
+function withLists(peer: PeerStatus): PeerStatus {
+  return {
+    ...peer,
+    tailscaleIps: peer.tailscaleIps ?? [],
+    addrs: peer.addrs ?? [],
+    peerApiUrl: peer.peerApiUrl ?? []
+  }
+}
 
 /**
  * A connection to the tailscaled daemon running on this machine.
@@ -57,23 +69,77 @@ export class Tailscaled {
    * @param peers - Set to `false` to skip the peer list, which is much faster
    * on a large tailnet.
    */
-  status(peers = true): Promise<Status> {
-    return this.transport.json<Status>(peers ? "status" : "status?peers=false")
+  async status(peers = true): Promise<Status> {
+    const status = await this.transport.json<Status>(
+      peers ? "status" : "status?peers=false"
+    )
+
+    return {
+      ...status,
+      tailscaleIps: status.tailscaleIps ?? [],
+      health: status.health ?? [],
+      certDomains: status.certDomains ?? [],
+      self: withLists(status.self),
+      peer: Object.fromEntries(
+        Object.entries(status.peer ?? {}).map(([key, peer]) => [
+          key,
+          withLists(peer)
+        ])
+      ),
+      user: status.user ?? {}
+    }
   }
 
-  /** Resolves which node and user own a tailnet address. */
+  /**
+   * Resolves which node and user own a tailnet address, and what that node
+   * reports about its system in `node.hostinfo`.
+   *
+   * @param addr - An IP, an `ip:port`, or a node key like `nodekey:1234...`.
+   * @throws {@link PeerNotFoundError} when nothing in the tailnet has it.
+   *
+   * @example
+   * ```typescript
+   * const { node } = await client.whois("100.64.0.1")
+   *
+   * console.log(node.hostinfo.os, node.hostinfo.ipnVersion)
+   * ```
+   */
   async whois(addr: string): Promise<Whois> {
     if (!addr) throw new Error("whois requires an address")
 
-    return this.transport.json<Whois>(`whois?addr=${encodeURIComponent(addr)}`)
+    try {
+      const whois = await this.transport.json<Whois>(
+        `whois?addr=${encodeURIComponent(addr)}`
+      )
+
+      return {
+        ...whois,
+        node: { ...whois.node, hostinfo: whois.node.hostinfo ?? {} }
+      }
+    } catch (error) {
+      if (error instanceof LocalApiError && error.status === 404) {
+        throw new PeerNotFoundError(`Nothing in the tailnet has ${addr}`)
+      }
+
+      throw error
+    }
   }
 
-  /** Returns the DERP relay map the daemon is currently using. */
-  derpMap(): Promise<DERPMap> {
-    return this.transport.json<DERPMap>("derpmap")
+  /** Returns the DERP relay map in use, or `null` before the first login. */
+  derpMap(): Promise<DERPMap | null> {
+    return this.transport.json<DERPMap | null>("derpmap")
   }
 
-  /** Probes a peer and reports how the packets got there. */
+  /**
+   * Probes a peer and reports how the packets got there.
+   *
+   * This sends one packet once. The first to a peer can get lost while a path
+   * is set up, and then this waits until the `timeout` option runs out, so give
+   * it a short one and ask again. A result with `err` set means the daemon could
+   * not even try.
+   *
+   * @param size - Bytes to pad the packet to. Only for `disco`.
+   */
   ping(
     ip: string,
     type: PingType = "disco",
@@ -95,14 +161,16 @@ export class Tailscaled {
     return this.transport.json<{ useSoMark: boolean }>("check-so-mark-in-use")
   }
 
-  /** Returns `true` when a daemon answers on the socket. */
+  /** Returns `true` when a daemon answers, even if it only refuses. */
   async isRunning(): Promise<boolean> {
     try {
       await this.status(false)
 
       return true
-    } catch {
-      return false
+    } catch (error) {
+      return (
+        error instanceof AccessDeniedError || error instanceof LocalApiError
+      )
     }
   }
 
@@ -123,23 +191,59 @@ export class Tailscaled {
   /**
    * Brings the backend up, optionally with an auth key and a prefs patch.
    *
+   * An auth key logs in at once, unless this machine is logged in already.
+   * It only connects while `wantRunning` is on, which it is not on a machine
+   * that never logged in.
+   *
    * @remarks
    * Risk: **write**. Connects this machine to a tailnet.
+   *
+   * @example
+   * ```typescript
+   * await client.start({
+   *   authKey,
+   *   updatePrefs: { controlUrl: "https://headscale.example.com", wantRunning: true }
+   * })
+   * ```
    */
-  start(options: StartOptions = {}): Promise<void> {
-    return this.transport.send("start", jsonInit("POST", options))
+  async start(options: StartOptions = {}): Promise<void> {
+    const { authKey, updatePrefs } = options
+
+    await this.transport.send(
+      "start",
+      jsonInit("POST", {
+        authKey,
+        // the daemon takes these as all of its prefs, and resets the rest
+        updatePrefs:
+          updatePrefs && mergePrefs(await this.prefs.fetch(), updatePrefs)
+      })
+    )
+
+    // the daemon only keeps the auth key for when somebody asks for a login
+    if (authKey && !(await this.status(false)).haveNodeKey) await this.login()
   }
 
   /**
    * Reloads the daemon's config file.
    *
+   * `reloaded` is `false` without an `err` when the daemon was started without
+   * a config file.
+   *
    * @remarks
    * Risk: **write**. Applies whatever is on disk right now.
    */
-  reloadConfig(): Promise<ReloadConfigResult> {
-    return this.transport.json<ReloadConfigResult>(
+  async reloadConfig(): Promise<ReloadConfigResult> {
+    const result = await this.transport.json<ReloadConfigResult | null>(
       "reload-config",
       jsonInit("POST")
+    )
+
+    // a config that does not load gets an empty answer, without the reason
+    return (
+      result ?? {
+        reloaded: false,
+        err: "The daemon could not load its config file. Its log says why."
+      }
     )
   }
 
@@ -159,8 +263,8 @@ export class Tailscaled {
    * Clears stored credentials entirely.
    *
    * @remarks
-   * Risk: **breaking**. Unlike {@link Tailscaled.logout}, the saved profile is
-   * also dropped, so the next login starts from scratch.
+   * Risk: **breaking**. Unlike {@link Tailscaled.logout}, this also drops every
+   * saved profile and resets the prefs, so the next login starts from scratch.
    */
   resetAuth(): Promise<void> {
     return this.transport.send("reset-auth", jsonInit("POST"))
@@ -168,6 +272,9 @@ export class Tailscaled {
 
   /**
    * Stops the daemon.
+   *
+   * Refused with {@link AccessDeniedError} unless this machine's system policy
+   * sets `AllowTailscaledRestart`.
    *
    * @remarks
    * Risk: **breaking**. Nothing in this library can start it again; whatever

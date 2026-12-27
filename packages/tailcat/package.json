@@ -22,7 +22,7 @@
     "test": "bun test tests/unit tests/live"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.0"
+    "@types/bun": "^1.5.0"
   },
   "repository": {
     "type": "git",

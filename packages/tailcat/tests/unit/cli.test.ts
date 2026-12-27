@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { firstLine, goDurationToMs, parsePong, rootArgs } from "../../src/cli"
+import { TailcatExitError } from "../../src/errors"
 
 describe("go durations", () => {
   test.each([
@@ -52,18 +53,35 @@ describe("root flags", () => {
 })
 
 describe("firstLine", () => {
-  test("splits off the first line and keeps the rest readable", async () => {
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode('{"a":1}\nhel'))
-        controller.enqueue(new TextEncoder().encode("lo\n"))
-        controller.close()
-      }
-    })
+  const streamOf = (...chunks: string[]) =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of chunks) {
+            controller.enqueue(new TextEncoder().encode(chunk))
+          }
+          controller.close()
+        }
+      })
+    ).body as ReadableStream<Uint8Array>
 
-    const { line, rest } = await firstLine(stream)
-
-    expect(line).toBe('{"a":1}')
-    expect(await new Response(rest).text()).toBe("hello\n")
+  test("puts a line together that comes in pieces", async () => {
+    expect(await firstLine(streamOf('{"a"', ":1}\nhel", "lo\n"))).toBe(
+      '{"a":1}'
+    )
   })
+
+  test("takes what there is when the stream ends", async () => {
+    expect(await firstLine(streamOf("no newline"))).toBe("no newline")
+  })
+})
+
+test("an error is the last thing the CLI says, not its whole usage text", () => {
+  const stderr =
+    "USAGE\n  tailcat ping\n\n2026/12/23 16:36:01 ping: context deadline exceeded\n"
+  const error = new TailcatExitError(1, stderr)
+
+  expect(error.message).toBe("ping: context deadline exceeded")
+  expect(error.stderr).toBe(stderr)
+  expect(new TailcatExitError(143, "").message).toBe("tailcat exited with 143")
 })

@@ -1,4 +1,8 @@
-import { TailcatExitError, TailcatMissingError } from "./errors"
+import {
+  TailcatExitError,
+  TailcatMissingError,
+  TailcatTimeoutError
+} from "./errors"
 import type { Pong, TailcatOptions } from "./types"
 
 export const DEFAULT_TIMEOUT = 30_000
@@ -41,6 +45,14 @@ export function parsePong(line: string): Pong | null {
   return { via: "direct", endpoint: via, latencyMs }
 }
 
+/** What a single command may set differently. */
+export interface CommandOptions {
+  /** Used instead of the key in the options. `null` leaves it to the CLI. */
+  key?: string | null
+
+  timeout?: number
+}
+
 export function rootArgs(options: TailcatOptions): string[] {
   const args: string[] = []
   if (options.key) args.push(`--key=${options.key}`)
@@ -59,22 +71,36 @@ export class Cli {
     this.options = options
   }
 
-  spawn<In extends "pipe" | "ignore">(args: string[], stdin: In) {
+  /** Milliseconds a command gets when it does not ask for more. */
+  get timeout(): number {
+    return this.options.timeout ?? DEFAULT_TIMEOUT
+  }
+
+  spawn<In extends "pipe" | "ignore">(
+    args: string[],
+    stdin: In,
+    key: string | null | undefined = this.options.key
+  ) {
     if (!Bun.which(this.binary)) throw new TailcatMissingError(this.binary)
 
-    return Bun.spawn([this.binary, ...rootArgs(this.options), ...args], {
+    const root = rootArgs({ ...this.options, key: key ?? undefined })
+
+    return Bun.spawn([this.binary, ...root, ...args], {
       stdin,
       stdout: "pipe",
       stderr: "pipe"
     })
   }
 
-  async run(args: string[]): Promise<string> {
-    const child = this.spawn(args, "ignore")
-    const timer = setTimeout(
-      () => child.kill(),
-      this.options.timeout ?? DEFAULT_TIMEOUT
-    )
+  async run(args: string[], command: CommandOptions = {}): Promise<string> {
+    const timeout = command.timeout ?? this.timeout
+    const child = this.spawn(args, "ignore", command.key)
+
+    let expired = false
+    const timer = setTimeout(() => {
+      expired = true
+      child.kill()
+    }, timeout)
 
     try {
       const [stdout, stderr, exitCode] = await Promise.all([
@@ -83,6 +109,12 @@ export class Cli {
         child.exited
       ])
 
+      if (expired) {
+        throw new TailcatTimeoutError(
+          `tailcat ${args[0]} did not finish`,
+          timeout
+        )
+      }
       if (exitCode !== 0) throw new TailcatExitError(exitCode, stderr)
 
       return stdout
@@ -92,9 +124,10 @@ export class Cli {
   }
 }
 
+/** Reads one line and leaves the rest unread. */
 export async function firstLine(
   stream: ReadableStream<Uint8Array>
-): Promise<{ line: string; rest: ReadableStream<Uint8Array> }> {
+): Promise<string> {
   const reader = stream.getReader()
   const decoder = new TextDecoder()
   let buffered = ""
@@ -107,37 +140,10 @@ export async function firstLine(
     const newline = buffered.indexOf("\n")
     if (newline === -1) continue
 
-    const line = buffered.slice(0, newline)
-    const leftover = new TextEncoder().encode(buffered.slice(newline + 1))
     reader.releaseLock()
 
-    return { line, rest: prepend(leftover, stream) }
+    return buffered.slice(0, newline)
   }
 
-  reader.releaseLock()
-
-  return { line: buffered, rest: stream }
-}
-
-function prepend(
-  head: Uint8Array,
-  tail: ReadableStream<Uint8Array>
-): ReadableStream<Uint8Array> {
-  if (head.length === 0) return tail
-
-  const reader = tail.getReader()
-
-  return new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(head)
-    },
-    async pull(controller) {
-      const { value, done } = await reader.read()
-      if (done) controller.close()
-      else controller.enqueue(value)
-    },
-    cancel(reason) {
-      return reader.cancel(reason)
-    }
-  })
+  return buffered
 }
