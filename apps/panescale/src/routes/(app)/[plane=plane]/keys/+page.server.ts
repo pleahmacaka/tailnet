@@ -2,9 +2,13 @@ import { createAuthKey, joinTarget } from "#lib/server/authKeys.ts"
 import { orNull } from "#lib/server/errors.ts"
 import { days, mutate, text } from "#lib/server/forms.ts"
 import { loadPolicyFacts } from "#lib/server/machines.ts"
-import { requireHeadscale, requirePlane } from "#lib/server/planes.ts"
+import {
+  apiKeyOf,
+  requireHeadscale,
+  requirePlane,
+  serverPlanes
+} from "#lib/server/planes.ts"
 import { toApiKeyViews, toKeyViews } from "#lib/tailnet/keys.ts"
-import { HEADSCALE_API_KEY } from "$app/env/private"
 
 const DAY = 24 * 60 * 60
 
@@ -28,7 +32,12 @@ export async function load({ params }) {
       ? (users ?? []).map(({ id, name }) => ({ id, name }))
       : [],
     join: await joinTarget(params.plane),
-    apiKeys: apiKeys && toApiKeyViews(apiKeys, HEADSCALE_API_KEY ?? "")
+    apiKeys:
+      apiKeys &&
+      toApiKeyViews(apiKeys, {
+        server: serverPlanes.get("headscale")?.apiKey,
+        session: apiKeyOf("headscale")
+      })
   }
 }
 

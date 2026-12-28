@@ -51,15 +51,16 @@ the Tailscale daemon of the machine it runs on.
 - Machines, users, auth keys, routes, tags and key expiry
 - The access control policy, checked and compared before it is saved
 - DNS and server settings, on Headscale through its config file
-- Sign-in with a password or OpenID Connect, a view-only role and an audit log
+- Sign-in with an API key of either server, a password or OpenID Connect, with a
+  view-only role and an audit log
 
 ```bash
 docker build -f apps/panescale/Dockerfile -t panescale .
 docker run -p 127.0.0.1:4270:4270 -e ORIGIN=http://localhost:4270 \
-  -e PANESCALE_PASSWORD="a long password" \
-  -e HEADSCALE_URL=https://headscale.example.com -e HEADSCALE_API_KEY=... \
-  panescale
+  -e HEADSCALE_URL=https://headscale.example.com panescale
 ```
+
+Then sign in with a key from `headscale apikeys create`.
 
 There is also a NixOS module in this flake. The documentation covers both under
 Guides: `apps/docs/src/content/docs/guides/panescale-deployment.md`.

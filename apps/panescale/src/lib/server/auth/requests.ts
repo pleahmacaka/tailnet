@@ -1,4 +1,5 @@
 import { isIPv4 } from "node:net"
+import type { ControlPlaneKind } from "@tailnet/core"
 
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i
 
@@ -89,8 +90,12 @@ export function safeNext(value: string | null | undefined): string {
   return url.pathname + url.search + url.hash
 }
 
-/** The sign-in page, remembering where someone was going. */
-export function loginPath(url: URL): string {
+/**
+ * The sign-in page, remembering where someone was going.
+ *
+ * @param add - The server to ask a key for, when others are open already.
+ */
+export function loginPath(url: URL, add?: ControlPlaneKind): string {
   const params = new URLSearchParams(url.search)
   // a form action is not a place to come back to
   for (const key of [...params.keys()]) {
@@ -99,7 +104,12 @@ export function loginPath(url: URL): string {
 
   const next = safeNext(url.pathname + (params.size ? `?${params}` : ""))
 
-  return next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`
+  const query = new URLSearchParams({
+    ...(add && { add }),
+    ...(next !== "/" && { next })
+  })
+
+  return query.size ? `/login?${query}` : "/login"
 }
 
 /** The address attempts are counted under. */

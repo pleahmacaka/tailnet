@@ -9,6 +9,9 @@ export interface PlaneView {
   health: ControlHealth
 }
 
+/** In the order the menu has them. */
+export const PLANE_KINDS = ["headscale", "tailscale"] as const
+
 export const PLANE_LABELS: Record<ControlPlaneKind, string> = {
   headscale: "Headscale",
   tailscale: "Tailscale"

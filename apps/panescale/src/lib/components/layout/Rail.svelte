@@ -1,13 +1,28 @@
 <script lang="ts">
 import MonitorDot from "@lucide/svelte/icons/monitor-dot"
+import Plus from "@lucide/svelte/icons/plus"
+import type { ControlPlaneKind } from "@tailnet/core"
 import HealthDot from "#lib/components/plane/HealthDot.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Shortcut from "#lib/components/ui/Shortcut.svelte"
-import { goesDown, PAGE_GROUPS, pageHref, sectionOf } from "#lib/pages.ts"
-import type { PlaneView } from "#lib/planes.ts"
+import {
+  addHref,
+  goesDown,
+  PAGE_GROUPS,
+  pageHref,
+  sectionOf
+} from "#lib/pages.ts"
+import { PLANE_LABELS, type PlaneView } from "#lib/planes.ts"
 import { navigating, page } from "$app/state"
 
-let { planes }: { planes: PlaneView[] } = $props()
+let {
+  planes,
+  addable
+}: {
+  planes: PlaneView[]
+  /** Servers that open once their key is given too. */
+  addable: ControlPlaneKind[]
+} = $props()
 
 // the menu answers a click right away, while the page may still be loading
 const next = $derived(
@@ -100,6 +115,17 @@ const covers = (href: string, pathname: string) =>
                 {plane.label}
               </span>
               <HealthDot health={plane.health} />
+            </a>
+          </li>
+        {/each}
+        {#each addable as kind (kind)}
+          <li class="min-w-0">
+            <a
+              href={addHref(kind, section)}
+              class="flex items-center gap-2.5 rounded-field px-2.5 py-2 text-sm text-soft transition-colors hover:bg-base-200/60 hover:text-base-content"
+            >
+              <Plus class="size-5 p-0.5 opacity-70" />
+              Add {PLANE_LABELS[kind]}
             </a>
           </li>
         {/each}

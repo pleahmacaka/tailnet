@@ -8,7 +8,7 @@ let {
   uptime,
   canWrite
 }: {
-  uptime: { on: boolean; hasHistory: boolean }
+  uptime: { on: boolean; hasHistory: boolean; missingKey: string | null }
   canWrite: boolean
 } = $props()
 </script>
@@ -18,7 +18,11 @@ let {
     <div class="min-w-0">
       <p class="text-sm font-medium">Uptime history</p>
       <p class="text-sm text-faint">
-        A tab on every machine, for the last {KEPT_DAYS} days
+        {#if uptime.missingKey}
+          Needs {uptime.missingKey} on the server
+        {:else}
+          A tab on every machine, for the last {KEPT_DAYS} days
+        {/if}
       </p>
     </div>
     <Switch
@@ -26,7 +30,7 @@ let {
       label="Uptime history"
       action="?/setUptime"
       fields={{ on: String(!uptime.on) }}
-      disabled={!canWrite}
+      disabled={!canWrite || (Boolean(uptime.missingKey) && !uptime.on)}
     />
   </div>
 

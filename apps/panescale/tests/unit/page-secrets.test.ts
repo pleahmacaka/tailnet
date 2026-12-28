@@ -85,6 +85,12 @@ mock.module("$app/env/private", () => ({
   PANESCALE_DATA_DIR: join(folder, "data")
 }))
 
+mock.module("$app/server", () => ({
+  getRequestEvent: () => ({ locals: { planes: servers.serverPlanes } })
+}))
+
+const servers = await import("#lib/server/planes.ts")
+
 const PAGES = ["access", "dns", "settings", "machines", "keys"] as const
 
 /** Pages that only take the address machines connect to from the config. */

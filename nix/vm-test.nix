@@ -77,7 +77,7 @@ testers.runNixOSTest {
 
     def sign_in(password):
         machine.succeed(
-            f"curl -fsS -c /tmp/{password} -H 'Origin: {url}' -d password={password} '{url}/login?/password'"
+            f"curl -fsS -c /tmp/{password} -H 'Origin: {url}' -d secret={password} {url}/login"
         )
 
 
@@ -89,13 +89,19 @@ testers.runNixOSTest {
         status = machine.succeed(f"curl -sS -o /dev/null -w '%{{http_code}}' {url}/headscale/users")
         assert status == "401", status
         machine.fail(
-            f"curl -fsS -H 'Origin: {url}' -d password=wrong-password '{url}/login?/password'"
+            f"curl -fsS -H 'Origin: {url}' -d secret=wrong-password {url}/login"
         )
 
     with subtest("reaches Headscale with the key from the file"):
         sign_in("admin-password")
         page = get("/headscale/users", "admin-password")
         assert "alice" in page, page
+
+    with subtest("lets a Headscale API key in"):
+        machine.succeed(
+            f"curl -fsS -c /tmp/key -H 'Origin: {url}' --data-urlencode secret@/run/keys/headscale {url}/login"
+        )
+        assert "alice" in get("/headscale/users", "key")
 
     with subtest("reads Headscale's config"):
         page = get("/headscale/dns", "admin-password")

@@ -2,6 +2,7 @@
 import Eye from "@lucide/svelte/icons/eye"
 import LogOut from "@lucide/svelte/icons/log-out"
 import Search from "@lucide/svelte/icons/search"
+import type { ControlPlaneKind } from "@tailnet/core"
 import HealthDot from "#lib/components/plane/HealthDot.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Badge from "#lib/components/ui/Badge.svelte"
@@ -12,12 +13,14 @@ import PlaneSwitch from "./PlaneSwitch.svelte"
 
 let {
   planes,
+  addable,
   plane,
   user,
   canLogout,
   onsearch
 }: {
   planes: PlaneView[]
+  addable: ControlPlaneKind[]
   /** The control plane the page is about, if it is about one. */
   plane?: PlaneView
   user: SessionUser
@@ -50,7 +53,7 @@ let {
   </div>
 
   {#if planes.length}
-    <div class="flex min-w-0 md:hidden"><PlaneSwitch {planes} {plane} /></div>
+    <div class="flex min-w-0 md:hidden"><PlaneSwitch {planes} {addable} {plane} /></div>
   {/if}
   {#if plane}
     <p

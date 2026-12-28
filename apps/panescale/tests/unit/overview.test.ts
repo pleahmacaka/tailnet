@@ -165,20 +165,21 @@ describe("what needs attention", () => {
     ])
   })
 
-  test("the key PaneScale signs in with, and no other", () => {
+  test("the key in use, and no other", () => {
     const apiKey = (prefix: string, days: number) =>
       ({ prefix, expiration: inDays(days) }) as HeadscaleApiKey
-    const ownSecret = "hskey-api-mine-secret"
-    const titles = (days: number) =>
+    const secret = "hskey-api-mine-secret"
+    const titles = (days: number, isServers = true) =>
       overview([], {
-        ownSecret,
+        ownKey: { secret, isServers },
         apiKeys: [
           apiKey("hskey-api-other-***", 1),
           apiKey("hskey-api-mine-***", days)
         ]
-      }).attention.map(({ reasons }) => reasons[0]?.label)
+      }).attention.map(({ title, reasons }) => [title, reasons[0]?.label])
 
-    expect(titles(5)).toEqual(["Expires in 5d"])
+    expect(titles(5)).toEqual([["API key of PaneScale", "Expires in 5d"]])
+    expect(titles(5, false)).toEqual([["Your API key", "Expires in 5d"]])
     expect(titles(50)).toEqual([])
   })
 })

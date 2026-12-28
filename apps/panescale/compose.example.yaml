@@ -4,13 +4,10 @@
 #    file. Set server_url, and listen_addr to 0.0.0.0:8080.
 # 2. Create .env next to this file:
 #      ORIGIN=http://localhost:4270
-#      PANESCALE_PASSWORD=...
 #      PANESCALE_SESSION_SECRET=...   # openssl rand -hex 32
-# 3. Start Headscale and ask it for a key:
-#      docker compose up -d headscale
-#      docker compose exec headscale headscale apikeys create
-# 4. Add HEADSCALE_API_KEY=... to .env, then start the rest:
+# 3. Start both, then sign in with a key from Headscale:
 #      docker compose up -d
+#      docker compose exec headscale headscale apikeys create
 
 services:
   headscale:
@@ -40,9 +37,9 @@ services:
       - "127.0.0.1:4270:4270"
     environment:
       ORIGIN: ${ORIGIN:?the address you open PaneScale at}
-      PANESCALE_PASSWORD: ${PANESCALE_PASSWORD:?without it PaneScale refuses everyone}
       PANESCALE_SESSION_SECRET: ${PANESCALE_SESSION_SECRET:-}
       HEADSCALE_URL: http://headscale:8080
+      # only for the uptime history, which goes on while nobody is signed in
       HEADSCALE_API_KEY: ${HEADSCALE_API_KEY:-}
       HEADSCALE_CONFIG_PATH: /etc/headscale/config.yaml
       # Lets PaneScale restart Headscale after a change to its config. That takes

@@ -17,13 +17,13 @@ suite("access", () => {
       await page.goto("/headscale/dns")
       await page.waitForURL("**/login?next=*")
 
-      const password = page.getByLabel("Password", { exact: true })
-      await password.fill("not-the-password")
-      await password.press("Enter")
+      const secret = page.getByLabel("API key or password")
+      await secret.fill("not-the-password")
+      await secret.press("Enter")
       await page.getByRole("alert").getByText("not right").waitFor()
 
-      await password.fill(PASSWORDS.admin)
-      await password.press("Enter")
+      await secret.fill(PASSWORDS.admin)
+      await secret.press("Enter")
       await page.waitForURL("**/headscale/dns")
       await page.getByRole("button", { name: "Sign out" }).waitFor()
     },

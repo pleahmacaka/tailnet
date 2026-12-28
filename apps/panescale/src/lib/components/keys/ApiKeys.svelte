@@ -23,10 +23,13 @@ const saving = new Submission({
 const consequence = $derived.by(() => {
   if (!task) return ""
 
-  if (task.key.own && !task.key.expired) {
+  if (task.key.expired) return "It no longer works."
+  if (task.key.usedBy === "server") {
     return "PaneScale uses this key and stops working without it. Put a new one in HEADSCALE_API_KEY first."
   }
-  if (task.key.expired) return "It no longer works."
+  if (task.key.usedBy === "session") {
+    return "You signed in with this key, so this signs you out."
+  }
 
   return "Whatever uses it loses access at once."
 })
@@ -70,9 +73,9 @@ function close() {
           >
             {key.prefix}
           </p>
-          {#if key.own}
+          {#if key.usedBy}
             <span class="shrink-0 rounded-full bg-accent/14 px-2 text-xs leading-5">
-              In use here
+              {key.usedBy === "server" ? "In use here" : "Your key"}
             </span>
           {/if}
         </div>
@@ -82,10 +85,12 @@ function close() {
             {key.expired ? "Expired" : "Expires"}
             <RelativeTime timestamp={key.expires} />
           </p>
-          {#if key.own && endsSoon(key)}
+          {#if key.usedBy && endsSoon(key)}
             <p class="advice flex min-w-0 items-center gap-1 text-xs text-soft">
               <TriangleAlert class="size-3.5 shrink-0 text-warning" />
-              <span class="truncate">Replace HEADSCALE_API_KEY</span>
+              <span class="truncate">
+                {key.usedBy === "server" ? "Replace HEADSCALE_API_KEY" : "Create a new one"}
+              </span>
             </p>
           {/if}
         </div>
@@ -172,7 +177,7 @@ function close() {
     action="?/{task.name}ApiKey"
     title={task.name === "expire" ? "Expire API key" : "Delete API key"}
     {consequence}
-    confirmLabel={task.key.own && !task.key.expired
+    confirmLabel={task.key.usedBy === "server" && !task.key.expired
       ? "Cut PaneScale off"
       : task.name === "expire"
         ? "Expire key"

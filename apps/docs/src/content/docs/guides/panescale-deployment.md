@@ -9,8 +9,8 @@ database to set up. It only writes a file of its own for the
 on. Everything it is told comes from environment variables, and a change to them
 needs a restart.
 
-Decide first [how people sign in](../panescale-access/). Without a password or
-single sign-on, PaneScale only answers the computer it runs on.
+[People sign in](../panescale-access/) with an API key of the server, unless you
+set up a password or single sign-on for them.
 
 ## Container
 
@@ -23,14 +23,11 @@ docker build -f apps/panescale/Dockerfile -t panescale .
 ```bash
 docker run -d --name panescale -p 127.0.0.1:4270:4270 \
   -e ORIGIN=http://localhost:4270 \
-  -e PANESCALE_PASSWORD="a long password" \
   -e HEADSCALE_URL=https://headscale.example.com \
-  -e HEADSCALE_API_KEY=hskey-api-... \
   panescale
 ```
 
-A container always needs a way to sign in, because requests from the host do not
-come from inside it. The image runs as uid 1000. To keep the uptime history when
+Open it and sign in with a key from `headscale apikeys create`. The image runs as uid 1000. To keep the uptime history when
 the container is replaced, add `-v panescale-data:/data`.
 
 `apps/panescale/compose.example.yaml` runs Headscale and PaneScale side by side,
@@ -63,12 +60,10 @@ The flake has a module, which runs PaneScale in a locked-down systemd service:
   services.panescale = {
     enable = true;
     origin = "https://panescale.example.com";
-    passwordFile = "/run/secrets/panescale-password";
     sessionSecretFile = "/run/secrets/panescale-session";
 
     headscale = {
       url = "http://127.0.0.1:8080";
-      apiKeyFile = "/run/secrets/headscale-api-key";
       configPath = config.services.headscale.configFile;
     };
 
@@ -131,11 +126,9 @@ HOST=127.0.0.1
 PORT=4270
 ORIGIN=https://panescale.example.com
 ADDRESS_HEADER=X-Forwarded-For
-PANESCALE_PASSWORD="a long password"
 PANESCALE_SESSION_SECRET=...
 PANESCALE_DATA_DIR=/var/lib/panescale
 HEADSCALE_URL=http://127.0.0.1:8080
-HEADSCALE_API_KEY=hskey-api-...
 ```
 
 Keep `HOST`. A build started without `bun run start` listens on every interface
@@ -216,20 +209,20 @@ as `example.com/panescale`.
 
 ## Variables
 
-The ones for passwords and single sign-on are in
+The ones for signing in are in
 [Access to PaneScale](../panescale-access/#variables).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `HEADSCALE_API_KEY` | | From `headscale apikeys create`. Turns Headscale on |
-| `HEADSCALE_URL` | `http://127.0.0.1:8080` | Address of the Headscale server |
+| `HEADSCALE_URL` | `http://127.0.0.1:8080` with a key | Address of the Headscale server. Its API keys open PaneScale |
+| `HEADSCALE_API_KEY` | | For people who sign in without a key, and for the uptime history |
 | `HEADSCALE_CONFIG_PATH` | | Headscale's `config.yaml`, for its DNS and server settings |
 | `HEADSCALE_RESTART` | | How to restart Headscale after a change: `docker:<container>`, `systemd:<unit>` or `command:<shell command>` |
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | Used by `HEADSCALE_RESTART=docker:...` |
-| `TAILSCALE_API_KEY` | | An API access token. Turns Tailscale on |
-| `TAILSCALE_OAUTH_CLIENT_ID` | | An OAuth client, used instead of the API key. Turns Tailscale on |
+| `TAILSCALE_TAILNET` | `-` | The Tailnet ID to manage, whose API access tokens open PaneScale. `-` is the one the key on the server belongs to |
+| `TAILSCALE_API_KEY` | | An API access token, for the same as `HEADSCALE_API_KEY` |
+| `TAILSCALE_OAUTH_CLIENT_ID` | | An OAuth client, used instead of the API key |
 | `TAILSCALE_OAUTH_CLIENT_SECRET` | | Its secret. Set both or neither |
-| `TAILSCALE_TAILNET` | `-` | The tailnet to manage. `-` is the one the credentials belong to |
 | `TAILSCALE_API_URL` | Tailscale's own | Another API address, for a proxy or a mock |
 | `TAILSCALE_LOCALAPI_SOCKET` | `/var/run/tailscale/tailscaled.sock` | Socket of the daemon behind **This machine** |
 | `PANESCALE_DATA_DIR` | `~/.local/state/panescale` | Where the uptime history goes. `/data` in the image |

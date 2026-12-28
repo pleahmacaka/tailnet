@@ -26,8 +26,8 @@ export interface ApiKeyView {
   lastSeen: string | null
   expires: string | null
   expired: boolean
-  /** The key PaneScale signs in with. */
-  own: boolean
+  /** Whether PaneScale works with this key, or else whoever looks at it. */
+  usedBy: "server" | "session" | null
 }
 
 export function keyState(key: AuthKey, now = Date.now()): KeyState {
@@ -77,15 +77,30 @@ export function toKeyViews(
  * Whether a listed key is the given secret. Headscale masks the end of a key,
  * so everything before the mask has to match.
  */
-export function isSameApiKey(listed: string, secret: string): boolean {
+export function isSameApiKey(listed: string, secret = ""): boolean {
   const prefix = listed.replace(/-?\*+$/, "")
 
   return prefix.length > 0 && secret.startsWith(prefix)
 }
 
+/** The keys that PaneScale and whoever looks at it work with. */
+export interface UsedApiKeys {
+  server?: string
+  session?: string
+}
+
+function usedBy(
+  prefix: string,
+  { server, session }: UsedApiKeys
+): ApiKeyView["usedBy"] {
+  if (isSameApiKey(prefix, server)) return "server"
+
+  return isSameApiKey(prefix, session) ? "session" : null
+}
+
 export function toApiKeyViews(
   keys: HeadscaleApiKey[],
-  ownSecret: string,
+  used: UsedApiKeys,
   now = Date.now()
 ): ApiKeyView[] {
   return keys
@@ -99,7 +114,7 @@ export function toApiKeyViews(
         lastSeen: realDate(key.lastSeen),
         expires,
         expired: expires !== null && Date.parse(expires) <= now,
-        own: isSameApiKey(key.prefix, ownSecret)
+        usedBy: usedBy(key.prefix, used)
       }
     })
     .sort(newestFirst)

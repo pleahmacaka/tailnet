@@ -1,15 +1,25 @@
 <script lang="ts">
 import ChevronDown from "@lucide/svelte/icons/chevron-down"
 import MonitorDot from "@lucide/svelte/icons/monitor-dot"
+import Plus from "@lucide/svelte/icons/plus"
+import type { ControlPlaneKind } from "@tailnet/core"
 import HealthDot from "#lib/components/plane/HealthDot.svelte"
 import PlaneMark from "#lib/components/plane/PlaneMark.svelte"
 import Menu from "#lib/components/ui/Menu.svelte"
-import { pageHref, sectionOf } from "#lib/pages.ts"
-import type { PlaneView } from "#lib/planes.ts"
+import { addHref, pageHref, sectionOf } from "#lib/pages.ts"
+import { PLANE_LABELS, type PlaneView } from "#lib/planes.ts"
 import { page } from "$app/state"
 
 /** Where the page belongs, and the way to elsewhere. For screens without the rail. */
-let { planes, plane }: { planes: PlaneView[]; plane?: PlaneView } = $props()
+let {
+  planes,
+  addable,
+  plane
+}: {
+  planes: PlaneView[]
+  addable: ControlPlaneKind[]
+  plane?: PlaneView
+} = $props()
 
 // daisyUI would write the current entry in white, for a dark fill
 const CHOSEN = "font-medium text-base-content shadow-none"
@@ -45,6 +55,14 @@ const section = $derived(sectionOf(page.route.id))
         <PlaneMark kind={other.kind} class="size-4.5 text-accent" />
         {other.label}
         <HealthDot health={other.health} />
+      </a>
+    </li>
+  {/each}
+  {#each addable as kind (kind)}
+    <li>
+      <a href={addHref(kind, section)} class="min-h-11 content-center text-soft">
+        <Plus class="size-4.5" />
+        Add {PLANE_LABELS[kind]}
       </a>
     </li>
   {/each}

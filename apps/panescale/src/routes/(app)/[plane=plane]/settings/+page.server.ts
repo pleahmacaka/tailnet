@@ -1,3 +1,4 @@
+import type { ControlPlaneKind } from "@tailnet/core"
 import type { Headscale } from "@tailnet/headscale"
 import type { Tailscale } from "@tailnet/tailscale"
 import { FormError } from "#lib/server/errors.ts"
@@ -10,7 +11,11 @@ import {
 import { configFacts, ignoredKeys } from "#lib/server/headscale-config/facts.ts"
 import { loadConfig } from "#lib/server/headscale-config/index.ts"
 import { SECTIONS } from "#lib/server/headscale-config/sections.ts"
-import { requireHeadscale, requireTailscale } from "#lib/server/planes.ts"
+import {
+  requireHeadscale,
+  requireTailscale,
+  serverPlanes
+} from "#lib/server/planes.ts"
 import {
   forget,
   hasHistory,
@@ -60,10 +65,16 @@ async function tailscaleSettings(tailscale: Tailscale) {
   }
 }
 
+/** What the uptime history lacks, as it also asks when nobody is signed in. */
+function missingKey(kind: ControlPlaneKind): string | null {
+  return serverPlanes.has(kind) ? null : `${kind.toUpperCase()}_API_KEY`
+}
+
 export async function load({ params }) {
   const uptime = {
     on: isRecorded(params.plane),
-    hasHistory: hasHistory(params.plane)
+    hasHistory: hasHistory(params.plane),
+    missingKey: missingKey(params.plane)
   }
 
   return params.plane === "tailscale"
@@ -85,6 +96,9 @@ export const actions = {
   setUptime: ({ request, params }) =>
     mutate(async () => {
       const on = (await request.formData()).get("on") === "true"
+      const missing = on && missingKey(params.plane)
+      if (missing) throw new FormError(`This needs ${missing} on the server`)
+
       setRecorded(params.plane, on)
       await check(params.plane)
 

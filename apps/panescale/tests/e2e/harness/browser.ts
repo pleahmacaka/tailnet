@@ -57,8 +57,8 @@ export async function withPage(
   context.setDefaultTimeout(10_000)
 
   if (role) {
-    const answer = await context.request.post("/login?/password", {
-      form: { password: PASSWORDS[role] },
+    const answer = await context.request.post("/login", {
+      form: { secret: PASSWORDS[role] },
       headers: { origin: baseURL }
     })
     if (!answer.ok()) throw new Error(`Signing in gave ${answer.status()}`)

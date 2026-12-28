@@ -1,10 +1,9 @@
 import type { ControlPlaneKind } from "@tailnet/core"
 import { Headscale } from "@tailnet/headscale"
 import { type Overview, toOverview } from "#lib/tailnet/overview.ts"
-import { HEADSCALE_API_KEY } from "$app/env/private"
 import { orNull } from "./errors.ts"
 import { loadMachines } from "./machines.ts"
-import { requirePlane } from "./planes.ts"
+import { apiKeyOf, requirePlane, serverPlanes } from "./planes.ts"
 
 /** Only the machines have to be readable, the rest is left out when it is not. */
 export async function loadOverview(kind: ControlPlaneKind): Promise<Overview> {
@@ -23,6 +22,9 @@ export async function loadOverview(kind: ControlPlaneKind): Promise<Overview> {
     keys,
     policyUpdatedAt: policy?.updatedAt ?? null,
     apiKeys,
-    ownSecret: HEADSCALE_API_KEY
+    ownKey: {
+      secret: apiKeyOf(kind),
+      isServers: apiKeyOf(kind) === serverPlanes.get(kind)?.apiKey
+    }
   })
 }

@@ -1,5 +1,6 @@
 import { describe, expect, setSystemTime, test } from "bun:test"
 import { type AccessEnv, readAccess } from "#lib/server/auth/config.ts"
+import { keyName, kindOfKey } from "#lib/server/auth/keys.ts"
 import { checkPassword } from "#lib/server/auth/password.ts"
 import { readPerson, roleOf } from "#lib/server/auth/people.ts"
 import {
@@ -17,10 +18,18 @@ const SECRET = "0123456789abcdef0123456789abcdef"
 
 function env(extra: Partial<AccessEnv> = {}): AccessEnv {
   return {
+    TAILSCALE_TAILNET: "-",
+    PANESCALE_KEY_SIGN_IN: true,
     OIDC_SCOPES: "openid profile email",
     OIDC_GROUPS_CLAIM: "groups",
     ...extra
   }
+}
+
+const KEYS = {
+  headscale: `hskey-api-Zp__Ux-VlDt1-${"s-ecret_".repeat(8)}`,
+  old: `sSVFqRqEIQ.${"s-ecret_".repeat(5)}`,
+  tailscale: "tskey-api-kAbCdEf123CNTRL-sEcReT"
 }
 
 const OIDC = {
@@ -35,9 +44,46 @@ describe("settings", () => {
   test("turn nothing on by themselves", () => {
     expect(readAccess(env())).toEqual({
       origin: undefined,
+      keys: {},
       password: undefined,
-      oidc: undefined
+      oidc: undefined,
+      isOpenHere: true
     })
+  })
+
+  test("take the API keys of the servers they name", () => {
+    const keys = (extra: Partial<AccessEnv>) => readAccess(env(extra)).keys
+    const headscale = "https://headscale.example.com"
+
+    expect(keys({ HEADSCALE_URL: headscale })).toEqual({ headscale })
+    expect(keys({ HEADSCALE_API_KEY: "hskey-api-x" })).toEqual({
+      headscale: "http://127.0.0.1:8080"
+    })
+    expect(keys({ TAILSCALE_TAILNET: "example.com" })).toEqual({
+      tailscale: "example.com"
+    })
+    expect(
+      keys({ HEADSCALE_URL: headscale, PANESCALE_KEY_SIGN_IN: false })
+    ).toEqual({})
+  })
+
+  test("never take a Tailscale key without a tailnet to compare it with", () => {
+    // anyone can make a tailnet of their own, and an API key for that one
+    expect(readAccess(env({ TAILSCALE_API_KEY: "tskey-api-x" })).keys).toEqual(
+      {}
+    )
+  })
+
+  test("let people at this computer in only when there is no need to ask", () => {
+    const isOpen = (extra: Partial<AccessEnv>) =>
+      readAccess(env(extra)).isOpenHere
+    const url = { HEADSCALE_URL: "https://headscale.example.com" }
+
+    expect(isOpen(url)).toBe(false)
+    expect(isOpen({ ...url, HEADSCALE_API_KEY: "hskey-api-x" })).toBe(true)
+    expect(isOpen({ ...url, PANESCALE_KEY_SIGN_IN: false })).toBe(true)
+    expect(isOpen({ PANESCALE_PASSWORD: "correct horse" })).toBe(false)
+    expect(isOpen(OIDC)).toBe(false)
   })
 
   test("read both ways of signing in", () => {
@@ -160,11 +206,33 @@ describe("sessions", () => {
     const sessions = make(passwords)
 
     expect(await sessions.read(await sessions.forPassword("viewer"))).toEqual({
-      id: "viewer",
-      name: "Viewer",
-      role: "viewer",
-      via: "password"
+      user: { id: "viewer", role: "viewer", via: "password" }
     })
+  })
+
+  test("hold the keys, and name them without the secret", async () => {
+    const sessions = make({ HEADSCALE_URL: "https://headscale.example.com" })
+    const token = await sessions.forKeys({ headscale: KEYS.headscale })
+
+    expect(await sessions.read(token)).toEqual({
+      user: { id: "hskey-api-Zp__Ux-VlDt1", role: "admin", via: "key" },
+      keys: { headscale: KEYS.headscale }
+    })
+    expect(Buffer.from(token, "base64url").toString()).not.toContain("hskey")
+  })
+
+  test("end when the server behind their key changes", async () => {
+    const url = { HEADSCALE_URL: "https://headscale.example.com" }
+    const token = await make(url).forKeys({ headscale: KEYS.headscale })
+    const others = [
+      { HEADSCALE_URL: "https://other.example.com" },
+      { ...url, PANESCALE_KEY_SIGN_IN: false },
+      passwords
+    ]
+
+    for (const other of others) {
+      expect(await make(other).read(token)).toBeNull()
+    }
   })
 
   test("end when their own password changes", async () => {
@@ -174,7 +242,7 @@ describe("sessions", () => {
     const after = make({ ...passwords, PANESCALE_PASSWORD: "battery staple" })
 
     expect(await after.read(admin)).toBeNull()
-    expect((await after.read(viewer))?.role).toBe("viewer")
+    expect((await after.read(viewer))?.user.role).toBe("viewer")
     expect(await make({}).read(viewer)).toBeNull()
   })
 
@@ -182,14 +250,11 @@ describe("sessions", () => {
     const token = await make(OIDC).forPerson(alice)
 
     expect(await make(OIDC).read(token)).toEqual({
-      id: "alice@example.com",
-      name: "Alice",
-      role: "admin",
-      via: "oidc"
+      user: { id: "alice@example.com", role: "admin", via: "oidc" }
     })
 
     const demoted = make({ ...OIDC, OIDC_ADMINS: "boss@example.com" })
-    expect((await demoted.read(token))?.role).toBe("viewer")
+    expect((await demoted.read(token))?.user.role).toBe("viewer")
 
     const removed = make({
       ...OIDC,
@@ -226,6 +291,37 @@ describe("sessions", () => {
     })
 
     expect(token.length).toBeLessThan(1000)
+  })
+})
+
+describe("API keys", () => {
+  test("are told apart by how they are written", () => {
+    expect(kindOfKey(KEYS.headscale)).toBe("headscale")
+    expect(kindOfKey(KEYS.old)).toBe("headscale")
+    expect(kindOfKey(KEYS.tailscale)).toBe("tailscale")
+  })
+
+  test("are nothing that could be a password or another key", () => {
+    for (const text of [
+      "",
+      "correct horse",
+      "my.password",
+      "hskey-api-",
+      `hskey-auth-${"a".repeat(12)}-${"b".repeat(64)}`,
+      "tskey-auth-kAbCdEf123CNTRL-secret",
+      "tskey-client-kAbCdEf123CNTRL-secret",
+      `${KEYS.headscale} and more`,
+      `${KEYS.tailscale}\nx-header: 1`
+    ]) {
+      expect(kindOfKey(text)).toBeNull()
+    }
+  })
+
+  test("go by the part their server lists", () => {
+    expect(keyName(KEYS.headscale)).toBe("hskey-api-Zp__Ux-VlDt1")
+    expect(keyName(KEYS.old)).toBe("sSVFqRqEIQ")
+    expect(keyName(KEYS.tailscale)).toBe("tskey-api-kAbCdEf123CNTRL")
+    expect(keyName("something else")).toBe("API key")
   })
 })
 
@@ -529,6 +625,14 @@ describe("next", () => {
     )
     expect(path("/headscale/users?/create")).toBe(
       "/login?next=%2Fheadscale%2Fusers"
+    )
+  })
+
+  test("asks for the key of one server", () => {
+    const url = new URL("https://panescale.example.com/tailscale/keys")
+
+    expect(loginPath(url, "tailscale")).toBe(
+      "/login?add=tailscale&next=%2Ftailscale%2Fkeys"
     )
   })
 })

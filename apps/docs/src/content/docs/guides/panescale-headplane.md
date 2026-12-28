@@ -11,7 +11,7 @@ Open an issue if something here is wrong or out of date.
 | --- | --- | --- |
 | Control planes | Headscale, Tailscale, or both at once | Headscale |
 | Oldest Headscale | 0.28 | 0.27 |
-| Sign-in | Password, single sign-on | Single sign-on, Headscale API key, headers from a trusted proxy |
+| Sign-in | API key of Headscale or Tailscale, password, single sign-on | Headscale API key, single sign-on, headers from a trusted proxy |
 | Roles | Full access, view only | Seven, from owner to member |
 | Changing several machines at once | Tag, expire, delete, approve routes | No |
 | Machine keys | Expire now, on a set date, or never | Expire now or never |

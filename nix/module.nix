@@ -31,6 +31,9 @@ let
   # what environmentFile holds is unknown here, so it gets the benefit of the doubt
   hasSignIn =
     cfg.oidc != null
+    || cfg.headscale.url != null
+    || cfg.headscale.apiKeyFile != null
+    || cfg.tailscale.tailnet != null
     || cfg.environmentFile != null
     || lib.any (name: secrets ? ${name} || cfg.environment ? ${name}) [
       "PANESCALE_PASSWORD"
@@ -191,10 +194,10 @@ in
         type = types.nullOr types.str;
         default = null;
         example = "https://headscale.example.com";
-        description = "Base URL of the Headscale server. PaneScale assumes `http://127.0.0.1:8080` without it.";
+        description = "Base URL of the Headscale server, whose API keys then open PaneScale.";
       };
 
-      apiKeyFile = secretFile "File with a key from `headscale apikeys create`. Turns Headscale on.";
+      apiKeyFile = secretFile "File with a key from `headscale apikeys create`, for the uptime history and for people who sign in without one.";
 
       configPath = mkOption {
         type = types.nullOr types.path;
@@ -220,7 +223,7 @@ in
     };
 
     tailscale = {
-      apiKeyFile = secretFile "File with a Tailscale API access token. Turns Tailscale on.";
+      apiKeyFile = secretFile "File with a Tailscale API access token, for the uptime history and for people who sign in without one.";
 
       oauthClientId = mkOption {
         type = types.nullOr types.str;
@@ -234,8 +237,8 @@ in
       tailnet = mkOption {
         type = types.nullOr types.str;
         default = null;
-        example = "example.com";
-        description = "The tailnet to manage. Defaults to the one the token belongs to.";
+        example = "T1234CNTRL";
+        description = "The Tailnet ID to manage, whose API access tokens then open PaneScale. Defaults to the one the token belongs to.";
       };
     };
 
@@ -272,8 +275,8 @@ in
         assertion = hasSignIn || (isLocalHost && isLocalOrigin);
         message = ''
           services.panescale: without a way to sign in, PaneScale only answers this computer, so
-          nobody could use it through `host` or `origin`. Set `passwordFile`, `passwordHashFile`
-          or `oidc`, or put the password into `environmentFile`.
+          nobody could use it through `host` or `origin`. Set `headscale.url` or
+          `tailscale.tailnet` to sign in with an API key, or else `passwordFile` or `oidc`.
         '';
       }
       {

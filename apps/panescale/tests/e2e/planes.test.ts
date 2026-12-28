@@ -62,14 +62,14 @@ suite("other setups", () => {
   )
 
   test(
-    "without any key it explains what to set",
+    "without any server it explains what to set",
     async () => {
       const app = await startApp({})
 
       await withPage("nothing configured", app.url, async page => {
         await page.goto("/")
-        await page.getByText("HEADSCALE_API_KEY").waitFor()
-        await page.getByText("TAILSCALE_API_KEY").waitFor()
+        await page.getByText("HEADSCALE_URL").waitFor()
+        await page.getByText("TAILSCALE_TAILNET").waitFor()
       })
       await app.stop()
     },

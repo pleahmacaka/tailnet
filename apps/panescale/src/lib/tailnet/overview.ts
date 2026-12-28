@@ -64,9 +64,9 @@ export interface OverviewSources {
   users: TailnetUser[] | null
   keys: AuthKey[] | null
   policyUpdatedAt: string | null
-  /** Headscale's own API keys, with the secret PaneScale signs in with. */
+  /** Headscale's own API keys, and which of them this was asked with. */
   apiKeys?: HeadscaleApiKey[] | null
-  ownSecret?: string
+  ownKey?: { secret?: string; isServers: boolean }
   now?: number
 }
 
@@ -93,7 +93,7 @@ function members(users: TailnetUser[], kind: ControlPlaneKind) {
 const labelOf = (user: TailnetUser) => personLabel(user.name, user.displayName)
 
 function toAttentionItems(sources: OverviewSources, now: number) {
-  const { kind, machines, users, apiKeys, ownSecret = "" } = sources
+  const { kind, machines, users, apiKeys, ownKey } = sources
   const items: AttentionItem[] = machines
     .filter(machine => machine.attention.length > 0)
     .map(machine => ({
@@ -116,12 +116,12 @@ function toAttentionItems(sources: OverviewSources, now: number) {
     }
   }
 
-  const own = apiKeys?.find(key => isSameApiKey(key.prefix, ownSecret))
+  const own = apiKeys?.find(key => isSameApiKey(key.prefix, ownKey?.secret))
   const expires = realDate(own?.expiration)
   if (expires && Date.parse(expires) - now <= EXPIRY_WARNING_DAYS * DAY) {
     items.push({
       id: "api key",
-      title: "API key of PaneScale",
+      title: ownKey?.isServers ? "API key of PaneScale" : "Your API key",
       reasons: [
         { kind: "expiring", label: `Expires ${timeAgo(expires, now)}` }
       ],

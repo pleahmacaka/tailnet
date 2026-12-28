@@ -83,11 +83,30 @@ describe("the API key PaneScale signs in with", () => {
           lastSeen: null
         }
       ],
-      secret,
+      { server: secret },
       NOW
     )
 
-    expect(views[0]).toMatchObject({ own: true, expired: true })
+    expect(views[0]).toMatchObject({ usedBy: "server", expired: true })
     expect(JSON.stringify(views)).not.toContain("aVeryLongSecretPart")
+  })
+
+  test("is told apart from the one somebody signed in with", () => {
+    const listed = ["aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc"].map(
+      (name, index) => ({
+        id: String(index),
+        prefix: `hskey-api-${name}-***`,
+        expiration: inDays(1),
+        createdAt: inDays(-index),
+        lastSeen: null
+      })
+    )
+    const users = (server?: string, session?: string) =>
+      toApiKeyViews(listed, { server, session }, NOW).map(key => key.usedBy)
+
+    const [a, b] = ["hskey-api-aaaaaaaaaaaa-x", "hskey-api-bbbbbbbbbbbb-y"]
+    expect(users(a, b)).toEqual(["server", "session", null])
+    expect(users(a, a)).toEqual(["server", null, null])
+    expect(users(undefined, b)).toEqual([null, "session", null])
   })
 })

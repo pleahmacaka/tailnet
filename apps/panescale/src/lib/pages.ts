@@ -55,3 +55,8 @@ export function sectionOf(routeId: string | null): string {
 export function pageHref(kind: ControlPlaneKind, path: string): string {
   return path ? `/${kind}/${path}` : `/${kind}`
 }
+
+/** Where to give the key of a server that is not open yet, to land on it. */
+export function addHref(kind: ControlPlaneKind, path: string): string {
+  return `/login?${new URLSearchParams({ add: kind, next: pageHref(kind, path) })}`
+}

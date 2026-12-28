@@ -1,10 +1,8 @@
 # Build it from the root of the repository, which holds the packages it needs:
 #   docker build -f apps/panescale/Dockerfile -t panescale .
 #
-# Nobody reaches a container over loopback, and that is all PaneScale serves
-# without a way to sign in. So a password or OIDC_ISSUER is not optional here:
-#   docker run -p 4270:4270 -e PANESCALE_PASSWORD=... -e ORIGIN=http://localhost:4270 \
-#     -e HEADSCALE_URL=... -e HEADSCALE_API_KEY=... panescale
+# Then sign in with a key from "headscale apikeys create":
+#   docker run -p 4270:4270 -e ORIGIN=http://localhost:4270 -e HEADSCALE_URL=... panescale
 
 FROM oven/bun:1.4.5-slim AS build
 WORKDIR /src

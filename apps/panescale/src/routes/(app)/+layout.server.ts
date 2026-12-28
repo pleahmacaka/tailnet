@@ -1,4 +1,5 @@
 import { redirect } from "@sveltejs/kit"
+import { addableKinds } from "#lib/server/auth/access.ts"
 import { planeViews } from "#lib/server/planes.ts"
 import { readView, VIEW_COOKIE } from "#lib/view.svelte.ts"
 
@@ -9,6 +10,7 @@ export async function load({ locals, cookies }) {
 
   return {
     planes: await planeViews(),
+    addable: addableKinds(locals),
     user,
     view: readView(cookies.get(VIEW_COOKIE)),
     canWrite: user.role === "admin",

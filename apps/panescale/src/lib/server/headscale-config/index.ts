@@ -1,6 +1,7 @@
 import { readFile, stat } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join } from "node:path"
 import { FormError } from "#lib/server/errors.ts"
+import { headscaleUrl } from "#lib/server/planes.ts"
 import { applyConfig } from "#lib/server/restart/apply.ts"
 import {
   isHealthy,
@@ -14,8 +15,7 @@ import {
 import {
   DOCKER_SOCKET,
   HEADSCALE_CONFIG_PATH,
-  HEADSCALE_RESTART,
-  HEADSCALE_URL
+  HEADSCALE_RESTART
 } from "$app/env/private"
 import { changedLines, type LineChange } from "./changes.ts"
 import { newProblems } from "./checks.ts"
@@ -84,7 +84,7 @@ async function serverStartedAt(
 
   const started = await metricsStartTime(
     String(getIn(data, ["metrics_listen_addr"]) ?? ""),
-    HEADSCALE_URL
+    headscaleUrl
   )
   // out of reach is out of reach, so do not hold up every page for it
   if (!started) metricsRetryAt = Date.now() + 60_000
@@ -233,8 +233,8 @@ export function applySection(change: SectionChange): Promise<string> {
         await writeTextFile(path, next, source)
       },
       restore: () => writeTextFile(path, source, next),
-      comesUp: () => waitUntilHealthy(HEADSCALE_URL, RESTART_LIMIT),
-      isUp: () => isHealthy(HEADSCALE_URL)
+      comesUp: () => waitUntilHealthy(headscaleUrl, RESTART_LIMIT),
+      isUp: () => isHealthy(headscaleUrl)
     })
     savedWithoutRestart = !live
     if (live) return "Saved and restarted"
@@ -262,7 +262,7 @@ export function restartServer(): Promise<string> {
         `Headscale could not be restarted. ${(error as Error).message}`
       )
     }
-    if (!(await waitUntilHealthy(HEADSCALE_URL, RESTART_LIMIT))) {
+    if (!(await waitUntilHealthy(headscaleUrl, RESTART_LIMIT))) {
       throw new FormError(
         "Headscale was restarted but does not answer. Check its log."
       )

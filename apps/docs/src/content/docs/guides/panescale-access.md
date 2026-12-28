@@ -3,22 +3,64 @@ title: Access to PaneScale
 description: Who can open PaneScale, how they sign in and what they can do.
 ---
 
-PaneScale holds an API key for your control server, so anyone who gets in can
-change the whole tailnet. Until you set up a way to sign in, it only answers the
-computer it runs on.
+People sign in with an API key of the server they manage. That key already is
+full access to the server, so there is no account to create first. Passwords and
+single sign-on are there for people who should not hold a key.
 
-| Set up         | Who gets in                                          |
-| -------------- | ---------------------------------------------------- |
-| Nothing        | People at that computer, through a localhost address |
-| A password     | Anyone who knows it                                  |
-| Single sign-on | The people and groups you list                       |
-| Both           | Either way, and the sign-in page offers both         |
+| Set up                                | Who gets in                                          |
+| ------------------------------------- | ---------------------------------------------------- |
+| `HEADSCALE_URL`                       | Anyone with an API key of that Headscale             |
+| `TAILSCALE_TAILNET`                   | Anyone with an API access token of that tailnet      |
+| A password                            | Anyone who knows it                                  |
+| Single sign-on                        | The people and groups you list                       |
+| None of them                          | People at that computer, through a localhost address |
+
+They can be combined, and the sign-in page offers all that are set up.
 
 There are two roles. **Full access** can do everything. **View only** sees the
 same pages and can change nothing, which the server enforces for every request.
+An API key always gives full access.
 
 A mistake in these settings stops PaneScale at startup with a message that names
 the variable.
+
+## API key
+
+```bash
+HEADSCALE_URL=https://headscale.example.com   # headscale apikeys create
+TAILSCALE_TAILNET=T1234CNTRL                  # admin console, Settings, Keys
+PANESCALE_SESSION_SECRET=...                  # openssl rand -hex 32
+```
+
+One field takes the key of either server. It opens the pages of that server and
+no others, until you add the key of the other one from the menu. Both open
+**This machine**.
+
+PaneScale asks the server whether it accepts the key, and works with that key for
+as long as you are signed in. The key stays in the encrypted cookie, not on the
+server. Once it expires or is revoked, the next page asks for a new one.
+
+Tailscale differs in three ways:
+
+- `TAILSCALE_TAILNET` is required, and `-` does not count. Anyone can create a
+  tailnet and a key for it, so PaneScale has to know which one is yours. Its
+  Tailnet ID is in the admin console under Settings, General.
+- Only an Owner, Admin, IT admin or Network admin can create the token, and it
+  lasts 90 days at most.
+- PaneScale cannot tell what a token is allowed to do. One from an OAuth client
+  with few scopes gets in as well and then sees errors where it lacks them, but it
+  has full access to **This machine**.
+
+`PANESCALE_KEY_SIGN_IN=off` leaves only the other ways to sign in.
+
+### A key on the server
+
+`HEADSCALE_API_KEY`, `TAILSCALE_API_KEY` or an OAuth client in the environment is
+what people use who signed in without a key of their own. The uptime history needs
+one too, because it goes on while nobody is signed in.
+
+With such a key and neither a password nor single sign-on, people at the computer
+itself get in without signing in. Everyone else needs a key.
 
 ## Password
 
@@ -86,8 +128,8 @@ ADDRESS_HEADER=X-Forwarded-For
 XFF_DEPTH=1                               # how many proxies are in front
 ```
 
-`ADDRESS_HEADER` matters for password sign-in. Without it every visitor appears
-to come from the proxy, and one person guessing passwords slows everyone down.
+`ADDRESS_HEADER` matters for passwords and API keys. Without it every visitor
+appears to come from the proxy, and one person guessing slows everyone down.
 Only set it when PaneScale cannot be reached around the proxy, because a client
 can write any address into that header itself.
 
@@ -99,6 +141,9 @@ you run `build/index.js` directly. `HOST` changes both.
 | Variable                    | Default                | Meaning                                            |
 | --------------------------- | ---------------------- | -------------------------------------------------- |
 | `ORIGIN`                    |                        | Address people open. Required for single sign-on   |
+| `HEADSCALE_URL`             |                        | The Headscale whose API keys are accepted          |
+| `TAILSCALE_TAILNET`         |                        | The tailnet whose API access tokens are accepted   |
+| `PANESCALE_KEY_SIGN_IN`     | `on`                   | `off` refuses API keys                             |
 | `PANESCALE_PASSWORD`        |                        | Password for full access                           |
 | `PANESCALE_PASSWORD_HASH`   |                        | The same as an argon2id hash. Set only one of them |
 | `PANESCALE_VIEWER_PASSWORD` |                        | Password for view only                             |
@@ -117,6 +162,9 @@ A session lasts 24 hours and lives in an encrypted cookie. The server stores
 nothing, which has consequences:
 
 - Without `PANESCALE_SESSION_SECRET`, a restart signs everyone out.
+- A session with an API key ends once the server refuses the key. While the server
+  is down it goes on, so restarting Headscale signs nobody out. Changing
+  `HEADSCALE_URL` or `TAILSCALE_TAILNET` ends all of them.
 - Changing a password ends the sessions made with it. Changing the issuer or
   client ends every single sign-on session.
 - `OIDC_ADMINS` and `OIDC_VIEWERS` are checked on every request, so removing
@@ -138,7 +186,8 @@ Every change and every sign-in writes one line of JSON to stdout:
 
 `action` is the page and the form that was sent. `outcome` is `ok`, `failed` when
 the control server or the input was at fault, or `refused` when the person was
-not allowed. Values from the form are never written, so the log does not say
+not allowed. `user` is an email, `admin` or `viewer` for a password, or the name of
+an API key without its secret part. Values from the form are never written, so the log does not say
 which machine or user was changed. Sign-ins also have the client's `address`.
 
 ## What this protects against
@@ -149,7 +198,7 @@ which machine or user was changed. Sign-ins also have the client's `address`.
   a local PaneScale, so the name in the address has to be a localhost one. Forms
   are only accepted from PaneScale's own pages, and other sites cannot show it
   in a frame.
-- **Guessed passwords.** After five wrong attempts from one address, each further
+- **Guessed passwords and keys.** After five wrong attempts from one address, each further
   one waits longer, from 5 seconds up to 15 minutes. One IPv6 /64 counts as one
   address.
 - **Injected scripts.** The content security policy only runs scripts that
@@ -165,9 +214,10 @@ which machine or user was changed. Sign-ins also have the client's `address`.
   show signs of a reverse proxy. One that replaces the `Host` header and adds
   nothing can still look like local use, so set up sign-in before you put a proxy
   in front.
-- **Plain http on a network.** Passwords and cookies can be read on the way. Use
+- **Plain http on a network.** Keys, passwords and cookies can be read on the way. Use
   https, or reach PaneScale over the tailnet.
 - **The identity provider.** Whoever controls it, or can change the emails and
   groups it reports, decides who gets in.
 - **The server itself.** Whoever can read PaneScale's environment has the API key
-  and does not need PaneScale.
+  in it. With `PANESCALE_SESSION_SECRET` they can also read the key out of a
+  stolen cookie.

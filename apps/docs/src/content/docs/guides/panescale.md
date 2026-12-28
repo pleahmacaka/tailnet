@@ -20,19 +20,23 @@ It opens on `http://127.0.0.1:4270`. To run it for real, see
 
 ## Connecting a control plane
 
-Give PaneScale the key of the control plane it should manage:
+Tell PaneScale which server or tailnet it should manage:
 
 ```bash
-# Headscale 0.28 or newer
-HEADSCALE_URL=https://headscale.example.com
-HEADSCALE_API_KEY=hskey-api-...          # headscale apikeys create
+HEADSCALE_URL=https://headscale.example.com   # Headscale 0.28 or newer
+TAILSCALE_TAILNET=T1234CNTRL                  # Tailnet ID in the admin console
 ```
 
+Then open it and [sign in with an API key](../panescale-access/#api-key) of either.
+
+A key on the server is for people who sign in with a password or single sign-on,
+and for the [uptime history](#uptime-history):
+
 ```bash
-# Tailscale, with an API access token
+HEADSCALE_API_KEY=hskey-api-...          # headscale apikeys create
 TAILSCALE_API_KEY=tskey-api-...
 
-# or with an OAuth client, which does not expire
+# or an OAuth client for Tailscale, which does not expire
 TAILSCALE_OAUTH_CLIENT_ID=...
 TAILSCALE_OAUTH_CLIENT_SECRET=tskey-client-...
 ```
@@ -42,7 +46,7 @@ OAuth client is used. It only does what its
 [scopes](../../reference/tailscale/#signing-in) allow, and auth keys it creates
 always carry tags.
 
-With both control planes set up, each has its own pages. The address says which
+With both control planes open, each has its own pages. The address says which
 one you are looking at: `/headscale/machines` or `/tailscale/machines`. So do the
 sidebar, the color of the page and the header, which also shows whether the
 server answers and accepts the key.
@@ -66,7 +70,7 @@ and what you can do with their account.
 
 | Page | On both | Only on Headscale | Only on Tailscale |
 | --- | --- | --- | --- |
-| **Overview** | Who and what is connected, what waits for you, what happened lately | When the API key PaneScale uses runs out | People waiting to be let in |
+| **Overview** | Who and what is connected, what waits for you, what happened lately | When the API key in use runs out | People waiting to be let in |
 | **Machines** | Search and filter, rename, tag, approve routes and exit nodes, turn key expiry on or off, expire, delete. Tag, expire, delete and approve routes for several at once | Register a waiting login, approve or turn down an SSH check, expire a key on a set date | Approve a machine, see which clients are out of date |
 | **Users** | The list with their machines | Create, rename, delete | Approve, suspend, restore, change the role, delete |
 | **Keys** | Create and revoke auth keys, with the command to join | Delete a key, manage Headscale's API keys | A description for each key |
@@ -109,7 +113,8 @@ A few things to know:
 ## Uptime history
 
 This one is experimental, so it is off until you turn it on under **Settings**,
-**Experimental**. Each control plane has its own switch.
+**Experimental**. Each control plane has its own switch, and needs
+[a key on the server](../panescale-access/#a-key-on-the-server).
 
 PaneScale then asks once a minute which machines are online and keeps when each
 one came and went. Open a machine and choose the tab **Uptime** to see it over a

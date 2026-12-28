@@ -9,6 +9,14 @@ const REASONS: Record<typeof refusal, string> = {
 
 const setups = [
   {
+    title: "With an API key of Headscale",
+    env: "HEADSCALE_URL=https://headscale.example.com"
+  },
+  {
+    title: "With an API key of Tailscale",
+    env: "TAILSCALE_TAILNET=T1234CNTRL"
+  },
+  {
     title: "With a password",
     env: "PANESCALE_PASSWORD=a-long-password"
   },

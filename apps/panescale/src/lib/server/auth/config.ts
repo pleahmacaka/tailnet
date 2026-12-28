@@ -1,3 +1,5 @@
+import type { ControlPlaneKind } from "@tailnet/core"
+
 export type Role = SessionUser["role"]
 
 export interface PasswordAccess {
@@ -25,13 +27,23 @@ export interface OidcAccess {
 
 export interface AccessConfig {
   origin?: URL
+  /** The servers whose API keys open PaneScale, by their address. */
+  keys: Partial<Record<ControlPlaneKind, string>>
   password?: PasswordAccess
   oidc?: OidcAccess
+  /** Whether people at this computer get in without signing in. */
+  isOpenHere: boolean
 }
 
 /** The variables that decide who gets in, as they come from the environment. */
 export interface AccessEnv {
   ORIGIN?: string
+  HEADSCALE_URL?: string
+  HEADSCALE_API_KEY?: string
+  TAILSCALE_API_KEY?: string
+  TAILSCALE_OAUTH_CLIENT_ID?: string
+  TAILSCALE_TAILNET: string
+  PANESCALE_KEY_SIGN_IN: boolean
   PANESCALE_PASSWORD?: string
   PANESCALE_PASSWORD_HASH?: string
   PANESCALE_VIEWER_PASSWORD?: string
@@ -44,6 +56,9 @@ export interface AccessEnv {
   OIDC_ADMINS?: string
   OIDC_VIEWERS?: string
 }
+
+/** Where Headscale listens unless someone says otherwise. */
+export const DEFAULT_HEADSCALE_URL = "http://127.0.0.1:8080"
 
 const MIN_PASSWORD = 8
 const MIN_SECRET = 32
@@ -65,7 +80,35 @@ export function readAccess(env: AccessEnv): AccessConfig {
 
   const origin = env.ORIGIN ? readUrl("ORIGIN", env.ORIGIN) : undefined
 
-  return { origin, password: readPassword(env), oidc: readOidc(env, origin) }
+  const keys = env.PANESCALE_KEY_SIGN_IN ? readKeys(env) : {}
+  const password = readPassword(env)
+  const oidc = readOidc(env, origin)
+
+  // with a key of its own PaneScale has something to show without asking for one
+  const hasServerKey = Boolean(
+    env.HEADSCALE_API_KEY ||
+      env.TAILSCALE_API_KEY ||
+      env.TAILSCALE_OAUTH_CLIENT_ID
+  )
+  const isOpenHere =
+    !password && !oidc && (hasServerKey || !Object.keys(keys).length)
+
+  return { origin, keys, password, oidc, isOpenHere }
+}
+
+/**
+ * A key only proves something about a server that was chosen here. Anybody can
+ * make a tailnet and a key for it, so Tailscale counts once a tailnet is named.
+ */
+function readKeys(env: AccessEnv): AccessConfig["keys"] {
+  const keys: AccessConfig["keys"] = {}
+
+  if (env.HEADSCALE_URL || env.HEADSCALE_API_KEY) {
+    keys.headscale = env.HEADSCALE_URL ?? DEFAULT_HEADSCALE_URL
+  }
+  if (env.TAILSCALE_TAILNET !== "-") keys.tailscale = env.TAILSCALE_TAILNET
+
+  return keys
 }
 
 function readPassword(env: AccessEnv): PasswordAccess | undefined {

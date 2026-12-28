@@ -8,11 +8,13 @@ const optional = (value: string | undefined) => value?.trim() || undefined
 
 export const variables = defineEnvVars({
   HEADSCALE_URL: {
-    description: "Base URL of the Headscale server",
-    schema: value => optional(value) ?? "http://127.0.0.1:8080"
+    description:
+      "Base URL of the Headscale server, whose API keys then open PaneScale",
+    schema: optional
   },
   HEADSCALE_API_KEY: {
-    description: "From `headscale apikeys create`. Turns Headscale on",
+    description:
+      "From `headscale apikeys create`, for everyone who signs in without one",
     schema: optional
   },
   HEADSCALE_CONFIG_PATH: {
@@ -20,11 +22,12 @@ export const variables = defineEnvVars({
     schema: optional
   },
   TAILSCALE_API_KEY: {
-    description: "An API access token. Turns Tailscale on",
+    description: "An API access token, for everyone who signs in without one",
     schema: optional
   },
   TAILSCALE_OAUTH_CLIENT_ID: {
-    description: "An OAuth client, which does not expire. Turns Tailscale on",
+    description:
+      "An OAuth client, which does not expire, in place of the token",
     schema: optional
   },
   TAILSCALE_OAUTH_CLIENT_SECRET: {
@@ -36,7 +39,8 @@ export const variables = defineEnvVars({
     schema: optional
   },
   TAILSCALE_TAILNET: {
-    description: "The tailnet to manage. Defaults to the token's own",
+    description:
+      "The Tailnet ID to manage, whose API access tokens then open PaneScale",
     schema: value => optional(value) ?? "-"
   },
   HEADSCALE_RESTART: {
@@ -63,6 +67,17 @@ export const variables = defineEnvVars({
     description:
       "The address people open, such as https://panescale.example.com",
     schema: optional
+  },
+  PANESCALE_KEY_SIGN_IN: {
+    description: "Set to off to refuse API keys at sign-in",
+    schema: value => {
+      const choice = optional(value) ?? "on"
+      if (choice !== "on" && choice !== "off") {
+        throw new Error("PANESCALE_KEY_SIGN_IN is either on or off")
+      }
+
+      return choice === "on"
+    }
   },
   PANESCALE_PASSWORD: {
     description: "Turns on password sign-in with full access",

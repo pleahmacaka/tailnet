@@ -1,9 +1,12 @@
 import { error, type RequestEvent, redirect } from "@sveltejs/kit"
 import type { Handle, HandleServerError, ServerInit } from "@sveltejs/kit/hooks"
+import type { ControlPlaneKind } from "@tailnet/core"
 import { stringify } from "devalue"
+import { PLANE_LABELS } from "#lib/planes.ts"
 import {
   access,
-  isLocalOnly,
+  addableKinds,
+  hasSignIn,
   isSecretTemporary,
   sessions
 } from "#lib/server/auth/access.ts"
@@ -15,11 +18,11 @@ import {
   refuseRemote
 } from "#lib/server/auth/requests.ts"
 import { explain } from "#lib/server/errors.ts"
+import { openPlanes, serverPlanes } from "#lib/server/planes.ts"
 import { startRecorder } from "#lib/server/uptime/recorder.ts"
 
 const LOCAL_USER: SessionUser = {
   id: "local",
-  name: "local",
   role: "admin",
   via: "local"
 }
@@ -27,9 +30,9 @@ const LOCAL_USER: SessionUser = {
 const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"]
 
 export const init: ServerInit = () => {
-  if (isLocalOnly) {
+  if (!hasSignIn) {
     console.log(
-      "No sign-in is set up, so only this computer is served. Set PANESCALE_PASSWORD or OIDC_ISSUER to let others in."
+      "No sign-in is set up, so only this computer is served. Set HEADSCALE_URL to let others in with an API key of that server."
     )
   } else if (isSecretTemporary) {
     console.log(
@@ -51,8 +54,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     )
   }
 
-  locals.refusal = isLocalOnly ? refuse(event) : null
-  locals.user = await identify(event)
+  Object.assign(locals, await identify(event))
 
   // a remote call names its own route, so that proves nothing
   const isSignIn =
@@ -65,6 +67,18 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   if (!locals.user) return askToSignIn(event)
+
+  const kind = event.params.plane as ControlPlaneKind | undefined
+  if (kind && !locals.planes.has(kind)) {
+    if (isPage(event) && addableKinds(locals).includes(kind)) {
+      redirect(303, loginPath(event.url, kind))
+    }
+    // the layout says so on a page, but all else can go around it
+    if (isChange || event.isDataRequest || !isPage(event)) {
+      error(404, `${PLANE_LABELS[kind]} is not configured`)
+    }
+  }
+
   if (!isChange) return protect(await resolve(event))
 
   return protect(await change(event, locals.user, resolve))
@@ -99,13 +113,31 @@ async function change(
   return response
 }
 
-/** Who is asking, or null when they have to sign in first. */
-async function identify(event: RequestEvent): Promise<SessionUser | null> {
-  if (isLocalOnly) return event.locals.refusal ? null : LOCAL_USER
+/** Who is asking and what they may use. Without a user they have to sign in. */
+async function identify(event: RequestEvent): Promise<App.Locals> {
+  const nobody = { user: null, planes: new Map(), refused: [], refusal: null }
+
+  if (access.isOpenHere) {
+    const refusal = refuse(event)
+    if (!refusal) return { ...nobody, user: LOCAL_USER, planes: serverPlanes }
+    if (!hasSignIn) return { ...nobody, refusal }
+  }
 
   const token = getSession(event)
+  const session = token && (await sessions.read(token))
+  if (!session) return nobody
+  if (!session.keys) {
+    return { ...nobody, user: session.user, planes: serverPlanes }
+  }
 
-  return token ? sessions.read(token) : null
+  const { planes, refused } = await openPlanes(session.keys)
+
+  return {
+    ...nobody,
+    user: planes.size ? session.user : null,
+    planes,
+    refused
+  }
 }
 
 function refuse({ platform, request, getClientAddress }: RequestEvent) {
@@ -121,12 +153,9 @@ function refuse({ platform, request, getClientAddress }: RequestEvent) {
  * Pages, their data and their forms all follow a redirect to the sign-in page.
  * Anything else gets a status it can act on.
  */
-function askToSignIn({ request, url, isDataRequest, locals }: RequestEvent) {
-  const isPage =
-    isDataRequest ||
-    isEnhancedForm(request) ||
-    request.headers.get("accept")?.includes("text/html")
-  if (isPage) redirect(303, loginPath(url))
+function askToSignIn(event: RequestEvent) {
+  const { url, locals } = event
+  if (isPage(event)) redirect(303, loginPath(url))
 
   return protect(
     locals.refusal
@@ -135,6 +164,14 @@ function askToSignIn({ request, url, isDataRequest, locals }: RequestEvent) {
           { status: 403 }
         )
       : Response.json({ message: "Sign in first" }, { status: 401 })
+  )
+}
+
+function isPage({ request, isDataRequest }: RequestEvent): boolean {
+  return (
+    isDataRequest ||
+    isEnhancedForm(request) ||
+    Boolean(request.headers.get("accept")?.includes("text/html"))
   )
 }
 

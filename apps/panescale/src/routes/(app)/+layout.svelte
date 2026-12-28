@@ -75,6 +75,7 @@ function onkeydown(event: KeyboardEvent) {
 >
   <TopBar
     planes={data.planes}
+    addable={data.addable}
     {plane}
     user={data.user}
     canLogout={data.canLogout}
@@ -82,7 +83,7 @@ function onkeydown(event: KeyboardEvent) {
   />
 
   <div class="flex items-start gap-2.5 max-md:flex-col max-md:items-stretch">
-    <Rail planes={data.planes} />
+    <Rail planes={data.planes} addable={data.addable} />
 
     <main bind:this={main} class="flex min-w-0 flex-1 flex-col gap-2.5 [view-transition-name:page]">
       {@render children()}
